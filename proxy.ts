@@ -159,6 +159,8 @@ export default async function proxy(req: NextRequest) {
   }
 
   const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-locale", resolvedLocale);
+  requestHeaders.set("x-pathname", pathname);
   if (schoolId) {
     requestHeaders.set("x-school-id", schoolId);
   }
