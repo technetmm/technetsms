@@ -164,7 +164,9 @@ export function NotificationBell() {
         <DropdownMenuSeparator />
 
         {loadingList ? (
-          <div className="px-2 py-4 text-sm text-muted-foreground">Loading...</div>
+          <div className="px-2 py-4 text-sm text-muted-foreground">
+            Loading...
+          </div>
         ) : notifications.length === 0 ? (
           <div className="px-2 py-4 text-sm text-muted-foreground">
             No notifications yet.
@@ -183,7 +185,9 @@ export function NotificationBell() {
             >
               <div className="flex w-full items-start justify-between gap-2">
                 <span
-                  className={notification.isRead ? "text-sm" : "text-sm font-semibold"}
+                  className={
+                    notification.isRead ? "text-sm" : "text-sm font-semibold"
+                  }
                 >
                   {notification.title}
                 </span>
@@ -191,7 +195,9 @@ export function NotificationBell() {
                   <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
                 ) : null}
               </div>
-              <p className="text-xs text-muted-foreground">{notification.message}</p>
+              <p className="text-xs text-muted-foreground">
+                {notification.message}
+              </p>
               <p className="text-[11px] text-muted-foreground">
                 {formatTimestamp(notification.createdAt)}
               </p>
