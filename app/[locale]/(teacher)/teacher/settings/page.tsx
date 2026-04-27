@@ -1,5 +1,13 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, Image as ImageIcon, KeyRound, LockKeyhole, Mail, Palette, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  KeyRound,
+  Languages,
+  LockKeyhole,
+  Mail,
+  Palette,
+  ShieldCheck,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Link } from "@/i18n/navigation";
 import { type AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
+import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 
 export default async function TeacherSettingsPage() {
   const t = await getTranslations("TeacherSettingsOverview");
@@ -26,12 +35,13 @@ export default async function TeacherSettingsPage() {
       href: "/teacher/settings/theme",
       icon: Palette,
     },
-    {
-      title: t("profilePhoto.title"),
-      description: t("profilePhoto.description"),
-      href: "/teacher/settings/profile-photo",
-      icon: ImageIcon,
-    },
+    // TODO: disabled until we implement profile photo
+    // {
+    //   title: t("profilePhoto.title"),
+    //   description: t("profilePhoto.description"),
+    //   href: "/teacher/settings/profile-photo",
+    //   icon: ImageIcon,
+    // },
     {
       title: t("email.title"),
       description: t("email.description"),
@@ -127,6 +137,21 @@ export default async function TeacherSettingsPage() {
                 </div>
               );
             })}
+            <Separator />
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border bg-muted/40 text-primary">
+                  <Languages className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">{t("language.title")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("language.description")}
+                  </p>
+                </div>
+              </div>
+              <LocaleSwitcher className="self-start md:self-center" />
+            </div>
           </CardContent>
         </Card>
 
@@ -134,7 +159,9 @@ export default async function TeacherSettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>{t("securitySnapshot.title")}</CardTitle>
-              <CardDescription>{t("securitySnapshot.description")}</CardDescription>
+              <CardDescription>
+                {t("securitySnapshot.description")}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between rounded-xl border px-3 py-2">
@@ -146,7 +173,9 @@ export default async function TeacherSettingsPage() {
                     {t("securitySnapshot.twoFactor.description")}
                   </p>
                 </div>
-                <Badge variant="outline">{t("securitySnapshot.recommended")}</Badge>
+                <Badge variant="outline">
+                  {t("securitySnapshot.recommended")}
+                </Badge>
               </div>
               <div className="flex items-center justify-between rounded-xl border px-3 py-2">
                 <div>
@@ -173,19 +202,31 @@ export default async function TeacherSettingsPage() {
               <CardDescription>{t("quickUpdates.description")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Button asChild variant="outline" className="w-full justify-between">
+              {/* <Button
+                asChild
+                variant="outline"
+                className="w-full justify-between"
+              >
                 <Link href="/teacher/settings/profile-photo">
                   {t("quickUpdates.updateProfilePhoto")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-              </Button>
-              <Button asChild variant="outline" className="w-full justify-between">
+              </Button> */}
+              <Button
+                asChild
+                variant="outline"
+                className="w-full justify-between"
+              >
                 <Link href="/teacher/settings/change-email">
                   {t("quickUpdates.changeEmail")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="w-full justify-between">
+              <Button
+                asChild
+                variant="outline"
+                className="w-full justify-between"
+              >
                 <Link href="/teacher/settings/change-password">
                   {t("quickUpdates.changePassword")}
                   <ArrowRight className="h-4 w-4" />

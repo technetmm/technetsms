@@ -16,6 +16,7 @@ import { DeviceApprovalListener } from "@/components/auth/device-approval-listen
 import { TimeZoneSyncListener } from "@/components/shared/time-zone-sync-listener";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { redirect } from "@/i18n/navigation";
+import RefreshButton from "./refresh-button";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
@@ -74,6 +75,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             <AppBreadcrumb />
           </div>
           <div className="px-4">
+            <RefreshButton />
             <NotificationBell />
           </div>
         </header>

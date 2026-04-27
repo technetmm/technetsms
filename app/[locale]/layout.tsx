@@ -5,7 +5,10 @@ import { AuthSessionProvider } from "@/components/shared/session-provider";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { ActivityTracker } from "@/components/auth/activity-tracker";
 import { routing } from "@/i18n/routing";
+import { LocaleSwitcher } from "@/components/shared/locale-switcher";
+import { headers } from "next/headers";
 
 export function generateStaticParams() {
   return [{ locale: "en" }, { locale: "my" }];
@@ -27,6 +30,12 @@ export default async function LocaleLayout({
   setRequestLocale(locale);
   const messages = await getMessages();
 
+  const pathname = (await headers()).get("x-pathname");
+  const isShowLocaleSwitcher =
+    pathname?.includes("/login") ||
+    pathname?.includes("/signup") ||
+    pathname === "/";
+
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <ThemeProvider
@@ -36,7 +45,15 @@ export default async function LocaleLayout({
         disableTransitionOnChange
       >
         <TooltipProvider>
-          <AuthSessionProvider>{children}</AuthSessionProvider>
+          {isShowLocaleSwitcher && (
+            <div className="fixed right-4 top-4 z-50">
+              <LocaleSwitcher />
+            </div>
+          )}
+          <AuthSessionProvider>
+            <ActivityTracker />
+            {children}
+          </AuthSessionProvider>
           <Toaster position="top-right" />
         </TooltipProvider>
       </ThemeProvider>
