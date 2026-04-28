@@ -142,6 +142,7 @@ export function SectionForm({
               id="name"
               name="name"
               defaultValue={initialData?.name ?? ""}
+              placeholder={t("form.namePlaceholder")}
               required
             />
           </div>
@@ -186,7 +187,9 @@ export function SectionForm({
                       {values.map((value: Option) => (
                         <ComboboxChip key={value.id}>{value.name}</ComboboxChip>
                       ))}
-                      <ComboboxChipsInput />
+                      <ComboboxChipsInput
+                        placeholder={t("form.teacherPlaceholder")}
+                      />
                     </React.Fragment>
                   )}
                 </ComboboxValue>
@@ -210,6 +213,7 @@ export function SectionForm({
               id="room"
               name="room"
               defaultValue={initialData?.room ?? ""}
+              placeholder={t("form.roomPlaceholder")}
             />
           </div>
 
@@ -232,6 +236,7 @@ export function SectionForm({
               type="number"
               min={1}
               defaultValue={initialData?.capacity?.toString() || ""}
+              placeholder={t("form.capacityPlaceholder")}
             />
           </div>
         </CardContent>

@@ -27,6 +27,7 @@ import { AttendanceStatus } from "@/app/generated/prisma/enums";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { useTranslations } from "next-intl";
+import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 
 const initialState: StaffAttendanceActionState = { status: "idle" };
 
@@ -47,10 +48,10 @@ export function StaffAttendanceForm({ action, staff }: Props) {
     StaffAttendanceActionState,
     FormData
   >(action, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [selectedStaff, setSelectedStaff] = useState<Option | null>(null);
-  const [selectedSection, setSelectedSection] = useState<Option | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(today);
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
@@ -70,20 +71,22 @@ export function StaffAttendanceForm({ action, staff }: Props) {
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
       setRemarkLength(0);
+      setSelectedStaff(null);
+      setSelectedDate(today);
+      setFilteredSections([]);
       router.refresh();
     }
 
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [state, router, t]);
+  }, [state, router, t, today]);
 
   // Filter sections based on selected staff and date
   useEffect(() => {
     const filterSections = async () => {
       if (!selectedStaff || !selectedDate) {
         setFilteredSections([]);
-        setSelectedSection(null);
         return;
       }
 
@@ -110,46 +113,18 @@ export function StaffAttendanceForm({ action, staff }: Props) {
         );
 
         setFilteredSections(staffSections);
-
-        // Reset selected section if it's not in the filtered list
-        if (
-          selectedSection &&
-          !staffSections.find((s) => s.id === selectedSection.id)
-        ) {
-          setSelectedSection(null);
-        }
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
-        setSelectedSection(null);
       }
     };
 
     filterSections();
-  }, [selectedStaff?.id, selectedDate, selectedStaff, selectedSection]);
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    if (!selectedStaff) {
-      event.preventDefault();
-      toast.error(t("messages.selectStaff"));
-      return;
-    }
-    if (!selectedSection) {
-      event.preventDefault();
-      toast.error(t("messages.selectSection"));
-      return;
-    }
-    if (!selectedDate) {
-      event.preventDefault();
-      toast.error(t("messages.selectDate"));
-      return;
-    }
-  }
+  }, [selectedStaff?.id, selectedDate, selectedStaff]);
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} action={formAction} className="space-y-6">
       <input type="hidden" name="staffId" value={selectedStaff?.id ?? ""} />
-      <input type="hidden" name="sectionId" value={selectedSection?.id ?? ""} />
 
       <Card>
         <CardHeader>
@@ -191,28 +166,24 @@ export function StaffAttendanceForm({ action, staff }: Props) {
           </div>
 
           <div className="grid gap-2">
-            <Label>{t("section")}</Label>
-            <Combobox
-              items={filteredSections}
-              value={selectedSection}
-              onValueChange={(value: Option | null) =>
-                setSelectedSection(value)
+            <Label htmlFor="sectionId">{t("section")}</Label>
+            <NativeSelect
+              name="sectionId"
+              id="sectionId"
+              className="w-full"
+              disabled={
+                !selectedStaff || !selectedDate || filteredSections.length === 0
               }
-              itemToStringLabel={(item) => item?.name ?? ""}
-              disabled={!selectedStaff || !selectedDate}
             >
-              <ComboboxInput placeholder={t("searchSection")} />
-              <ComboboxContent>
-                <ComboboxEmpty>{t("noSectionsFound")}</ComboboxEmpty>
-                <ComboboxList>
-                  {(item: Option) => (
-                    <ComboboxItem key={item.id} value={item}>
-                      {item.name}
-                    </ComboboxItem>
-                  )}
-                </ComboboxList>
-              </ComboboxContent>
-            </Combobox>
+              <NativeSelectOption value="">
+                {t("selectSection")}
+              </NativeSelectOption>
+              {filteredSections.map((section) => (
+                <NativeSelectOption key={section.id} value={section.id}>
+                  {section.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           </div>
 
           <div className="grid gap-2">
