@@ -53,7 +53,6 @@ export function EnrollmentAttendanceForm({
   >(markAttendance, initialState);
 
   const [selectedStudent, setSelectedStudent] = useState<Option | null>(null);
-  const [selectedSection, setSelectedSection] = useState<Option | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
@@ -68,7 +67,6 @@ export function EnrollmentAttendanceForm({
     const filterSections = async () => {
       if (!selectedStudent) {
         setFilteredSections([]);
-        setSelectedSection(null);
         return;
       }
 
@@ -79,23 +77,14 @@ export function EnrollmentAttendanceForm({
         );
 
         setFilteredSections(studentSections);
-
-        // Reset selected section if it's not in the filtered list
-        if (
-          selectedSection &&
-          !studentSections.find((s) => s.id === selectedSection.id)
-        ) {
-          setSelectedSection(null);
-        }
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
-        setSelectedSection(null);
       }
     };
 
     filterSections();
-  }, [selectedStudent?.id, selectedStudent, selectedSection]);
+  }, [selectedStudent?.id, selectedStudent]);
 
   useEffect(() => {
     if (state.status === "idle") return;
@@ -107,12 +96,15 @@ export function EnrollmentAttendanceForm({
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
       setRemarkLength(0);
+      setSelectedStudent(null);
+      setSelectedDate(defaultDate);
+      setFilteredSections([]);
       router.refresh();
     }
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [router, state, t]);
+  }, [defaultDate, router, state, t]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -148,9 +140,10 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="sectionId">{t("section")}</Label>
+            <Label htmlFor="formSectionId">{t("section")}</Label>
             <NativeSelect
               name="sectionId"
+              id="formSectionId"
               disabled={!selectedStudent || filteredSections.length === 0}
               className="w-full"
             >

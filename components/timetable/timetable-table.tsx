@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { formatTimetableTimeRange } from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 
 export async function TimetableTable({
   page,
@@ -34,9 +35,10 @@ export async function TimetableTable({
   slots?: Awaited<ReturnType<typeof getTimetable>>;
   pathname?: string;
 } = {}) {
-  const [t, locale] = await Promise.all([
+  const [t, locale, headerList] = await Promise.all([
     getTranslations("SchoolEntities.timetable.table"),
     getLocale(),
+    headers(),
   ]);
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -82,12 +84,14 @@ export async function TimetableTable({
                 {formatTimetableTimeRange(slot.startTime, slot.endTime, locale)}
               </TableCell>
               <TableCell>
-                <Link
-                  href={`/school/timetable/staff/${slot.staff.id}`}
-                  className="hover:underline"
-                >
-                  {slot.staff.name}
-                </Link>
+                {pathname.startsWith("/school/timetable") && (
+                  <Link
+                    href={`/school/timetable/staff/${slot.staff.id}`}
+                    className="hover:underline"
+                  >
+                    {slot.staff.name}
+                  </Link>
+                )}
               </TableCell>
               <TableCell>
                 <div className="flex flex-col gap-0.5">
