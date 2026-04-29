@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -30,6 +36,7 @@ import {
   ComboboxList,
 } from "../ui/combobox";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
+import { AttendanceStatus } from "@/app/generated/prisma/enums";
 
 const initialState: EnrollmentActionState = { status: "idle" };
 
@@ -54,9 +61,20 @@ export function EnrollmentAttendanceForm({
 
   const [selectedStudent, setSelectedStudent] = useState<Option | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
+  const [selectedStatus, setSelectedStatus] =
+    useState<AttendanceStatus>("PRESENT");
+
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+
+  const resetForm = useCallback(() => {
+    setRemarkLength(0);
+    setSelectedStudent(null);
+    setSelectedDate(defaultDate);
+    setFilteredSections([]);
+    setSelectedStatus("PRESENT");
+  }, [defaultDate]);
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -95,16 +113,13 @@ export function EnrollmentAttendanceForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      setRemarkLength(0);
-      setSelectedStudent(null);
-      setSelectedDate(defaultDate);
-      setFilteredSections([]);
+      resetForm();
       router.refresh();
     }
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [defaultDate, router, state, t]);
+  }, [defaultDate, resetForm, router, state, t]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -172,19 +187,27 @@ export function EnrollmentAttendanceForm({
 
           <div className="grid gap-2">
             <Label htmlFor="status">{t("status")}</Label>
-            <Select name="status" defaultValue="PRESENT">
+            <Select
+              name="status"
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setSelectedStatus(value as AttendanceStatus)
+              }
+            >
               <SelectTrigger id="status" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="PRESENT">
+                <SelectItem value={AttendanceStatus.PRESENT}>
                   {t("statusOptions.present")}
                 </SelectItem>
-                <SelectItem value="ABSENT">
+                <SelectItem value={AttendanceStatus.ABSENT}>
                   {t("statusOptions.absent")}
                 </SelectItem>
-                <SelectItem value="LATE">{t("statusOptions.late")}</SelectItem>
-                <SelectItem value="LEAVE">
+                <SelectItem value={AttendanceStatus.LATE}>
+                  {t("statusOptions.late")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.LEAVE}>
                   {t("statusOptions.leave")}
                 </SelectItem>
               </SelectContent>

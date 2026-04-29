@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -30,6 +36,7 @@ import {
 } from "../ui/combobox";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 import { Textarea } from "../ui/textarea";
+import { AttendanceStatus } from "@/app/generated/prisma/enums";
 
 const initialState: TeacherActionState = { status: "idle" };
 
@@ -55,11 +62,22 @@ export function TeacherAttendanceForm({
   const [selectedStudent, setSelectedStudent] =
     useState<EnrollmentOption | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
+  const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus>(
+    AttendanceStatus.PRESENT,
+  );
   const [filteredSections, setFilteredSections] = useState<EnrollmentOption[]>(
     [],
   );
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+
+  const resetForm = useCallback(() => {
+    setRemarkLength(0);
+    setSelectedStudent(null);
+    setSelectedDate(defaultDate);
+    setFilteredSections([]);
+    setSelectedStatus(AttendanceStatus.PRESENT);
+  }, [defaultDate]);
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -98,10 +116,7 @@ export function TeacherAttendanceForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      setRemarkLength(0);
-      setSelectedStudent(null);
-      setSelectedDate(defaultDate);
-      setFilteredSections([]);
+      resetForm();
       router.refresh();
     }
     if (state.status === "error") {
@@ -178,7 +193,13 @@ export function TeacherAttendanceForm({
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
-            <Select name="status" defaultValue="PRESENT">
+            <Select
+              name="status"
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setSelectedStatus(value as AttendanceStatus)
+              }
+            >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
