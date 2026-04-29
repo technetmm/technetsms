@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -30,6 +36,7 @@ import {
   ComboboxList,
 } from "../ui/combobox";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
+import { AttendanceStatus } from "@/app/generated/prisma/enums";
 
 const initialState: EnrollmentActionState = { status: "idle" };
 
@@ -54,9 +61,20 @@ export function EnrollmentAttendanceForm({
 
   const [selectedStudent, setSelectedStudent] = useState<Option | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
+  const [selectedStatus, setSelectedStatus] =
+    useState<AttendanceStatus>("PRESENT");
+
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+
+  const resetForm = useCallback(() => {
+    setRemarkLength(0);
+    setSelectedStudent(null);
+    setSelectedDate(defaultDate);
+    setFilteredSections([]);
+    setSelectedStatus("PRESENT");
+  }, [defaultDate]);
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -95,16 +113,13 @@ export function EnrollmentAttendanceForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      setRemarkLength(0);
-      setSelectedStudent(null);
-      setSelectedDate(defaultDate);
-      setFilteredSections([]);
+      resetForm();
       router.refresh();
     }
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [defaultDate, router, state, t]);
+  }, [defaultDate, resetForm, router, state, t]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -116,7 +131,7 @@ export function EnrollmentAttendanceForm({
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="studentId">{t("student")}</Label>
+            <Label htmlFor="formStudentId">{t("student")}</Label>
             <Combobox
               items={students}
               value={selectedStudent}
@@ -125,7 +140,7 @@ export function EnrollmentAttendanceForm({
               }}
               itemToStringLabel={(item) => item?.name ?? ""}
             >
-              <ComboboxInput id="studentId" placeholder={t("selectStudent")} />
+              <ComboboxInput id="formStudentId" placeholder={t("selectStudent")} />
               <ComboboxContent>
                 <ComboboxEmpty>{t("noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
@@ -159,9 +174,9 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="date">{t("date")}</Label>
+            <Label htmlFor="formDate">{t("date")}</Label>
             <Input
-              id="date"
+              id="formDate"
               name="date"
               type="date"
               value={selectedDate}
@@ -171,20 +186,22 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="status">{t("status")}</Label>
+            <Label htmlFor="formStatus">{t("status")}</Label>
             <Select name="status" defaultValue="PRESENT">
-              <SelectTrigger id="status" className="w-full">
+              <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="PRESENT">
+                <SelectItem value={AttendanceStatus.PRESENT}>
                   {t("statusOptions.present")}
                 </SelectItem>
-                <SelectItem value="ABSENT">
+                <SelectItem value={AttendanceStatus.ABSENT}>
                   {t("statusOptions.absent")}
                 </SelectItem>
-                <SelectItem value="LATE">{t("statusOptions.late")}</SelectItem>
-                <SelectItem value="LEAVE">
+                <SelectItem value={AttendanceStatus.LATE}>
+                  {t("statusOptions.late")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.LEAVE}>
                   {t("statusOptions.leave")}
                 </SelectItem>
               </SelectContent>
@@ -192,9 +209,9 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="remark">{t("remark")}</Label>
+            <Label htmlFor="formRemark">{t("remark")}</Label>
             <Textarea
-              id="remark"
+              id="formRemark"
               name="remark"
               placeholder={t("remarkPlaceholder")}
               className="w-full max-h-50"

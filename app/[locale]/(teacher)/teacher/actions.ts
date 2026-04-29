@@ -16,6 +16,7 @@ import { revalidateLocalizedPath } from "@/lib/revalidate";
 import {
   teacherAttendanceSchema,
   enrollmentProgressSchema,
+  attendanceUpdateSchema,
 } from "@/lib/validators";
 
 export type TeacherActionState = {
@@ -552,6 +553,114 @@ export async function getTeacherPaginatedAttendanceRecords({
         },
       }),
   });
+}
+
+export async function getTeacherAttendanceEditData(attendanceId: string) {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.staffId) return null;
+
+  return prisma.attendance.findFirst({
+    where: {
+      id: attendanceId,
+      schoolId: scope.schoolId,
+      enrollment: {
+        section: {
+          staffMappings: {
+            some: { staffId: scope.staffId },
+          },
+        },
+      },
+    },
+    select: {
+      id: true,
+      date: true,
+      status: true,
+      remark: true,
+      enrollment: {
+        select: {
+          student: { select: { id: true, name: true } },
+          section: {
+            select: {
+              id: true,
+              name: true,
+              class: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function updateTeacherAttendance(
+  _prevState: TeacherActionState,
+  formData: FormData,
+): Promise<TeacherActionState> {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.staffId) {
+    return {
+      status: "error",
+      message: "Your staff profile is not linked yet.",
+      msgID: Date.now(),
+    };
+  }
+
+  const raw = formDataToObject(formData);
+  const parsed = attendanceUpdateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  const existing = await prisma.attendance.findFirst({
+    where: {
+      id: parsed.data.id,
+      schoolId: scope.schoolId,
+      enrollment: {
+        section: {
+          staffMappings: {
+            some: { staffId: scope.staffId },
+          },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  if (!existing) {
+    return {
+      status: "error",
+      message: "Attendance record not found.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.attendance.update({
+      where: { id: parsed.data.id },
+      data: {
+        status: parsed.data.status,
+        remark: parsed.data.remark ?? null,
+      },
+    });
+  } catch {
+    return {
+      status: "error",
+      message: "Unable to update attendance.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/attendance");
+  revalidateLocalizedPath("/teacher/students");
+  revalidateLocalizedPath("/teacher/dashboard");
+  return {
+    status: "success",
+    message: "Attendance updated.",
+    msgID: Date.now(),
+  };
 }
 
 export async function getTeacherPaginatedStudents({

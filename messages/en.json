@@ -13,7 +13,8 @@
     "joinMeeting": "Join Meeting",
     "edit": "Edit",
     "installApp": "Install App",
-    "installingApp": "Installing..."
+    "installingApp": "Installing...",
+    "delete": "Delete"
   },
   "LocaleSwitcher": {
     "label": "Language switcher",
@@ -57,7 +58,11 @@
       "free": {
         "name": "Free",
         "description": "For early-stage schools",
-        "points": ["Up to 50 students", "Core dashboard", "Email support"]
+        "points": [
+          "Up to 50 students",
+          "Core dashboard",
+          "Email support"
+        ]
       },
       "basic": {
         "name": "Basic",
@@ -71,7 +76,11 @@
       "premium": {
         "name": "Premium",
         "description": "For enterprise operations",
-        "points": ["Unlimited students", "Advanced reports", "Priority support"]
+        "points": [
+          "Unlimited students",
+          "Advanced reports",
+          "Priority support"
+        ]
       }
     }
   },
@@ -925,9 +934,7 @@
           "other": "Other"
         },
         "admissionFrom": "Admission From",
-        "admissionTo": "Admission To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "admissionTo": "Admission To"
       },
       "table": {
         "columns": {
@@ -994,9 +1001,7 @@
           "terminated": "Terminated"
         },
         "hireFrom": "Hire From",
-        "hireTo": "Hire To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "hireTo": "Hire To"
       },
       "table": {
         "columns": {
@@ -1034,12 +1039,7 @@
             "passwordResetFailed": "Unable to reset password."
           }
         },
-        "empty": "No staff yet.",
-        "pagination": {
-          "showing": "Showing {start}-{end} of {total}",
-          "previous": "Previous",
-          "next": "Next"
-        }
+        "empty": "No staff yet."
       },
       "hourlyRates": {
         "title": "Hourly Rates",
@@ -1065,9 +1065,7 @@
         "search": "Search",
         "searchPlaceholder": "Subject name",
         "createdFrom": "Created From",
-        "createdTo": "Created To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "createdTo": "Created To"
       },
       "create": {
         "title": "Create Subject",
@@ -1117,9 +1115,7 @@
         "search": "Search",
         "searchPlaceholder": "Course or subject",
         "createdFrom": "Created From",
-        "createdTo": "Created To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "createdTo": "Created To"
       },
       "create": {
         "title": "Create Course",
@@ -1140,12 +1136,7 @@
           "actions": "Actions"
         },
         "notAvailable": "-",
-        "empty": "No courses yet. Create your first course to start building classes.",
-        "pagination": {
-          "showing": "Showing {start}-{end} of {total}",
-          "previous": "Previous",
-          "next": "Next"
-        }
+        "empty": "No courses yet. Create your first course to start building classes."
       },
       "rowActions": {
         "edit": "Edit",
@@ -1204,9 +1195,7 @@
         "createdFrom": "Created From",
         "createdTo": "Created To",
         "feeMin": "Fee Min",
-        "feeMax": "Fee Max",
-        "apply": "Apply",
-        "reset": "Reset"
+        "feeMax": "Fee Max"
       },
       "table": {
         "columns": {
@@ -1223,12 +1212,7 @@
           "edit": "Edit",
           "delete": "Delete"
         },
-        "empty": "No classes yet. Create your first class.",
-        "pagination": {
-          "showing": "Showing {start}-{end} of {total}",
-          "previous": "Previous",
-          "next": "Next"
-        }
+        "empty": "No classes yet. Create your first class."
       }
     },
     "sections": {
@@ -1240,9 +1224,7 @@
         "search": "Search",
         "searchPlaceholder": "Section, class, or teacher",
         "createdFrom": "Created From",
-        "createdTo": "Created To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "createdTo": "Created To"
       },
       "create": {
         "title": "Create Section",
@@ -1335,9 +1317,7 @@
           "dropped": "Dropped"
         },
         "enrolledFrom": "Enrolled From",
-        "enrolledTo": "Enrolled To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "enrolledTo": "Enrolled To"
       },
       "table": {
         "columns": {
@@ -1358,12 +1338,7 @@
           "due": "Due"
         },
         "notAvailable": "-",
-        "empty": "No enrollments yet.",
-        "pagination": {
-          "showing": "Showing {start}-{end} of {total}",
-          "previous": "Previous",
-          "next": "Next"
-        }
+        "empty": "No enrollments yet."
       },
       "rowActions": {
         "edit": "Edit",
@@ -1439,9 +1414,7 @@
           "fri": "Friday",
           "sat": "Saturday",
           "sun": "Sunday"
-        },
-        "apply": "Apply",
-        "reset": "Reset"
+        }
       },
       "board": {
         "title": "Weekly Board",
@@ -1559,9 +1532,7 @@
           "leave": "Leave"
         },
         "dateFrom": "Date From",
-        "dateTo": "Date To",
-        "apply": "Apply",
-        "reset": "Reset"
+        "dateTo": "Date To"
       },
       "table": {
         "columns": {
@@ -1714,9 +1685,7 @@
         "dueFrom": "Due From",
         "dueTo": "Due To",
         "finalMin": "Final Min",
-        "finalMax": "Final Max",
-        "apply": "Apply",
-        "reset": "Reset"
+        "finalMax": "Final Max"
       },
       "generate": {
         "button": "Generate Invoices",
@@ -1778,9 +1747,7 @@
         "dueFrom": "Due From",
         "dueTo": "Due To",
         "totalMin": "Total Min",
-        "totalMax": "Total Max",
-        "apply": "Apply",
-        "reset": "Reset"
+        "totalMax": "Total Max"
       }
     },
     "payroll": {

@@ -104,6 +104,7 @@ export default async function TeacherAttendancePage({
         rows={rows}
         pathname="/teacher/attendance"
         canDelete={false}
+        canEdit={true}
         searchParams={{
           studentId: params.studentId,
           sectionId: params.sectionId,
