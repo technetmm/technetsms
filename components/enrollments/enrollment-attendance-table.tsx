@@ -16,7 +16,8 @@ import {
 } from "@/components/ui/table";
 import { useLocale, useTranslations } from "next-intl";
 import { dateFormatter } from "@/lib/formatter";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,6 +58,7 @@ export function EnrollmentAttendanceTable({
   pathname,
   searchParams,
   canDelete = true,
+  canEdit = true,
 }: {
   rows: {
     items: AttendanceRow[];
@@ -68,10 +70,12 @@ export function EnrollmentAttendanceTable({
   pathname: string;
   searchParams?: Record<string, string | string[] | undefined>;
   canDelete?: boolean;
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("SchoolEntities.attendance.table");
+  const showActions = canDelete || canEdit;
 
   const initialState: EnrollmentActionState = { status: "idle" };
   const [deleteState, deleteAction, pending] = useActionState<
@@ -110,7 +114,7 @@ export function EnrollmentAttendanceTable({
             <TableHead>{t("columns.section")}</TableHead>
             <TableHead>{t("columns.status")}</TableHead>
             <TableHead>{t("columns.remark")}</TableHead>
-            {canDelete && (
+            {showActions && (
               <TableHead className="w-25">{t("columns.actions")}</TableHead>
             )}
           </TableRow>
@@ -156,34 +160,59 @@ export function EnrollmentAttendanceTable({
                   </span>
                 )}
               </TableCell>
-              {canDelete && (
+              {showActions && (
                 <TableCell>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                        <Trash2 className="h-4 w-4" />
+                  <div className="flex items-center gap-1">
+                    {canEdit ? (
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                      >
+                        <Link href={`${pathname}/${row.id}/edit`}>
+                          <Pencil className="h-4 w-4" />
+                        </Link>
                       </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {t("delete.description")}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>
-                          {t("delete.cancel")}
-                        </AlertDialogCancel>
-                        <form action={deleteAction}>
-                          <input type="hidden" name="id" value={row.id} />
-                          <AlertDialogAction type="submit" disabled={pending}>
-                            {t("delete.confirm")}
-                          </AlertDialogAction>
-                        </form>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                    ) : null}
+                    {canDelete ? (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>
+                              {t("delete.title")}
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {t("delete.description")}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>
+                              {t("delete.cancel")}
+                            </AlertDialogCancel>
+                            <form action={deleteAction}>
+                              <input type="hidden" name="id" value={row.id} />
+                              <AlertDialogAction
+                                type="submit"
+                                disabled={pending}
+                              >
+                                {t("delete.confirm")}
+                              </AlertDialogAction>
+                            </form>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    ) : null}
+                  </div>
                 </TableCell>
               )}
             </TableRow>
@@ -191,7 +220,7 @@ export function EnrollmentAttendanceTable({
           {rows.totalCount === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={canDelete ? 6 : 5}
+                colSpan={showActions ? 6 : 5}
                 className="py-10 text-center text-sm text-muted-foreground"
               >
                 {t("empty")}

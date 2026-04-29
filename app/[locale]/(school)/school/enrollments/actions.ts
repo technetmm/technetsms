@@ -21,6 +21,7 @@ import {
   enrollmentDetailsUpdateSchema,
   enrollmentProgressSchema,
   enrollmentUpdateSchema,
+  attendanceUpdateSchema,
 } from "@/lib/validators";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import {
@@ -1111,6 +1112,88 @@ export async function deleteStudentAttendance(
   return {
     status: "success",
     message: "Student attendance deleted successfully.",
+    msgID: Date.now(),
+  };
+}
+
+export async function getStudentAttendanceEditData(id: string) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  return prisma.attendance.findFirst({
+    where: { id, schoolId },
+    select: {
+      id: true,
+      date: true,
+      status: true,
+      remark: true,
+      enrollment: {
+        select: {
+          student: { select: { id: true, name: true } },
+          section: {
+            select: {
+              id: true,
+              name: true,
+              class: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function updateStudentAttendance(
+  _prevState: EnrollmentActionState,
+  formData: FormData,
+): Promise<EnrollmentActionState> {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  const raw = formDataToObject(formData);
+  const parsed = attendanceUpdateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  const existing = await prisma.attendance.findFirst({
+    where: { id: parsed.data.id, schoolId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return {
+      status: "error",
+      message: "Attendance record not found.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.attendance.update({
+      where: { id: parsed.data.id },
+      data: {
+        status: parsed.data.status,
+        remark: parsed.data.remark ?? null,
+      },
+    });
+  } catch {
+    return {
+      status: "error",
+      message: "Unable to update attendance.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/attendance");
+  revalidateLocalizedPath("/school/enrollments");
+  revalidateLocalizedPath("/school/analytics");
+  return {
+    status: "success",
+    message: "Attendance updated.",
     msgID: Date.now(),
   };
 }

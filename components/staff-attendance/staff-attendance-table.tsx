@@ -20,7 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useTranslations, useLocale } from "next-intl";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -155,32 +156,42 @@ export function StaffAttendanceTable({
                   )}
                 </TableCell>
                 <TableCell>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {t("delete.description")}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>
-                          {t("delete.cancel")}
-                        </AlertDialogCancel>
-                        <form action={deleteAction}>
-                          <input type="hidden" name="id" value={log.id} />
-                          <AlertDialogAction type="submit" disabled={pending}>
-                            {t("delete.confirm")}
-                          </AlertDialogAction>
-                        </form>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                    >
+                      <Link href={`/school/staff-attendance/${log.id}/edit`}>
+                        <Pencil className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {t("delete.description")}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t("delete.cancel")}</AlertDialogCancel>
+                          <form action={deleteAction}>
+                            <input type="hidden" name="id" value={log.id} />
+                            <AlertDialogAction type="submit" disabled={pending}>
+                              {t("delete.confirm")}
+                            </AlertDialogAction>
+                          </form>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma/client";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
-import { staffAttendanceSchema } from "@/lib/validators";
+import { staffAttendanceSchema, attendanceUpdateSchema } from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
 
 export type StaffAttendanceActionState = {
@@ -326,4 +326,80 @@ export async function getAssignedStaffs() {
   });
 
   return staff;
+}
+
+export async function getStaffAttendanceEditData(id: string) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  return prisma.staffAttendance.findFirst({
+    where: { id, schoolId },
+    select: {
+      id: true,
+      date: true,
+      status: true,
+      remark: true,
+      staff: { select: { id: true, name: true } },
+      section: {
+        select: {
+          id: true,
+          name: true,
+          class: { select: { name: true } },
+        },
+      },
+    },
+  });
+}
+
+export async function updateStaffAttendance(
+  _prev: StaffAttendanceActionState,
+  formData: FormData,
+): Promise<StaffAttendanceActionState> {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  const raw = formDataToObject(formData);
+  const parsed = attendanceUpdateSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  const existing = await prisma.staffAttendance.findFirst({
+    where: { id: parsed.data.id, schoolId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return {
+      status: "error",
+      message: "Attendance record not found.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.staffAttendance.update({
+      where: { id: parsed.data.id },
+      data: {
+        status: parsed.data.status,
+        remark: parsed.data.remark ?? null,
+      },
+    });
+  } catch {
+    return {
+      status: "error",
+      message: "Unable to update staff attendance.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/staff-attendance");
+  return {
+    status: "success",
+    message: "Staff attendance updated.",
+    msgID: Date.now(),
+  };
 }
