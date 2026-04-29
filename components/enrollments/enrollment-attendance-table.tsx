@@ -75,6 +75,7 @@ export function EnrollmentAttendanceTable({
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("SchoolEntities.attendance.table");
+  const commonT = useTranslations("Common");
   const showActions = canDelete || canEdit;
 
   const initialState: EnrollmentActionState = { status: "idle" };
@@ -166,12 +167,11 @@ export function EnrollmentAttendanceTable({
                     {canEdit ? (
                       <Button
                         asChild
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="h-8 w-8 p-0"
                       >
                         <Link href={`${pathname}/${row.id}/edit`}>
-                          <Pencil className="h-4 w-4" />
+                          {commonT("edit")}
                         </Link>
                       </Button>
                     ) : null}
@@ -179,11 +179,11 @@ export function EnrollmentAttendanceTable({
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant="destructive"
                             size="sm"
-                            className="h-8 w-8 p-0"
+
                           >
-                            <Trash2 className="h-4 w-4" />
+                            {commonT("delete")}
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>

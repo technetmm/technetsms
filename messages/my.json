@@ -13,7 +13,8 @@
     "joinMeeting": "အစည်းအဝေးတွင် ပါဝင်မည်",
     "edit": "ပြင်ဆင်မည်",
     "installApp": "App ထည့်သွင်းမည်",
-    "installingApp": "ထည့်သွင်းနေသည်..."
+    "installingApp": "ထည့်သွင်းနေသည်...",
+    "delete": "ဖျက်မည်"
   },
   "LocaleSwitcher": {
     "label": "ဘာသာစကား ရွေးချယ်မှု",
@@ -1281,6 +1282,11 @@
         },
         "notAvailable": "-",
         "empty": "Section မရှိသေးပါ။"
+      },
+      "messages": {
+        "saved": "သိမ်းပြီးပါပြီ။",
+        "saveFailed": "Section ကို မသိမ်းနိုင်ပါ။",
+        "pleaseSelectClass": "အတန်းတစ်ခုကို ရွေးချယ်ပါ။"
       }
     },
     "enrollments": {

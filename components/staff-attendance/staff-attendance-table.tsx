@@ -73,6 +73,7 @@ export function StaffAttendanceTable({
 }: Omit<StaffAttendanceTableProps, "page" | "filters">) {
   const router = useRouter();
   const t = useTranslations("SchoolEntities.staffAttendance.table");
+  const commonT = useTranslations("Common");
   const locale = useLocale();
   const [deleteState, deleteAction, pending] = useActionState<
     StaffAttendanceActionState,
@@ -159,18 +160,16 @@ export function StaffAttendanceTable({
                   <div className="flex items-center gap-1">
                     <Button
                       asChild
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0"
+                      variant="outline"
                     >
                       <Link href={`/school/staff-attendance/${log.id}/edit`}>
-                        <Pencil className="h-4 w-4" />
+                        {commonT("edit")}
                       </Link>
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <Trash2 className="h-4 w-4" />
+                        <Button variant="destructive" size="sm">
+                          {commonT("delete")}
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>

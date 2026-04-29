@@ -155,46 +155,46 @@ model User {
 }
 
 model Tenant {
-  id                String    @id @default(cuid())
+  id                String   @id @default(cuid())
   name              String
-  slug              String    @unique
-  plan              Plan      @default(FREE)
-  currency          Currency  @default(USD)
-  isActive          Boolean   @default(true)
-  billingDayOfMonth Int       @default(5)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  slug              String   @unique
+  plan              Plan     @default(FREE)
+  currency          Currency @default(USD)
+  isActive          Boolean  @default(true)
+  billingDayOfMonth Int      @default(5)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  users           User[]
-  staff           Staff[]
-  students        Student[]
-  subjects        Subject[]
-  courses         Course[]
-  courseSubjects  CourseSubject[]
-  classes         Class[]
-  sections        Section[]
-  enrollments     Enrollment[]
-  attendance      Attendance[]
-  progresses      Progress[]
-  invoices        Invoice[]
-  payments        Payment[]
-  refunds         Refund[]
-  staffAttendance StaffAttendance[]
-  subscriptions   Subscription[]
-  branches        Branch[]
-  auditLogs       AuditLog[]
-  timetables      Timetable[]
-  payrolls        Payroll[]
+  users              User[]
+  staff              Staff[]
+  students           Student[]
+  subjects           Subject[]
+  courses            Course[]
+  courseSubjects     CourseSubject[]
+  classes            Class[]
+  sections           Section[]
+  enrollments        Enrollment[]
+  attendance         Attendance[]
+  progresses         Progress[]
+  invoices           Invoice[]
+  payments           Payment[]
+  refunds            Refund[]
+  staffAttendance    StaffAttendance[]
+  subscriptions      Subscription[]
+  branches           Branch[]
+  auditLogs          AuditLog[]
+  timetables         Timetable[]
+  payrolls           Payroll[]
   payrollAdjustments PayrollAdjustment[]
 }
 
 model Branch {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   schoolId  String
   name      String
   address   String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tenant   Tenant    @relation(fields: [schoolId], references: [id])
   students Student[]
@@ -240,7 +240,7 @@ model Staff {
   status         StaffStatus   @default(ACTIVE)
   yearOfService  Int?
   remark         String?
-  ratePerHour Decimal       @default(0)
+  ratePerHour    Decimal       @default(0)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -282,11 +282,11 @@ model Student {
 }
 
 model Subject {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
   schoolId  String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tenant  Tenant          @relation(fields: [schoolId], references: [id])
   courses CourseSubject[]
@@ -295,11 +295,11 @@ model Subject {
 }
 
 model Course {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
   schoolId  String
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   classes  Class[]
   subjects CourseSubject[]
@@ -389,17 +389,17 @@ model Timetable {
 }
 
 model Payroll {
-  id            String   @id @default(cuid())
-  schoolId      String
-  staffId       String
-  month         DateTime
-  totalHours Int
-  totalAmount   Decimal
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id          String   @id @default(cuid())
+  schoolId    String
+  staffId     String
+  month       DateTime
+  totalHours  Int
+  totalAmount Decimal
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  tenant Tenant @relation(fields: [schoolId], references: [id])
-  staff  Staff  @relation(fields: [staffId], references: [id])
+  tenant      Tenant              @relation(fields: [schoolId], references: [id])
+  staff       Staff               @relation(fields: [staffId], references: [id])
   adjustments PayrollAdjustment[]
 
   @@unique([staffId, month])
@@ -411,7 +411,7 @@ model Payroll {
 model PayrollAdjustment {
   id               String   @id @default(cuid())
   payrollId        String
-  adjustmentAmount  Decimal
+  adjustmentAmount Decimal
   adjustmentReason String
   schoolId         String
   createdAt        DateTime @default(now())
@@ -424,16 +424,16 @@ model PayrollAdjustment {
 }
 
 model Section {
-  id        String    @id @default(cuid())
-  schoolId  String
-  classId   String
-  branchId  String?
-  name      String
-  room      String?
+  id          String   @id @default(cuid())
+  schoolId    String
+  classId     String
+  branchId    String?
+  name        String
+  room        String?
   meetingLink String?
-  capacity  Int       @default(30)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  capacity    Int      @default(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   class           Class             @relation(fields: [classId], references: [id])
   branch          Branch?           @relation(fields: [branchId], references: [id])
@@ -524,13 +524,13 @@ model Attendance {
 }
 
 model Progress {
-  id           String    @id @default(cuid())
+  id           String   @id @default(cuid())
   schoolId     String
   enrollmentId String
   progress     Float
   remark       String?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   tenant     Tenant     @relation(fields: [schoolId], references: [id])
