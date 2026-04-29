@@ -54,8 +54,6 @@ export function TeacherAttendanceForm({
 
   const [selectedStudent, setSelectedStudent] =
     useState<EnrollmentOption | null>(null);
-  const [selectedSection, setSelectedSection] =
-    useState<EnrollmentOption | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
   const [filteredSections, setFilteredSections] = useState<EnrollmentOption[]>(
     [],
@@ -72,7 +70,6 @@ export function TeacherAttendanceForm({
     const filterSections = async () => {
       if (!selectedStudent) {
         setFilteredSections([]);
-        setSelectedSection(null);
         return;
       }
 
@@ -83,23 +80,14 @@ export function TeacherAttendanceForm({
         );
 
         setFilteredSections(studentSections);
-
-        // Reset selected section if it's not in the filtered list
-        if (
-          selectedSection &&
-          !studentSections.find((s) => s.id === selectedSection.id)
-        ) {
-          setSelectedSection(null);
-        }
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
-        setSelectedSection(null);
       }
     };
 
     filterSections();
-  }, [selectedStudent?.id, selectedStudent, selectedSection]);
+  }, [selectedStudent?.id, selectedStudent]);
 
   useEffect(() => {
     if (state.status === "idle") return;
@@ -111,12 +99,15 @@ export function TeacherAttendanceForm({
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
       setRemarkLength(0);
+      setSelectedStudent(null);
+      setSelectedDate(defaultDate);
+      setFilteredSections([]);
       router.refresh();
     }
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [router, state, t]);
+  }, [defaultDate, router, state, t]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -128,7 +119,7 @@ export function TeacherAttendanceForm({
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="studentId">{t("student")}</Label>
+            <Label htmlFor="formStudentId">{t("student")}</Label>
             <Combobox
               items={students}
               value={selectedStudent}
@@ -137,7 +128,10 @@ export function TeacherAttendanceForm({
               }}
               itemToStringLabel={(item) => item?.name ?? ""}
             >
-              <ComboboxInput id="studentId" placeholder={t("selectStudent")} />
+              <ComboboxInput
+                id="formStudentId"
+                placeholder={t("selectStudent")}
+              />
               <ComboboxContent>
                 <ComboboxEmpty>{t("noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
@@ -152,9 +146,10 @@ export function TeacherAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="sectionId">{t("section")}</Label>
+            <Label htmlFor="formSectionId">{t("section")}</Label>
             <NativeSelect
               name="sectionId"
+              id="formSectionId"
               disabled={!selectedStudent || filteredSections.length === 0}
               className="w-full"
             >
@@ -170,9 +165,9 @@ export function TeacherAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="date">{t("date")}</Label>
+            <Label htmlFor="formDate">{t("date")}</Label>
             <Input
-              id="date"
+              id="formDate"
               name="date"
               type="date"
               value={selectedDate}
@@ -182,9 +177,9 @@ export function TeacherAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="status">{t("status")}</Label>
+            <Label htmlFor="formStatus">{t("status")}</Label>
             <Select name="status" defaultValue="PRESENT">
-              <SelectTrigger id="status" className="w-full">
+              <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -203,10 +198,10 @@ export function TeacherAttendanceForm({
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="remark">{t("remark")}</Label>
+            <Label htmlFor="formRemark">{t("remark")}</Label>
             <Textarea
               id="remark"
-              name="remark"
+              name="formRemark"
               placeholder={t("remarkPlaceholder")}
               className="w-full max-h-50"
               rows={3}

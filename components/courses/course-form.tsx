@@ -145,7 +145,7 @@ export function CourseForm({
                       {values.map((value: Subject) => (
                         <ComboboxChip key={value.id}>{value.name}</ComboboxChip>
                       ))}
-                      <ComboboxChipsInput />
+                      <ComboboxChipsInput placeholder="Search..." />
                     </React.Fragment>
                   )}
                 </ComboboxValue>
