@@ -131,7 +131,7 @@ export function EnrollmentAttendanceForm({
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="studentId">{t("student")}</Label>
+            <Label htmlFor="formStudentId">{t("student")}</Label>
             <Combobox
               items={students}
               value={selectedStudent}
@@ -140,7 +140,7 @@ export function EnrollmentAttendanceForm({
               }}
               itemToStringLabel={(item) => item?.name ?? ""}
             >
-              <ComboboxInput id="studentId" placeholder={t("selectStudent")} />
+              <ComboboxInput id="formStudentId" placeholder={t("selectStudent")} />
               <ComboboxContent>
                 <ComboboxEmpty>{t("noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
@@ -174,9 +174,9 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="date">{t("date")}</Label>
+            <Label htmlFor="formDate">{t("date")}</Label>
             <Input
-              id="date"
+              id="formDate"
               name="date"
               type="date"
               value={selectedDate}
@@ -186,15 +186,9 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="status">{t("status")}</Label>
-            <Select
-              name="status"
-              value={selectedStatus}
-              onValueChange={(value) =>
-                setSelectedStatus(value as AttendanceStatus)
-              }
-            >
-              <SelectTrigger id="status" className="w-full">
+            <Label htmlFor="formStatus">{t("status")}</Label>
+            <Select name="status" defaultValue="PRESENT">
+              <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -215,9 +209,9 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="remark">{t("remark")}</Label>
+            <Label htmlFor="formRemark">{t("remark")}</Label>
             <Textarea
-              id="remark"
+              id="formRemark"
               name="remark"
               placeholder={t("remarkPlaceholder")}
               className="w-full max-h-50"
