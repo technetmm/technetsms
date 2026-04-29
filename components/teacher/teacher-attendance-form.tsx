@@ -200,8 +200,8 @@ export function TeacherAttendanceForm({
           <div className="grid gap-2 md:col-span-2">
             <Label htmlFor="formRemark">{t("remark")}</Label>
             <Textarea
-              id="remark"
-              name="formRemark"
+              id="formRemark"
+              name="remark"
               placeholder={t("remarkPlaceholder")}
               className="w-full max-h-50"
               rows={3}

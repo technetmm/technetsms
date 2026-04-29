@@ -154,9 +154,9 @@ export function StaffAttendanceForm({ action, staff }: Props) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="date">{t("date")}</Label>
+            <Label htmlFor="formDate">{t("date")}</Label>
             <Input
-              id="date"
+              id="formDate"
               name="date"
               type="date"
               value={selectedDate}
@@ -166,10 +166,10 @@ export function StaffAttendanceForm({ action, staff }: Props) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="sectionId">{t("section")}</Label>
+            <Label htmlFor="formSectionId">{t("section")}</Label>
             <NativeSelect
               name="sectionId"
-              id="sectionId"
+              id="formSectionId"
               className="w-full"
               disabled={
                 !selectedStaff || !selectedDate || filteredSections.length === 0
@@ -187,9 +187,9 @@ export function StaffAttendanceForm({ action, staff }: Props) {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="status">{t("status")}</Label>
+            <Label htmlFor="formStatus">{t("status")}</Label>
             <Select name="status" defaultValue="PRESENT">
-              <SelectTrigger id="status" className="w-full">
+              <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -210,9 +210,9 @@ export function StaffAttendanceForm({ action, staff }: Props) {
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="remark">{t("remark")}</Label>
+            <Label htmlFor="formRemark">{t("remark")}</Label>
             <Textarea
-              id="remark"
+              id="formRemark"
               name="remark"
               placeholder={t("remarkPlaceholder")}
               className="w-full max-h-50"
