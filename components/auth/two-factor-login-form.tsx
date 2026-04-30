@@ -21,6 +21,7 @@ import {
   savePendingLoginCredentials,
   type PendingLoginCredentials,
 } from "@/lib/auth/pending-login";
+import { getBrowserTimezone } from "@/lib/browser-timezone";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,11 +75,13 @@ export function TwoFactorLoginForm({
     setError(null);
     setIsSubmitting(true);
 
+    const browserTimezone = getBrowserTimezone();
     const result = await signIn("credentials", {
       email: pending.email,
       password: pending.password,
       approvalToken: pending.approvalToken ?? undefined,
       twoFactorToken: code,
+      timeZone: browserTimezone,
       redirect: false,
       callbackUrl: "/",
     });

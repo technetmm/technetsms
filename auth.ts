@@ -52,6 +52,7 @@ const credentialsSchema = z.object({
   password: z.string().min(8),
   approvalToken: z.string().optional(),
   twoFactorToken: z.string().optional(),
+  timeZone: z.string().optional(),
 });
 
 function normalizeOptionalCredential(value: string | undefined) {
@@ -64,13 +65,13 @@ function normalizeOptionalCredential(value: string | undefined) {
   return normalized;
 }
 
-async function updateUserTimezoneOnLogin(userId: string) {
+async function updateUserTimezoneOnLogin(
+  userId: string,
+  clientTimeZone?: string,
+) {
   try {
-    // Get the browser timezone from the request headers (this will be available on the client side)
-    // For now, we'll use a fallback approach - update if user doesn't have a timezone set
-    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    // const normalizedTimeZone = normalizeTimeZone(browserTimeZone);
-    const normalizedTimeZone = browserTimeZone ?? APP_TIME_ZONE;
+    // Use the client timezone if provided, otherwise don't update (let user set it manually)
+    const normalizedTimeZone = clientTimeZone ?? null;
 
     if (normalizedTimeZone) {
       await prisma.user.update({
@@ -137,6 +138,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         approvalToken: { label: "Approval Token", type: "text" },
         twoFactorToken: { label: "Two Factor Token", type: "text" },
+        timeZone: { label: "Time Zone", type: "text" },
       },
       async authorize(credentials, req) {
         const parsed = credentialsSchema.safeParse(credentials);
@@ -180,7 +182,10 @@ export const authOptions: NextAuthOptions = {
 
         if (!isValid) return null;
 
-        const updatedTimeZone = await updateUserTimezoneOnLogin(user.id);
+        const updatedTimeZone = await updateUserTimezoneOnLogin(
+          user.id,
+          parsed.data.timeZone,
+        );
 
         if (
           requiresEmailVerification({
