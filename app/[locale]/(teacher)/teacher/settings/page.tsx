@@ -23,7 +23,6 @@ import { Link } from "@/i18n/navigation";
 import { type AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
-import { TimezoneDisplay } from "@/components/settings/timezone-display";
 
 export default async function TeacherSettingsPage() {
   const t = await getTranslations("TeacherSettingsOverview");
