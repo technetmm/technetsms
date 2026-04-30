@@ -1476,6 +1476,20 @@
           "openMeeting": "Open link"
         },
         "empty": "No timetable slots yet. Create your first slot."
+      },
+      "rowActions": {
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleting": "Deleting...",
+        "cancel": "Cancel",
+        "messages": {
+          "deleted": "Timetable slot deleted.",
+          "deleteFailed": "Unable to delete timetable slot."
+        },
+        "dialog": {
+          "title": "Delete timetable slot",
+          "description": "This will delete the timetable slot. This action cannot be undone."
+        }
       }
     },
     "attendance": {

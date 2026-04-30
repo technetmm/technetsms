@@ -312,7 +312,10 @@ export async function updateTimetableSlot(
   };
 }
 
-export async function deleteTimetableSlot(formData: FormData) {
+export async function deleteTimetableSlot(
+  _prev: TimetableActionState,
+  formData: FormData,
+): Promise<TimetableActionState> {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -327,6 +330,11 @@ export async function deleteTimetableSlot(formData: FormData) {
   if (!slot) throw new Error("Timetable slot not found.");
   await prisma.timetable.delete({ where: { id } });
   revalidateLocalizedPath("/school/timetable");
+  return {
+    status: "success",
+    message: "Timetable slot deleted",
+    msgID: Date.now(),
+  };
 }
 
 export async function deleteTimetableSlotById(id: string) {

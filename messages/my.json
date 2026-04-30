@@ -1484,6 +1484,20 @@
           "openMeeting": "Link ဖွင့်မည်"
         },
         "empty": "Timetable slot မရှိသေးပါ။ ပထမဆုံး slot ကို ဖန်တီးပါ။"
+      },
+      "rowActions": {
+        "edit": "ပြင်မည်",
+        "delete": "ဖျက်မည်",
+        "deleting": "ဖျက်နေသည်...",
+        "cancel": "မလုပ်ဆောင်ပါ",
+        "messages": {
+          "deleted": "Timetable slot ကို ဖျက်ပြီးပါပြီ.",
+          "deleteFailed": "Timetable slot ကို ဖျက်ရှုမှု မအောင်မြင်ပါ။"
+        },
+        "dialog": {
+          "title": "Timetable slot ကို ဖျက်မည်",
+          "description": "Timetable slot ကို ဖျက်ပါမည်။ ဤလုပ်ဆောင်ချက်ကို ပြန်ယူ၍ မရနိုင်ပါ။"
+        }
       }
     },
     "attendance": {
