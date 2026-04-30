@@ -12,6 +12,7 @@ declare module "next-auth" {
       name?: string | null;
       email?: string | null;
       image?: string | null;
+      timeZone?: string;
     };
   }
 
@@ -20,6 +21,7 @@ declare module "next-auth" {
     schoolId?: string | null;
     isSchoolOwner?: boolean;
     sessionId?: string;
+    timeZone?: string;
   }
 }
 
@@ -27,6 +29,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: UserRole;
+    timeZone?: string;
     schoolId?: string | null;
     isSchoolOwner?: boolean;
     sessionId?: string;

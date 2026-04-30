@@ -932,6 +932,7 @@ export async function markAttendance(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
+  const session = await getServerAuth();
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -995,11 +996,13 @@ export async function markAttendance(
         date: parsed.data.date,
         status: parsed.data.status,
         remark: parsed.data.remark,
-      },
+        ...(session?.user?.id && { createdById: session.user.id }),
+      } as any,
       update: {
         status: parsed.data.status,
         remark: parsed.data.remark,
-      },
+        ...(session?.user?.id && { createdById: session.user.id }),
+      } as any,
     });
   } catch {
     return {
@@ -1057,7 +1060,13 @@ export async function getAttendanceRecords(filters?: {
           },
         },
       },
-    },
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    } as any,
   });
 }
 
@@ -1139,6 +1148,12 @@ export async function getStudentAttendanceEditData(id: string) {
           },
         },
       },
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
     },
   });
 }
@@ -1147,6 +1162,7 @@ export async function updateStudentAttendance(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
+  const session = await getServerAuth();
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -1178,8 +1194,9 @@ export async function updateStudentAttendance(
       data: {
         status: parsed.data.status,
         remark: parsed.data.remark ?? null,
+        ...(session?.user?.id && { createdById: session.user.id }),
       },
-    });
+    } as any);
   } catch {
     return {
       status: "error",
@@ -1255,6 +1272,11 @@ export async function getPaginatedAttendanceRecords({
           section: { class: { name: containsInsensitive(filters.q) } },
         },
       },
+      {
+        createdBy: {
+          name: containsInsensitive(filters.q),
+        },
+      },
     ];
   }
 
@@ -1285,7 +1307,13 @@ export async function getPaginatedAttendanceRecords({
             },
           },
           remark: true,
-        },
+          createdBy: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        } as any,
       }),
   });
 }

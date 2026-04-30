@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { StudentSections } from "@/components/student/student-sections";
 import { StudentTimetable } from "@/components/student/student-timetable";
+import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import { getTranslations } from "next-intl/server";
 
 export default async function StudentDashboardPage() {
@@ -65,7 +66,10 @@ export default async function StudentDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <TimezoneDisplay />
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>

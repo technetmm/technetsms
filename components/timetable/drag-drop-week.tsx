@@ -28,7 +28,10 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import {
   getTimetableDayBackgroundClass,
   getTimetableSlotBackgroundClass,
@@ -53,10 +56,12 @@ export function DragDropWeekTimetable({
   slots,
   returnTo = "/school/timetable",
   timeZone,
+  sourceTimeZone,
 }: {
   slots: Slot[];
   returnTo?: string;
   timeZone?: string;
+  sourceTimeZone: string;
 }) {
   const t = useTranslations("SchoolEntities.timetable.board");
   const locale = useLocale();
@@ -89,9 +94,6 @@ export function DragDropWeekTimetable({
       | "sun";
     return t(`days.${key}`);
   };
-
-  const formattedTimeRange = (start: string, end: string) =>
-    formatTimetableTimeRange(start, end, locale);
 
   const onDropDay = (day: DayOfWeek, slotId: string) => {
     startTransition(async () => {
@@ -146,15 +148,18 @@ export function DragDropWeekTimetable({
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h3 className="text-sm font-medium">{t("title")}</h3>
-          <p className="text-xs text-muted-foreground">
-            {t("description")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("description")}</p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <Badge variant="outline" className="text-[11px]">
             {t("activeDay", { day: dayLabel(nowContext?.dayOfWeek ?? "MON") })}
           </Badge>
-          <p className={cn("text-xs text-muted-foreground", pending && "text-primary")}>
+          <p
+            className={cn(
+              "text-xs text-muted-foreground",
+              pending && "text-primary",
+            )}
+          >
             {pending ? t("updating") : null}
           </p>
         </div>
@@ -209,7 +214,16 @@ export function DragDropWeekTimetable({
                             "cursor-grab rounded-md border bg-background p-2 text-xs shadow-sm active:cursor-grabbing",
                             getTimetableSlotBackgroundClass(
                               nowContext
-                                ? getTimetableSlotState(slot, nowContext)
+                                ? getTimetableSlotState(
+                                    timeZone && timeZone !== sourceTimeZone
+                                      ? convertTimetableSlotToTimeZone(
+                                          slot,
+                                          sourceTimeZone,
+                                          timeZone,
+                                        )
+                                      : slot,
+                                    nowContext,
+                                  )
                                 : "default",
                             ),
                             copiedSlotId === slot.id &&
@@ -219,10 +233,29 @@ export function DragDropWeekTimetable({
                           title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
                         >
                           <div className="font-medium">
-                            {formattedTimeRange(slot.startTime, slot.endTime)}
+                            {(() => {
+                              const displaySlot =
+                                timeZone && timeZone !== sourceTimeZone
+                                  ? convertTimetableSlotToTimeZone(
+                                      slot,
+                                      sourceTimeZone,
+                                      timeZone,
+                                    )
+                                  : slot;
+
+                              return formatTimetableTimeRange(
+                                displaySlot.startTime,
+                                displaySlot.endTime,
+                                locale,
+                                timeZone,
+                              );
+                            })()}
                           </div>
                           <div className="mt-1 text-muted-foreground">
                             {slot.section.name}
+                          </div>
+                          <div className="mt-1 text-muted-foreground">
+                            {"Tr. " + slot.staff.name}
                           </div>
                         </div>
                       </ContextMenuTrigger>
@@ -299,7 +332,22 @@ export function DragDropWeekTimetable({
               {slotToDelete
                 ? t("dialog.descriptionWithSlot", {
                     day: dayLabel(slotToDelete.dayOfWeek),
-                    time: formattedTimeRange(slotToDelete.startTime, slotToDelete.endTime),
+                    time: (() => {
+                      const displaySlot =
+                        timeZone && timeZone !== sourceTimeZone
+                          ? convertTimetableSlotToTimeZone(
+                              slotToDelete,
+                              sourceTimeZone,
+                              timeZone,
+                            )
+                          : slotToDelete;
+                      return formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                        timeZone,
+                      );
+                    })(),
                     section: slotToDelete.section.name,
                   })
                 : t("dialog.descriptionFallback")}

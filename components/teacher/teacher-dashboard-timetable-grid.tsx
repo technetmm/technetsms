@@ -75,7 +75,9 @@ export function TeacherDashboardTimetableGrid({
         </div>
         <div className="flex flex-col items-end gap-2">
           <Badge variant="outline" className="text-[11px]">
-            {boardT("activeDay", { day: dayLabel(nowContext?.dayOfWeek ?? "MON") })}
+            {boardT("activeDay", {
+              day: dayLabel(nowContext?.dayOfWeek ?? "MON"),
+            })}
           </Badge>
           <Button asChild variant="outline" size="sm">
             <Link href="/teacher/timetable">{t("viewFullTimetable")}</Link>
@@ -153,9 +155,12 @@ export function TeacherDashboardTimetableGrid({
                               slot.startTime,
                               slot.endTime,
                               locale,
+                              timeZone,
                             )}
                           </div>
-                          <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
+                          <div className="mt-1 text-muted-foreground">
+                            {slot.section.name}
+                          </div>
                           <div className="text-[11px] text-muted-foreground">
                             {slot.section.class.name}
                           </div>

@@ -643,6 +643,8 @@
     }
   },
   "SchoolDashboard": {
+    "eyebrow": "School Dashboard",
+    "title": "School အကျဉ်းချုပ်",
     "stats": {
       "totalStudents": "ကျောင်းသားစုစုပေါင်း",
       "activeClasses": "လက်ရှိဖွင့်ထားသော အတန်းများ",
@@ -1531,32 +1533,15 @@
           "late": "နောက်ကျ",
           "leave": "ခွင့်"
         },
-        "dateFrom": "စတင်ရက်",
-        "dateTo": "ဆုံးရက်"
+        "leave": "ခွင့်"
       },
-      "table": {
-        "columns": {
-          "date": "ရက်စွဲ",
-          "student": "ကျောင်းသား",
-          "section": "Section",
-          "status": "အခြေအနေ",
-          "remark": "မှတ်ချက်",
-          "actions": "လုပ်ဆောင်ချက်များ"
-        },
-        "statusOptions": {
-          "present": "တက်",
-          "absent": "ပျက်ကွက်",
-          "late": "နောက်ကျ",
-          "leave": "ခွင့်"
-        },
-        "delete": {
-          "title": "တက်ရောက်မှု ဖျက်မည်",
-          "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
-          "cancel": "ပယ်ဖျက်မည်",
-          "confirm": "ဖျက်မည်"
-        },
-        "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
-      }
+      "delete": {
+        "title": "တက်ရောက်မှု ဖျက်မည်",
+        "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+        "cancel": "ပယ်ဖျက်မည်",
+        "confirm": "ဖျက်မည်"
+      },
+      "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
     },
     "staffAttendance": {
       "list": {
@@ -1615,6 +1600,7 @@
           "section": "Section",
           "status": "အခြေအနေ",
           "remark": "မှတ်ချက်",
+          "createdBy": "ဖန်တီးသူ",
           "actions": "လုပ်ဆောင်ချက်များ"
         },
         "statusOptions": {
@@ -1920,7 +1906,9 @@
       "status": "Status",
       "currency": "Currency",
       "selectCurrency": "Select currency",
-      "billingDay": "Monthly billing day (1-28)"
+      "billingDay": "Monthly billing day (1-28)",
+      "timeZone": "Time zone",
+      "selectTimeZone": "Select time zone"
     },
     "status": {
       "active": "Active",
@@ -1928,12 +1916,20 @@
     },
     "buttons": {
       "save": "Save School Info",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "saveTimeZone": "Save time zone",
+      "savingTimeZone": "Saving time zone..."
+    },
+    "timeZone": {
+      "title": "Time Zone",
+      "description": "သင့် account တွင် ပြသမည့် time zone ကို ရွေးချယ်ပါ။"
     },
     "viewOnly": "ဤအကောင့်သည် school info ကို ကြည့်ရှုနိုင်သော်လည်း ပြင်ဆင်၍ မရပါ။",
     "messages": {
       "updated": "School profile updated.",
-      "updateFailed": "School profile ကို update မလုပ်နိုင်ပါ။"
+      "updateFailed": "School profile ကို update မလုပ်နိုင်ပါ။",
+      "timeZoneUpdated": "Time zone updated.",
+      "timeZoneUpdateFailed": "Time zone ကို update မလုပ်နိုင်ပါ။"
     }
   },
   "SettingsSecurity": {

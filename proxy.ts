@@ -7,6 +7,7 @@ import type { AppLocale } from "@/i18n/config";
 import { getLocaleFromPathname, withLocale } from "@/i18n/locale";
 import { routing } from "@/i18n/routing";
 import { resolveAuthSecret } from "@/lib/auth/env";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 function matchesPath(pathname: string, base: string) {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -41,6 +42,10 @@ export default async function proxy(req: NextRequest) {
     typeof token?.sessionId === "string" ? token.sessionId : null;
   const role = token?.role as UserRole | undefined;
   const schoolId = token?.schoolId as string | null | undefined;
+  const timeZone =
+    typeof token?.timeZone === "string" && token.timeZone.trim().length > 0
+      ? token.timeZone
+      : APP_TIME_ZONE;
   const pathname = pathnameWithoutLocale;
 
   const protectedPaths = [
@@ -161,6 +166,7 @@ export default async function proxy(req: NextRequest) {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-locale", resolvedLocale);
   requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-time-zone", timeZone);
   if (schoolId) {
     requestHeaders.set("x-school-id", schoolId);
   }

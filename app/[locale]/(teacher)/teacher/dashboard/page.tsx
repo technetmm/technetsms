@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TeacherDashboardTimetableGrid } from "@/components/teacher/teacher-dashboard-timetable-grid";
+import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import { getAppStartOfMonthUtc } from "@/lib/app-time";
 import { requireTeacherAccess } from "@/app/(teacher)/teacher/actions";
 
@@ -71,7 +72,10 @@ export default async function TeacherDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Teacher Dashboard</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Teacher Dashboard</h1>
+        <TimezoneDisplay />
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
@@ -101,7 +105,10 @@ export default async function TeacherDashboardPage() {
         </Card>
       </div>
 
-      <TeacherDashboardTimetableGrid slots={timetableSlots} timeZone={scope.timeZone} />
+      <TeacherDashboardTimetableGrid
+        slots={timetableSlots}
+        timeZone={scope.timeZone}
+      />
 
       <Card>
         <CardHeader>

@@ -49,12 +49,18 @@ export function TeacherSectionActiveTimetableCard({
     ? slots.find((slot) => getTimetableSlotState(slot, nowContext) === "active")
     : undefined;
   const activeRemainingMinutes =
-    activeSlot && nowContext ? getTimetableSlotRemainingMinutes(activeSlot, nowContext) : null;
+    activeSlot && nowContext
+      ? getTimetableSlotRemainingMinutes(activeSlot, nowContext)
+      : null;
   const activeIsEndingSoon =
-    activeSlot && nowContext ? isTimetableSlotEndingSoon(activeSlot, nowContext) : false;
+    activeSlot && nowContext
+      ? isTimetableSlotEndingSoon(activeSlot, nowContext)
+      : false;
   const upcomingTodaySlot = nowContext
     ? slots
-        .filter((slot) => getTimetableSlotState(slot, nowContext) === "upcoming")
+        .filter(
+          (slot) => getTimetableSlotState(slot, nowContext) === "upcoming",
+        )
         .sort((a, b) => a.startTime.localeCompare(b.startTime))[0]
     : undefined;
 
@@ -74,23 +80,29 @@ export function TeacherSectionActiveTimetableCard({
                 className="w-fit border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
                 variant="outline"
               >
-                {t("activeTimetable.endingSoon", { minutes: activeRemainingMinutes })}
+                {t("activeTimetable.endingSoon", {
+                  minutes: activeRemainingMinutes,
+                })}
               </Badge>
             ) : null}
             <p className="text-sm">
-              <span className="font-medium">{dayLabel(activeSlot.dayOfWeek)}</span>{" "}
+              <span className="font-medium">
+                {dayLabel(activeSlot.dayOfWeek)}
+              </span>{" "}
               •{" "}
               {formatTimetableTimeRange(
                 activeSlot.startTime,
                 activeSlot.endTime,
                 locale,
+                timeZone,
               )}
             </p>
             <p className="text-sm text-muted-foreground">
               {t("activeTimetable.teacher")}: {activeSlot.staff.name}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t("activeTimetable.room")}: {activeSlot.room ?? t("notAvailable")}
+              {t("activeTimetable.room")}:{" "}
+              {activeSlot.room ?? t("notAvailable")}
             </p>
           </>
         ) : upcomingTodaySlot ? (
@@ -99,11 +111,14 @@ export function TeacherSectionActiveTimetableCard({
               {t("activeTimetable.noActive")}
             </p>
             <p className="text-sm">
-              <span className="font-medium">{t("activeTimetable.startsAt")}</span>{" "}
+              <span className="font-medium">
+                {t("activeTimetable.startsAt")}
+              </span>{" "}
               {formatTimetableTimeRange(
                 upcomingTodaySlot.startTime,
                 upcomingTodaySlot.endTime,
                 locale,
+                timeZone,
               )}{" "}
               ({dayLabel(upcomingTodaySlot.dayOfWeek)})
             </p>
@@ -111,7 +126,8 @@ export function TeacherSectionActiveTimetableCard({
               {t("activeTimetable.teacher")}: {upcomingTodaySlot.staff.name}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t("activeTimetable.room")}: {upcomingTodaySlot.room ?? t("notAvailable")}
+              {t("activeTimetable.room")}:{" "}
+              {upcomingTodaySlot.room ?? t("notAvailable")}
             </p>
           </>
         ) : (

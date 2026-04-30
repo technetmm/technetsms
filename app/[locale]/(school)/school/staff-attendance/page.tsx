@@ -5,7 +5,10 @@ import {
   getPaginatedStaffAttendance,
 } from "@/app/(school)/school/staff-attendance/actions";
 import { StaffAttendanceForm } from "@/components/staff-attendance/staff-attendance-form";
-import { StaffAttendanceTable } from "@/components/staff-attendance/staff-attendance-table";
+import {
+  StaffAttendanceTable,
+  StaffAttendanceTableProps,
+} from "@/components/staff-attendance/staff-attendance-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parsePageParam } from "@/lib/pagination";
@@ -73,7 +76,9 @@ export default async function StaffAttendancePage({
       </Card>
 
       <StaffAttendanceTable
-        logs={logs}
+        logs={
+          logs as unknown as Pick<StaffAttendanceTableProps, "logs">["logs"]
+        }
         searchParams={{
           q: params.q,
           status: params.status,

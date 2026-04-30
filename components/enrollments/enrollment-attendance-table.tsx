@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/table";
 import { useLocale, useTranslations } from "next-intl";
 import { dateFormatter } from "@/lib/formatter";
-import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
   AlertDialog,
@@ -42,15 +41,28 @@ import {
   type EnrollmentActionState,
 } from "@/app/(school)/school/enrollments/actions";
 
-type AttendanceRow = {
+type AttendanceItem = {
   id: string;
   date: Date;
   status: "PRESENT" | "ABSENT" | "LATE" | "LEAVE";
   remark?: string | null;
+  enrollmentId?: string | null;
   enrollment: {
     student: { name: string };
     section: { name: string; class: { name: string } };
   };
+  createdBy?: {
+    id: string;
+    name: string;
+  } | null;
+};
+
+export type AttendanceRow = {
+  items: AttendanceItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
 };
 
 export function EnrollmentAttendanceTable({
@@ -60,13 +72,7 @@ export function EnrollmentAttendanceTable({
   canDelete = true,
   canEdit = true,
 }: {
-  rows: {
-    items: AttendanceRow[];
-    page: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-  };
+  rows: AttendanceRow;
   pathname: string;
   searchParams?: Record<string, string | string[] | undefined>;
   canDelete?: boolean;
@@ -77,6 +83,7 @@ export function EnrollmentAttendanceTable({
   const t = useTranslations("SchoolEntities.attendance.table");
   const commonT = useTranslations("Common");
   const showActions = canDelete || canEdit;
+  const showCreatedBy = rows.items.some((row) => row.createdBy);
 
   const initialState: EnrollmentActionState = { status: "idle" };
   const [deleteState, deleteAction, pending] = useActionState<
@@ -115,6 +122,7 @@ export function EnrollmentAttendanceTable({
             <TableHead>{t("columns.section")}</TableHead>
             <TableHead>{t("columns.status")}</TableHead>
             <TableHead>{t("columns.remark")}</TableHead>
+            {showCreatedBy && <TableHead>{t("columns.createdBy")}</TableHead>}
             {showActions && (
               <TableHead className="w-25">{t("columns.actions")}</TableHead>
             )}
@@ -161,15 +169,18 @@ export function EnrollmentAttendanceTable({
                   </span>
                 )}
               </TableCell>
+              {showCreatedBy && (
+                <TableCell>
+                  <span className="text-sm text-muted-foreground">
+                    {row.createdBy?.name || "-"}
+                  </span>
+                </TableCell>
+              )}
               {showActions && (
                 <TableCell>
                   <div className="flex items-center gap-1">
                     {canEdit ? (
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                      >
+                      <Button asChild variant="outline" size="sm">
                         <Link href={`${pathname}/${row.id}/edit`}>
                           {commonT("edit")}
                         </Link>
@@ -178,11 +189,7 @@ export function EnrollmentAttendanceTable({
                     {canDelete ? (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-
-                          >
+                          <Button variant="destructive" size="sm">
                             {commonT("delete")}
                           </Button>
                         </AlertDialogTrigger>
@@ -220,7 +227,7 @@ export function EnrollmentAttendanceTable({
           {rows.totalCount === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={showActions ? 6 : 5}
+                colSpan={showActions ? 7 : 6}
                 className="py-10 text-center text-sm text-muted-foreground"
               >
                 {t("empty")}

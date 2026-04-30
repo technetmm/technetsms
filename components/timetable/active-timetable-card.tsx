@@ -52,11 +52,15 @@ export function ActiveTimetableCard({
   };
 
   const activeSlots = nowContext
-    ? slots.filter((slot) => getTimetableSlotState(slot, nowContext) === "active")
+    ? slots.filter(
+        (slot) => getTimetableSlotState(slot, nowContext) === "active",
+      )
     : [];
   const upcomingToday = nowContext
     ? slots
-        .filter((slot) => getTimetableSlotState(slot, nowContext) === "upcoming")
+        .filter(
+          (slot) => getTimetableSlotState(slot, nowContext) === "upcoming",
+        )
         .sort((a, b) => a.startTime.localeCompare(b.startTime))
     : [];
   const byDay = new Map<DayOfWeek, TimetableSlot[]>(
@@ -71,7 +75,9 @@ export function ActiveTimetableCard({
   const nextUpcomingSlots =
     upcomingToday.length === 0
       ? []
-      : upcomingToday.filter((slot) => slot.startTime === upcomingToday[0]?.startTime);
+      : upcomingToday.filter(
+          (slot) => slot.startTime === upcomingToday[0]?.startTime,
+        );
 
   const title = staffName
     ? t("activeTimetable.titleWithStaff", { staff: staffName })
@@ -89,17 +95,28 @@ export function ActiveTimetableCard({
           </p>
         ) : nextUpcomingSlots.length > 0 ? (
           <>
-            <p className="text-sm text-muted-foreground">{t("activeTimetable.noActiveNow")}</p>
-            <p className="text-sm font-medium">{t("activeTimetable.nextToday")}</p>
+            <p className="text-sm text-muted-foreground">
+              {t("activeTimetable.noActiveNow")}
+            </p>
+            <p className="text-sm font-medium">
+              {t("activeTimetable.nextToday")}
+            </p>
             {nextUpcomingSlots.map((slot) => (
               <p key={slot.id} className="text-sm">
                 {dayLabel(slot.dayOfWeek)} •{" "}
-                {formatTimetableTimeRange(slot.startTime, slot.endTime, locale)}
+                {formatTimetableTimeRange(
+                  slot.startTime,
+                  slot.endTime,
+                  locale,
+                  timeZone,
+                )}
               </p>
             ))}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("activeTimetable.noneToday")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("activeTimetable.noneToday")}
+          </p>
         )}
 
         {slots.length > 0 ? (
@@ -141,9 +158,12 @@ export function ActiveTimetableCard({
                                 slot.startTime,
                                 slot.endTime,
                                 locale,
+                                timeZone,
                               )}
                             </div>
-                            <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
+                            <div className="mt-1 text-muted-foreground">
+                              {slot.section.name}
+                            </div>
                             <div className="text-[11px] text-muted-foreground">
                               {slot.section.class.name}
                             </div>

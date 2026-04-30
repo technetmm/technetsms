@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SubmitButton } from "@/components/shared/submit-button";
+import { useTranslations } from "next-intl";
 
 type ActionState = {
   status: "idle" | "success" | "error";
@@ -46,13 +47,16 @@ export function AttendanceEditForm({
   action,
   attendance,
 }: Props) {
+  const t = useTranslations("SchoolEntities.attendance.form");
   const router = useRouter();
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     action,
     { status: "idle" },
   );
   const lastHandledKeyRef = useRef<string>("");
-  const [remarkLength, setRemarkLength] = useState(attendance.remark?.length ?? 0);
+  const [remarkLength, setRemarkLength] = useState(
+    attendance.remark?.length ?? 0,
+  );
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -85,43 +89,51 @@ export function AttendanceEditForm({
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label>Date</Label>
+            <Label>{t("date")}</Label>
             <div className="text-sm rounded-md border px-3 py-2 bg-muted">
               {toDateInput(attendance.date)}
             </div>
           </div>
           <div className="grid gap-2">
-            <Label>Status</Label>
+            <Label htmlFor="status">{t("status")}</Label>
             <Select name="status" defaultValue={attendance.status}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select status" />
+              <SelectTrigger id="status" className="w-full">
+                <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value={AttendanceStatus.PRESENT}>Present</SelectItem>
-                <SelectItem value={AttendanceStatus.ABSENT}>Absent</SelectItem>
-                <SelectItem value={AttendanceStatus.LATE}>Late</SelectItem>
-                <SelectItem value={AttendanceStatus.LEAVE}>Leave</SelectItem>
+                <SelectItem value={AttendanceStatus.PRESENT}>
+                  {t("statusOptions.present")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.ABSENT}>
+                  {t("statusOptions.absent")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.LATE}>
+                  {t("statusOptions.late")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.LEAVE}>
+                  {t("statusOptions.leave")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="grid gap-2">
-            <Label>Student / Staff</Label>
+            <Label>{t("student")}</Label>
             <div className="text-sm rounded-md border px-3 py-2 bg-muted">
               {attendance.personLabel}
             </div>
           </div>
           <div className="grid gap-2">
-            <Label>Section</Label>
+            <Label>{t("section")}</Label>
             <div className="text-sm rounded-md border px-3 py-2 bg-muted">
               {attendance.sectionLabel}
             </div>
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="formRemark">Remark</Label>
+            <Label htmlFor="remark">{t("remark")}</Label>
             <Textarea
-              id="formRemark"
+              id="remark"
               name="remark"
               defaultValue={attendance.remark ?? ""}
               className="w-full max-h-50"
@@ -137,9 +149,8 @@ export function AttendanceEditForm({
       </Card>
 
       <div className="flex justify-end">
-        <SubmitButton label="Save" loadingLabel="Saving" />
+        <SubmitButton label={t("save")} loadingLabel={t("saving")} />
       </div>
     </form>
   );
 }
-

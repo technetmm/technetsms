@@ -13,7 +13,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
   getTimetableSlotState,
@@ -21,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 export function TeacherTimetableTable({
   rows,
@@ -85,30 +89,57 @@ export function TeacherTimetableTable({
               className={cn(
                 getTimetableSlotBackgroundClass(
                   nowContext
-                    ? getTimetableSlotState(slot, nowContext)
+                    ? getTimetableSlotState(
+                        timeZone && timeZone !== APP_TIME_ZONE
+                          ? convertTimetableSlotToTimeZone(
+                              slot,
+                              APP_TIME_ZONE,
+                              timeZone,
+                            )
+                          : slot,
+                        nowContext,
+                      )
                     : "default",
                 ),
               )}
             >
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <span>{dayLabel(slot.dayOfWeek)}</span>
-                  {nowContext?.dayOfWeek === slot.dayOfWeek ? (
-                    <span
-                      className="size-2 rounded-full bg-emerald-500"
-                      aria-label={boardT("activeDay", {
-                        day: dayLabel(slot.dayOfWeek),
-                      })}
-                      title={boardT("activeDay", {
-                        day: dayLabel(slot.dayOfWeek),
-                      })}
-                    />
-                  ) : null}
-                </div>
-              </TableCell>
-              <TableCell className="font-medium">
-                {formatTimetableTimeRange(slot.startTime, slot.endTime, locale)}
-              </TableCell>
+              {(() => {
+                const displaySlot =
+                  timeZone && timeZone !== APP_TIME_ZONE
+                    ? convertTimetableSlotToTimeZone(
+                        slot,
+                        APP_TIME_ZONE,
+                        timeZone,
+                      )
+                    : slot;
+                return (
+                  <>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span>{dayLabel(displaySlot.dayOfWeek)}</span>
+                        {nowContext?.dayOfWeek === displaySlot.dayOfWeek ? (
+                          <span
+                            className="size-2 rounded-full bg-emerald-500"
+                            aria-label={boardT("activeDay", {
+                              day: dayLabel(displaySlot.dayOfWeek),
+                            })}
+                            title={boardT("activeDay", {
+                              day: dayLabel(displaySlot.dayOfWeek),
+                            })}
+                          />
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                      )}
+                    </TableCell>
+                  </>
+                );
+              })()}
               <TableCell>
                 <div className="flex flex-col gap-0.5">
                   <Link

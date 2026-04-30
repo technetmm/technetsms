@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   ArrowRight,
+  Clock,
   KeyRound,
   Languages,
   LockKeyhole,
@@ -22,6 +23,7 @@ import { Link } from "@/i18n/navigation";
 import { type AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
+import { TimezoneDisplay } from "@/components/settings/timezone-display";
 
 export default async function TeacherSettingsPage() {
   const t = await getTranslations("TeacherSettingsOverview");
@@ -65,6 +67,12 @@ export default async function TeacherSettingsPage() {
       description: t("security.description"),
       href: "/teacher/settings/security",
       icon: ShieldCheck,
+    },
+    {
+      title: "Timezone",
+      description: "Manage your timezone settings for accurate time display",
+      href: "/teacher/settings/timezone",
+      icon: Clock,
     },
   ];
 

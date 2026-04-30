@@ -15,6 +15,8 @@ import {
 import { getSectionDetailById } from "@/app/(school)/school/sections/actions";
 import { formatTimetableTimeRange } from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 
 export default async function SectionDetailPage({
   params,
@@ -22,13 +24,16 @@ export default async function SectionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [section, t, timetableT, commonT, locale] = await Promise.all([
-    getSectionDetailById(id),
-    getTranslations("TeacherSite.sectionDetails"),
-    getTranslations("SchoolEntities.timetable.table"),
-    getTranslations("Common"),
-    getLocale(),
-  ]);
+  const [section, t, timetableT, commonT, locale, headerList] =
+    await Promise.all([
+      getSectionDetailById(id),
+      getTranslations("TeacherSite.sectionDetails"),
+      getTranslations("SchoolEntities.timetable.table"),
+      getTranslations("Common"),
+      getLocale(),
+      headers(),
+    ]);
+  const timeZone = resolveEffectiveTimeZone(headerList.get("x-time-zone"));
 
   if (!section) {
     redirect("/school/sections");
@@ -148,6 +153,7 @@ export default async function SectionDetailPage({
                       slot.startTime,
                       slot.endTime,
                       locale,
+                      timeZone,
                     )}
                   </TableCell>
                   <TableCell>{slot.staff.name}</TableCell>
