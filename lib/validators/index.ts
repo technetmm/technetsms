@@ -236,6 +236,12 @@ export const teacherAttendanceSchema = z.object({
   remark: z.string().max(500).nullable().optional(),
 });
 
+export const attendanceUpdateSchema = z.object({
+  id: z.string().min(1, "Attendance id is required"),
+  status: z.nativeEnum(AttendanceStatus),
+  remark: z.string().max(500).nullable().optional(),
+});
+
 export const enrollmentProgressSchema = z.object({
   enrollmentId: z.string().min(1, "Enrollment is required"),
   progress: z.coerce
