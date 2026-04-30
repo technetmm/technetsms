@@ -38,6 +38,8 @@ export function TimetableSlotCard({
   const nowContext = useTimetableNowContext(timeZone);
   const { startsIn, remaining } = useCountdownTimer(slot, timeZone);
 
+  console.log("startsIn", startsIn, "remaining", remaining);
+
   const slotState = nowContext
     ? getTimetableSlotState(slot, nowContext)
     : "default";

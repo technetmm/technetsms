@@ -64,10 +64,10 @@ export function useCountdownTimer(
         return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
       };
 
-      // Calculate starts in time - show only at exactly start time
+      // Calculate starts in time - show starting from 30 minutes before start time
       const startsInSeconds = startTotalSeconds - nowTotalSeconds;
       const newStartsIn =
-        nowTotalSeconds < startTotalSeconds && startsInSeconds <= 60 // Only show within 1 minute of start time
+        nowTotalSeconds < startTotalSeconds && startsInSeconds <= 1800 // 30 minutes = 1800 seconds
           ? formatTime(startsInSeconds)
           : null;
 
