@@ -8,7 +8,8 @@ export function detectBrowserTimezone(): string {
   }
 
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return detected;
   } catch {
     return "UTC";
   }
@@ -28,7 +29,7 @@ export function getStoredBrowserTimezone(): string | null {
 
 export function storeBrowserTimezone(): string {
   const timezone = detectBrowserTimezone();
-  
+
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(BROWSER_TIMEZONE_KEY, timezone);
@@ -36,7 +37,7 @@ export function storeBrowserTimezone(): string {
       // Ignore localStorage errors
     }
   }
-  
+
   return timezone;
 }
 
@@ -45,7 +46,7 @@ export function getBrowserTimezone(): string {
   if (stored) {
     return stored;
   }
-  
+
   return storeBrowserTimezone();
 }
 

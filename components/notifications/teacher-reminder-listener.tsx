@@ -13,14 +13,15 @@ import {
 } from "@/lib/realtime/client";
 import type { RealtimeReminderSlot } from "@/lib/realtime/types";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ExternalLinkIcon, ClockIcon } from "lucide-react";
 
 type ReminderSlot = RealtimeReminderSlot;
@@ -253,17 +254,17 @@ export function TeacherReminderListener({
   }, [nowContext, role, slots, t]);
 
   return (
-    <Dialog
+    <AlertDialog
       open={dialogSlot !== null}
       onOpenChange={(open) => !open && setDialogSlot(null)}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <AlertDialogContent className="sm:max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
             <ClockIcon className="h-5 w-5" />
             Class Reminder
-          </DialogTitle>
-          <DialogDescription>
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             {dialogSlot &&
               nowContext &&
               (() => {
@@ -299,8 +300,8 @@ export function TeacherReminderListener({
                   </>
                 );
               })()}
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
         <div className="flex flex-col gap-4">
           {dialogSlot &&
             nowContext &&
@@ -325,9 +326,9 @@ export function TeacherReminderListener({
               );
             })()}
         </div>
-        <DialogFooter className="flex-col sm:flex-row gap-2">
+        <AlertDialogFooter className="flex-col sm:flex-row gap-2">
           {dialogSlot?.section.meetingLink ? (
-            <Button asChild className="w-full">
+            <AlertDialogAction asChild className="flex-1">
               <a
                 href={dialogSlot.section.meetingLink}
                 target="_blank"
@@ -337,14 +338,20 @@ export function TeacherReminderListener({
                 <ExternalLinkIcon className="h-4 w-4" />
                 Join Meeting
               </a>
-            </Button>
+            </AlertDialogAction>
           ) : (
-            <Button onClick={() => setDialogSlot(null)} className="w-full">
+            <AlertDialogAction
+              onClick={() => setDialogSlot(null)}
+              className="flex-1"
+            >
               Got it
-            </Button>
+            </AlertDialogAction>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <AlertDialogCancel className="flex-1" variant={"destructive"}>
+            Dismiss
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

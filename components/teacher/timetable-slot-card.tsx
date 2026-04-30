@@ -2,7 +2,10 @@
 
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
   getTimetableSlotState,
@@ -12,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { useCountdownTimer } from "@/hooks/use-countdown-timer";
 import type { DayOfWeek } from "@/app/generated/prisma/enums";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 type TimetableSlot = {
   id: string;
@@ -51,12 +55,19 @@ export function TimetableSlotCard({
       )}
     >
       <div className="font-medium">
-        {formatTimetableTimeRange(
-          slot.startTime,
-          slot.endTime,
-          locale,
-          timeZone,
-        )}
+        {(() => {
+          const displaySlot =
+            timeZone && timeZone !== APP_TIME_ZONE
+              ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone)
+              : slot;
+
+          return formatTimetableTimeRange(
+            displaySlot.startTime,
+            displaySlot.endTime,
+            locale,
+            timeZone,
+          );
+        })()}
       </div>
       <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
       <div className="text-[11px] text-muted-foreground">

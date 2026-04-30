@@ -185,7 +185,7 @@ export function TimezoneChange() {
           </div>
 
           {/* Save Button */}
-          <div className="flex gap-2">
+          <div className="flex justify-end gap-2">
             <Button
               onClick={handleSave}
               disabled={
@@ -193,7 +193,6 @@ export function TimezoneChange() {
                 !selectedTimezone ||
                 selectedTimezone === currentTimezone
               }
-              className="flex-1"
             >
               {isSaving ? (
                 <>
