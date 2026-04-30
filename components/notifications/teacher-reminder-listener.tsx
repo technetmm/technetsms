@@ -220,34 +220,35 @@ export function TeacherReminderListener({
       if (Notification.permission === "default") {
         void Notification.requestPermission();
       }
-      if (Notification.permission !== "granted") {
-        continue;
+
+      if (Notification.permission === "granted") {
+        const options: NotificationOptions & { vibrate?: number[] } = {
+          body: t("desktopReminderBody", {
+            section: slot.section.name,
+            className: slot.section.class.name,
+            minutes: startsInMinutes,
+          }),
+          tag: reminderKey,
+          silent: false,
+          requireInteraction: true,
+          vibrate: [200, 100, 200],
+        };
+
+        new Notification(t("desktopReminderTitle"), {
+          ...options,
+        });
       }
 
-      const options: NotificationOptions & { vibrate?: number[] } = {
-        body: t("desktopReminderBody", {
-          section: slot.section.name,
-          className: slot.section.class.name,
-          minutes: startsInMinutes,
-        }),
-        tag: reminderKey,
-        silent: false,
-        requireInteraction: true,
-        vibrate: [200, 100, 200],
-      };
-
-      new Notification(t("desktopReminderTitle"), {
-        ...options,
-      });
       playReminderSound();
       vibrateReminderPattern();
       // Show dialog for joining the section (deferred to avoid React warning)
-      setTimeout(() => setDialogSlot(slot), 0);
+      setTimeout(() => {
+        setDialogSlot(slot);
+      }, 0);
 
       notifiedSlotKeysRef.current.add(reminderKey);
       persistedKeys.add(reminderKey);
     }
-
     writeStoredReminderKeys(persistedKeys);
   }, [nowContext, role, slots, t]);
 
