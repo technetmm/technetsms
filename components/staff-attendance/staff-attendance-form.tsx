@@ -88,8 +88,7 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      resetForm();
+      setTimeout(() => resetForm(), 0);
       router.refresh();
     }
 

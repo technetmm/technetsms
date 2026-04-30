@@ -6,7 +6,6 @@ import {
   type TimetableTableFilters,
 } from "@/app/(school)/school/timetable/actions";
 import { TablePagination } from "@/components/shared/table-pagination";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import {

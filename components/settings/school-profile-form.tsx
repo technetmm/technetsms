@@ -40,6 +40,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "../ui/combobox";
+import { useSession } from "next-auth/react";
 
 const initialState: ActionState = { status: "idle" };
 
@@ -87,6 +88,7 @@ export function SchoolProfileForm({
     }
     return FALLBACK_TIME_ZONES;
   }, []);
+  const { update, status } = useSession();
 
   useEffect(() => {
     if (state.status === "success") {
@@ -181,62 +183,65 @@ export function SchoolProfileForm({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("timeZone.title")}</CardTitle>
-          <CardDescription>{t("timeZone.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="grid gap-2">
-              <Label htmlFor="school-timezone">{t("fields.timeZone")}</Label>
-              <Combobox
-                value={timeZone}
-                onValueChange={(value) => setTimeZone(value as string)}
-                items={timeZoneOptions}
-              >
-                <ComboboxInput placeholder="Search timezone..." />
-                <ComboboxContent>
-                  <ComboboxEmpty>No timezone found.</ComboboxEmpty>
-                  <ComboboxList>
-                    {(item) => (
-                      <ComboboxItem key={item} value={item}>
-                        {item}
-                      </ComboboxItem>
-                    )}
-                  </ComboboxList>
-                </ComboboxContent>
-              </Combobox>
-            </div>
-            <Button
-              type="button"
-              disabled={timeZonePending}
-              onClick={() => {
-                startTimeZoneTransition(async () => {
-                  try {
-                    const response = await fetch("/api/user/time-zone", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ timeZone }),
-                    });
-                    if (!response.ok) {
+      {canEdit && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("timeZone.title")}</CardTitle>
+            <CardDescription>{t("timeZone.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid gap-2">
+                <Label htmlFor="school-timezone">{t("fields.timeZone")}</Label>
+                <Combobox
+                  value={timeZone}
+                  onValueChange={(value) => setTimeZone(value as string)}
+                  items={timeZoneOptions}
+                >
+                  <ComboboxInput placeholder="Search timezone..." />
+                  <ComboboxContent>
+                    <ComboboxEmpty>No timezone found.</ComboboxEmpty>
+                    <ComboboxList>
+                      {(item) => (
+                        <ComboboxItem key={item} value={item}>
+                          {item}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                  </ComboboxContent>
+                </Combobox>
+              </div>
+              <Button
+                type="button"
+                disabled={timeZonePending}
+                onClick={() => {
+                  startTimeZoneTransition(async () => {
+                    try {
+                      const response = await fetch("/api/user/time-zone", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ timeZone }),
+                      });
+                      if (!response.ok) {
+                        toast.error(t("messages.timeZoneUpdateFailed"));
+                        return;
+                      }
+                      if (status === "authenticated") update({ timeZone });
+                      toast.success(t("messages.timeZoneUpdated"));
+                    } catch {
                       toast.error(t("messages.timeZoneUpdateFailed"));
-                      return;
                     }
-                    toast.success(t("messages.timeZoneUpdated"));
-                  } catch {
-                    toast.error(t("messages.timeZoneUpdateFailed"));
-                  }
-                });
-              }}
-            >
-              {timeZonePending
-                ? t("buttons.savingTimeZone")
-                : t("buttons.saveTimeZone")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+                  });
+                }}
+              >
+                {timeZonePending
+                  ? t("buttons.savingTimeZone")
+                  : t("buttons.saveTimeZone")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -45,7 +45,7 @@ import {
 import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
-// import { normalizeTimeZone } from "./lib/time-zone";
+import { UserRole } from "./app/generated/prisma/enums";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -182,10 +182,10 @@ export const authOptions: NextAuthOptions = {
 
         if (!isValid) return null;
 
-        const updatedTimeZone = await updateUserTimezoneOnLogin(
-          user.id,
-          parsed.data.timeZone,
-        );
+        const updatedTimeZone =
+          user.role !== UserRole.SCHOOL_SUPER_ADMIN
+            ? await updateUserTimezoneOnLogin(user.id, parsed.data.timeZone)
+            : user.timeZone;
 
         if (
           requiresEmailVerification({

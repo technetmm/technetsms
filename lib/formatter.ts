@@ -138,9 +138,19 @@ export function formatTimetableTimeWithTimeZone(
   if (!parsed) {
     return value;
   }
-  const date = new Date();
-  date.setHours(parsed.hours);
-  date.setMinutes(parsed.minutes);
+
+  // Create a date for today at the specified time
+  const now = new Date();
+  const date = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    parsed.hours,
+    parsed.minutes,
+    0,
+    0,
+  );
+
   return getTimetableTimeFormatter(locale, timeZone).format(date);
 }
 
