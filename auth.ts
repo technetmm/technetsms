@@ -45,7 +45,7 @@ import {
 import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
-import { normalizeTimeZone } from "./lib/time-zone";
+// import { normalizeTimeZone } from "./lib/time-zone";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -69,7 +69,8 @@ async function updateUserTimezoneOnLogin(userId: string) {
     // Get the browser timezone from the request headers (this will be available on the client side)
     // For now, we'll use a fallback approach - update if user doesn't have a timezone set
     const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const normalizedTimeZone = normalizeTimeZone(browserTimeZone);
+    // const normalizedTimeZone = normalizeTimeZone(browserTimeZone);
+    const normalizedTimeZone = browserTimeZone ?? APP_TIME_ZONE;
 
     if (normalizedTimeZone) {
       await prisma.user.update({

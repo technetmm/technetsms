@@ -55,7 +55,6 @@ export function TimezoneChange() {
 
   useEffect(() => {
     // Set current timezone from session or browser
-    console.log("session", session);
     const tz =
       session?.user?.timeZone ||
       Intl.DateTimeFormat().resolvedOptions().timeZone;
