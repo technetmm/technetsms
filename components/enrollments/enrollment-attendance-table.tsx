@@ -83,7 +83,6 @@ export function EnrollmentAttendanceTable({
   const t = useTranslations("SchoolEntities.attendance.table");
   const commonT = useTranslations("Common");
   const showActions = canDelete || canEdit;
-  const showCreatedBy = rows.items.some((row) => row.createdBy);
 
   const initialState: EnrollmentActionState = { status: "idle" };
   const [deleteState, deleteAction, pending] = useActionState<
@@ -122,7 +121,7 @@ export function EnrollmentAttendanceTable({
             <TableHead>{t("columns.section")}</TableHead>
             <TableHead>{t("columns.status")}</TableHead>
             <TableHead>{t("columns.remark")}</TableHead>
-            {showCreatedBy && <TableHead>{t("columns.createdBy")}</TableHead>}
+            {canDelete && <TableHead>{t("columns.createdBy")}</TableHead>}
             {showActions && (
               <TableHead className="w-25">{t("columns.actions")}</TableHead>
             )}
@@ -169,7 +168,7 @@ export function EnrollmentAttendanceTable({
                   </span>
                 )}
               </TableCell>
-              {showCreatedBy && (
+              {canDelete && (
                 <TableCell>
                   <span className="text-sm text-muted-foreground">
                     {row.createdBy?.name || "-"}

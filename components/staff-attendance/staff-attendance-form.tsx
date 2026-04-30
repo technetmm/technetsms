@@ -176,6 +176,7 @@ export function StaffAttendanceForm({ action, staff }: Props) {
               name="date"
               type="date"
               value={selectedDate}
+              max={new Date().toISOString().split("T")[0]}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
             />
