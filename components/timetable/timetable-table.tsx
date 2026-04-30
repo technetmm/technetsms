@@ -3,7 +3,6 @@ import { ExternalLink } from "lucide-react";
 import {
   getPaginatedTimetable,
   getTimetable,
-  deleteTimetableSlot,
   type TimetableTableFilters,
 } from "@/app/(school)/school/timetable/actions";
 import { TablePagination } from "@/components/shared/table-pagination";
@@ -24,6 +23,7 @@ import {
 } from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
 import { APP_TIME_ZONE } from "@/lib/app-time";
+import { TimetableRowActions } from "@/components/timetable/timetable-row-action";
 
 export async function TimetableTable({
   page,
@@ -152,22 +152,7 @@ export async function TimetableTable({
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button asChild size="sm" variant="outline">
-                    <Link
-                      href={{
-                        pathname: `/school/timetable/${slot.id}/edit`,
-                        query: { returnTo: pathname },
-                      }}
-                    >
-                      {t("actions.edit")}
-                    </Link>
-                  </Button>
-                  <form action={deleteTimetableSlot}>
-                    <input type="hidden" name="id" value={slot.id} />
-                    <Button size="sm" type="submit" variant="destructive">
-                      {t("actions.delete")}
-                    </Button>
-                  </form>
+                  <TimetableRowActions id={slot.id} />
                 </div>
               </TableCell>
             </TableRow>
