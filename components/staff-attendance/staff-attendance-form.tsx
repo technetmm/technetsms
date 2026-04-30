@@ -88,6 +88,7 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       resetForm();
       router.refresh();
     }
@@ -203,7 +204,13 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
-            <Select name="status" defaultValue="PRESENT">
+            <Select
+              name="status"
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setSelectedStatus(value as AttendanceStatus)
+              }
+            >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>

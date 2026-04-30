@@ -4,19 +4,11 @@ import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatTimetableTimeRange } from "@/lib/formatter";
-import {
-  getTimetableSlotRemainingMinutes,
-  getTimetableSlotStartsInMinutes,
-  getTimetableDayBackgroundClass,
-  getTimetableSlotBackgroundClass,
-  isTimetableSlotStartingSoon,
-  getTimetableSlotState,
-  isTimetableSlotEndingSoon,
-} from "@/lib/teacher-timetable-highlight";
+import { getTimetableDayBackgroundClass } from "@/lib/teacher-timetable-highlight";
 import { cn } from "@/lib/utils";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
+import { TimetableSlotCard } from "./timetable-slot-card";
 
 type TimetableSlot = {
   id: string;
@@ -42,7 +34,6 @@ export function TeacherDashboardTimetableGrid({
 }) {
   const t = useTranslations("TeacherSite.dashboard.timetable");
   const boardT = useTranslations("SchoolEntities.timetable.board");
-  const locale = useLocale();
 
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -75,7 +66,9 @@ export function TeacherDashboardTimetableGrid({
         </div>
         <div className="flex flex-col items-end gap-2">
           <Badge variant="outline" className="text-[11px]">
-            {boardT("activeDay", { day: dayLabel(nowContext?.dayOfWeek ?? "MON") })}
+            {boardT("activeDay", {
+              day: dayLabel(nowContext?.dayOfWeek ?? "MON"),
+            })}
           </Badge>
           <Button asChild variant="outline" size="sm">
             <Link href="/teacher/timetable">{t("viewFullTimetable")}</Link>
@@ -121,68 +114,13 @@ export function TeacherDashboardTimetableGrid({
                       {t("noSlots")}
                     </div>
                   ) : (
-                    (byDay.get(day) ?? []).map((slot) => {
-                      const slotState = nowContext
-                        ? getTimetableSlotState(slot, nowContext)
-                        : "default";
-                      const isEndingSoon = nowContext
-                        ? isTimetableSlotEndingSoon(slot, nowContext)
-                        : false;
-                      const remainingMinutes =
-                        nowContext && isEndingSoon
-                          ? getTimetableSlotRemainingMinutes(slot, nowContext)
-                          : null;
-                      const isStartingSoon = nowContext
-                        ? isTimetableSlotStartingSoon(slot, nowContext)
-                        : false;
-                      const startsInMinutes =
-                        nowContext && isStartingSoon
-                          ? getTimetableSlotStartsInMinutes(slot, nowContext)
-                          : null;
-                      return (
-                        <Link
-                          key={slot.id}
-                          href={`/teacher/sections/${slot.section.id}`}
-                          className={cn(
-                            "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                            getTimetableSlotBackgroundClass(slotState),
-                          )}
-                        >
-                          <div className="font-medium">
-                            {formatTimetableTimeRange(
-                              slot.startTime,
-                              slot.endTime,
-                              locale,
-                            )}
-                          </div>
-                          <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {slot.section.class.name}
-                          </div>
-                          {remainingMinutes != null ? (
-                            <Badge
-                              className="mt-2 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                              variant="outline"
-                            >
-                              {t("endingSoon", { minutes: remainingMinutes })}
-                            </Badge>
-                          ) : null}
-                          {startsInMinutes != null ? (
-                            <Badge
-                              className="mt-2 border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
-                              variant="outline"
-                            >
-                              {t("startingSoon", { minutes: startsInMinutes })}
-                            </Badge>
-                          ) : null}
-                          {slot.room ? (
-                            <Badge className="mt-2" variant="outline">
-                              {slot.room}
-                            </Badge>
-                          ) : null}
-                        </Link>
-                      );
-                    })
+                    (byDay.get(day) ?? []).map((slot) => (
+                      <TimetableSlotCard
+                        key={slot.id}
+                        slot={slot}
+                        timeZone={timeZone}
+                      />
+                    ))
                   )}
                 </div>
               </div>

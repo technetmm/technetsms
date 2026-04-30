@@ -1,0 +1,88 @@
+"use client";
+
+import { Link } from "@/i18n/navigation";
+import { Badge } from "@/components/ui/badge";
+import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  getTimetableSlotBackgroundClass,
+  getTimetableSlotState,
+} from "@/lib/teacher-timetable-highlight";
+import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
+import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
+import { useCountdownTimer } from "@/hooks/use-countdown-timer";
+import type { DayOfWeek } from "@/app/generated/prisma/enums";
+
+type TimetableSlot = {
+  id: string;
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  room: string | null;
+  section: {
+    id: string;
+    name: string;
+    class: { name: string };
+  };
+};
+
+export function TimetableSlotCard({
+  slot,
+  timeZone,
+}: {
+  slot: TimetableSlot;
+  timeZone?: string;
+}) {
+  const t = useTranslations("TeacherSite.dashboard.timetable");
+  const locale = useLocale();
+  const nowContext = useTimetableNowContext(timeZone);
+  const { startsIn, remaining } = useCountdownTimer(slot, timeZone);
+
+  const slotState = nowContext
+    ? getTimetableSlotState(slot, nowContext)
+    : "default";
+
+  return (
+    <Link
+      href={`/teacher/sections/${slot.section.id}`}
+      className={cn(
+        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        getTimetableSlotBackgroundClass(slotState),
+      )}
+    >
+      <div className="font-medium">
+        {formatTimetableTimeRange(
+          slot.startTime,
+          slot.endTime,
+          locale,
+          timeZone,
+        )}
+      </div>
+      <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
+      <div className="text-[11px] text-muted-foreground">
+        {slot.section.class.name}
+      </div>
+      {remaining != null ? (
+        <Badge
+          className="mt-2 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+          variant="outline"
+        >
+          {t("endingSoon", { minutes: remaining })}
+        </Badge>
+      ) : null}
+      {startsIn != null ? (
+        <Badge
+          className="mt-2 border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+          variant="outline"
+        >
+          {t("startingSoon", { minutes: startsIn })}
+        </Badge>
+      ) : null}
+      {slot.room ? (
+        <Badge className="mt-2" variant="outline">
+          {slot.room}
+        </Badge>
+      ) : null}
+    </Link>
+  );
+}

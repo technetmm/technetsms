@@ -15,7 +15,10 @@ export async function POST(request: NextRequest) {
   try {
     payload = (await request.json()) as { timeZone?: unknown };
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   const incomingTimeZone =

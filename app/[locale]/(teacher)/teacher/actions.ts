@@ -444,6 +444,7 @@ export async function markTeacherAttendance(
         date: parsed.data.date,
         status: parsed.data.status,
         remark: parsed.data.remark,
+        createdById: scope.userId,
       },
       update: {
         status: parsed.data.status,

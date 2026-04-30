@@ -15,12 +15,10 @@ import {
 } from "@/components/ui/table";
 import { enumLabel } from "@/lib/enum-labels";
 import type { DeviceApprovalQueueRow } from "@/lib/auth/device-approval-queue";
+import { formatUserDateTime } from "@/lib/formatter";
 
-function formatWhen(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(iso));
+function formatWhen(iso: string, locale: string, timeZone?: string) {
+  return formatUserDateTime(iso, locale, timeZone);
 }
 
 type DeviceApprovalTableMessages = {
@@ -101,11 +99,13 @@ export function DeviceApprovalTable({
   initialRequests,
   showSchool = false,
   locale = "en-US",
+  timeZone,
   messages = defaultMessages,
 }: {
   initialRequests: DeviceApprovalQueueRow[];
   showSchool?: boolean;
   locale?: string;
+  timeZone?: string;
   messages?: DeviceApprovalTableMessages;
 }) {
   const router = useRouter();
@@ -203,7 +203,7 @@ export function DeviceApprovalTable({
                     messages.fallbacks.notAvailable}
                 </TableCell>
               ) : null}
-              <TableCell>{formatWhen(request.createdAt, locale)}</TableCell>
+              <TableCell>{formatWhen(request.createdAt, locale, timeZone)}</TableCell>
               <TableCell>
                 <div className="space-y-1">
                   <div className="max-w-xs truncate text-sm">

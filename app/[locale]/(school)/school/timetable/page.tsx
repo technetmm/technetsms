@@ -11,13 +11,16 @@ import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { TimetableFilters } from "@/components/timetable/timetable-filters";
 import { getTranslations } from "next-intl/server";
+import { prisma } from "@/lib/prisma/client";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 export default async function TimetablePage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string; q?: string; dayOfWeek?: string }>;
 }) {
-  await requireSchoolAdminAccess();
+  const sessionUser = await requireSchoolAdminAccess();
   const params = await searchParams;
   const { page: pageParam } = params;
   const page = parsePageParam(pageParam);
@@ -31,7 +34,14 @@ export default async function TimetablePage({
     DayOfWeek.SAT,
     DayOfWeek.SUN,
   ] as const);
-  const slots = await getTimetable();
+  const [slots, viewer] = await Promise.all([
+    getTimetable(),
+    prisma.user.findUnique({
+      where: { id: sessionUser.id },
+      select: { timeZone: true },
+    }),
+  ]);
+  const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
   const t = await getTranslations("SchoolEntities.timetable.list");
 
   return (
@@ -45,7 +55,11 @@ export default async function TimetablePage({
           </Button>
         }
       />
-      <DragDropWeekTimetable slots={slots} />
+      <DragDropWeekTimetable
+        slots={slots}
+        timeZone={viewerTimeZone}
+        sourceTimeZone={APP_TIME_ZONE}
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t("filters")}</CardTitle>
@@ -57,6 +71,7 @@ export default async function TimetablePage({
       <TimetableTable
         page={page}
         filters={{ q, dayOfWeek }}
+        timeZone={viewerTimeZone}
         searchParams={{
           q: params.q,
           dayOfWeek: params.dayOfWeek,

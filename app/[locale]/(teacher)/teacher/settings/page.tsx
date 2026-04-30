@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import {
   ArrowRight,
+  Clock,
   KeyRound,
   Languages,
   LockKeyhole,
@@ -65,6 +66,12 @@ export default async function TeacherSettingsPage() {
       description: t("security.description"),
       href: "/teacher/settings/security",
       icon: ShieldCheck,
+    },
+    {
+      title: "Timezone",
+      description: "Manage your timezone settings for accurate time display",
+      href: "/teacher/settings/timezone",
+      icon: Clock,
     },
   ];
 

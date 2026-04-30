@@ -64,7 +64,11 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           role={String(verifiedSessionUser.role)}
           timeZone={effectiveTimeZone}
         />
-        <DeviceApprovalListener role={String(verifiedSessionUser.role)} />
+        <DeviceApprovalListener
+          role={String(verifiedSessionUser.role)}
+          locale={locale}
+          timeZone={effectiveTimeZone}
+        />
         <header className="sticky top-0 flex h-16 shrink-0 items-center justify-between gap-2 rounded-t-xl bg-background z-50">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
@@ -76,7 +80,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="px-4">
             <RefreshButton />
-            <NotificationBell />
+            <NotificationBell locale={locale} timeZone={effectiveTimeZone} />
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>

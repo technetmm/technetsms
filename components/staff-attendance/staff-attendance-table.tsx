@@ -20,7 +20,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useTranslations, useLocale } from "next-intl";
-import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
   AlertDialog,
@@ -42,7 +41,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-type StaffAttendanceTableProps = {
+export type StaffAttendanceTableProps = {
   page: number;
   filters?: StaffAttendanceTableFilters;
   searchParams?: Record<string, string | string[] | undefined>;
@@ -59,6 +58,10 @@ type StaffAttendanceTableProps = {
         class: { id: string; name: string };
       };
       createdAt: Date;
+      createdBy?: {
+        id: string;
+        name: string;
+      } | null;
     }>;
     page: number;
     pageSize: number;
@@ -112,6 +115,7 @@ export function StaffAttendanceTable({
               <TableHead>{t("columns.section")}</TableHead>
               <TableHead>{t("columns.status")}</TableHead>
               <TableHead>{t("columns.remark")}</TableHead>
+              <TableHead>{t("columns.createdBy")}</TableHead>
               <TableHead className="w-25">{t("columns.actions")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -157,11 +161,13 @@ export function StaffAttendanceTable({
                   )}
                 </TableCell>
                 <TableCell>
+                  <span className="text-sm text-muted-foreground">
+                    {log.createdBy?.name || "-"}
+                  </span>
+                </TableCell>
+                <TableCell>
                   <div className="flex items-center gap-1">
-                    <Button
-                      asChild
-                      variant="outline"
-                    >
+                    <Button asChild variant="outline">
                       <Link href={`/school/staff-attendance/${log.id}/edit`}>
                         {commonT("edit")}
                       </Link>
@@ -174,13 +180,17 @@ export function StaffAttendanceTable({
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>{t("delete.title")}</AlertDialogTitle>
+                          <AlertDialogTitle>
+                            {t("delete.title")}
+                          </AlertDialogTitle>
                           <AlertDialogDescription>
                             {t("delete.description")}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>{t("delete.cancel")}</AlertDialogCancel>
+                          <AlertDialogCancel>
+                            {t("delete.cancel")}
+                          </AlertDialogCancel>
                           <form action={deleteAction}>
                             <input type="hidden" name="id" value={log.id} />
                             <AlertDialogAction type="submit" disabled={pending}>
@@ -197,7 +207,7 @@ export function StaffAttendanceTable({
             {logs.totalCount === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="py-10 text-center text-sm text-muted-foreground"
                 >
                   {t("empty")}

@@ -5,9 +5,11 @@ export type RealtimeReminderSlot = {
   dayOfWeek: DayOfWeek;
   startTime: string;
   endTime: string;
+  room?: string | null;
   section: {
     name: string;
     class: { name: string };
+    meetingLink?: string | null;
   };
 };
 

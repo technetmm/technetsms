@@ -18,9 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 export async function TimetableTable({
   page,
@@ -28,17 +31,18 @@ export async function TimetableTable({
   searchParams,
   slots: slotsProp,
   pathname = "/school/timetable",
+  timeZone,
 }: {
   page?: number;
   filters?: TimetableTableFilters;
   searchParams?: Record<string, string | string[] | undefined>;
   slots?: Awaited<ReturnType<typeof getTimetable>>;
   pathname?: string;
+  timeZone?: string;
 } = {}) {
-  const [t, locale, headerList] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getTranslations("SchoolEntities.timetable.table"),
     getLocale(),
-    headers(),
   ]);
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -79,18 +83,39 @@ export async function TimetableTable({
         <TableBody>
           {slots.items.map((slot) => (
             <TableRow key={slot.id}>
-              <TableCell>{dayLabel(slot.dayOfWeek)}</TableCell>
-              <TableCell className="font-medium">
-                {formatTimetableTimeRange(slot.startTime, slot.endTime, locale)}
-              </TableCell>
+              {(() => {
+                const displaySlot =
+                  timeZone && timeZone !== APP_TIME_ZONE
+                    ? convertTimetableSlotToTimeZone(
+                        slot,
+                        APP_TIME_ZONE,
+                        timeZone,
+                      )
+                    : slot;
+                return (
+                  <>
+                    <TableCell>{dayLabel(displaySlot.dayOfWeek)}</TableCell>
+                    <TableCell className="font-medium">
+                      {formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                        timeZone,
+                      )}
+                    </TableCell>
+                  </>
+                );
+              })()}
               <TableCell>
-                {pathname.startsWith("/school/timetable") && (
+                {!pathname.startsWith("/school/timetable/staff") ? (
                   <Link
                     href={`/school/timetable/staff/${slot.staff.id}`}
                     className="hover:underline"
                   >
                     {slot.staff.name}
                   </Link>
+                ) : (
+                  <span>{slot.staff.name}</span>
                 )}
               </TableCell>
               <TableCell>

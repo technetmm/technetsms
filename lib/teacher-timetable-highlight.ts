@@ -143,14 +143,20 @@ export function isTimetableSlotEndingSoon(
 export function isTimetableSlotStartingSoon(
   slot: TimetableSlotLike,
   now: TimetableNowContext,
-  thresholdMinutes = 2,
+  thresholdMinutes = 10,
 ) {
-  if (getTimetableSlotState(slot, now) !== "upcoming") {
+  const slotState = getTimetableSlotState(slot, now);
+  if (slotState !== "active" && slotState !== "upcoming") {
     return false;
   }
 
   const startsInMinutes = getTimetableSlotStartsInMinutes(slot, now);
-  return startsInMinutes != null && startsInMinutes <= thresholdMinutes;
+  // Show reminder when class starts or within 10 minutes after start time
+  return (
+    startsInMinutes != null &&
+    startsInMinutes >= 0 &&
+    startsInMinutes <= thresholdMinutes
+  );
 }
 
 export function getTimetableSlotBackgroundClass(state: TimetableSlotState) {

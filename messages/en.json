@@ -58,11 +58,7 @@
       "free": {
         "name": "Free",
         "description": "For early-stage schools",
-        "points": [
-          "Up to 50 students",
-          "Core dashboard",
-          "Email support"
-        ]
+        "points": ["Up to 50 students", "Core dashboard", "Email support"]
       },
       "basic": {
         "name": "Basic",
@@ -76,11 +72,7 @@
       "premium": {
         "name": "Premium",
         "description": "For enterprise operations",
-        "points": [
-          "Unlimited students",
-          "Advanced reports",
-          "Priority support"
-        ]
+        "points": ["Unlimited students", "Advanced reports", "Priority support"]
       }
     }
   },
@@ -643,6 +635,8 @@
     }
   },
   "SchoolDashboard": {
+    "eyebrow": "School Dashboard",
+    "title": "School Overview",
     "stats": {
       "totalStudents": "Total Students",
       "activeClasses": "Active Classes",
@@ -1541,6 +1535,7 @@
           "section": "Section",
           "status": "Status",
           "remark": "Remark",
+          "createdBy": "Created By",
           "actions": "Actions"
         },
         "statusOptions": {
@@ -1615,6 +1610,7 @@
           "section": "Section",
           "status": "Status",
           "remark": "Remark",
+          "createdBy": "Created By",
           "actions": "Actions"
         },
         "statusOptions": {
@@ -1920,7 +1916,9 @@
       "status": "Status",
       "currency": "Currency",
       "selectCurrency": "Select currency",
-      "billingDay": "Monthly billing day (1-28)"
+      "billingDay": "Monthly billing day (1-28)",
+      "timeZone": "Time zone",
+      "selectTimeZone": "Select time zone"
     },
     "status": {
       "active": "Active",
@@ -1928,12 +1926,20 @@
     },
     "buttons": {
       "save": "Save School Info",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "saveTimeZone": "Save time zone",
+      "savingTimeZone": "Saving time zone..."
+    },
+    "timeZone": {
+      "title": "Time Zone",
+      "description": "Choose the time zone for your account display."
     },
     "viewOnly": "This account can view school info but cannot edit it.",
     "messages": {
       "updated": "School profile updated.",
-      "updateFailed": "Unable to update school profile."
+      "updateFailed": "Unable to update school profile.",
+      "timeZoneUpdated": "Time zone updated.",
+      "timeZoneUpdateFailed": "Unable to update time zone."
     }
   },
   "SettingsSecurity": {

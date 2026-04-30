@@ -82,6 +82,7 @@ async function fetchReminderSlots(
           class: {
             select: { name: true },
           },
+          meetingLink: true,
         },
       },
     },
@@ -179,7 +180,11 @@ export async function GET(request: NextRequest) {
             : Promise.resolve(reminderSlots);
 
           const [nextPending, nextUnreadCount, nextReminderSlots] =
-            await Promise.all([pendingPromise, unreadPromise, remindersPromise]);
+            await Promise.all([
+              pendingPromise,
+              unreadPromise,
+              remindersPromise,
+            ]);
 
           pendingDeviceApprovals = nextPending;
           unreadCount = nextUnreadCount;
@@ -192,9 +197,7 @@ export async function GET(request: NextRequest) {
             generatedAt: new Date().toISOString(),
           };
 
-          controller.enqueue(
-            encoder.encode(toSseEvent("snapshot", payload)),
-          );
+          controller.enqueue(encoder.encode(toSseEvent("snapshot", payload)));
         } catch {
           controller.enqueue(
             encoder.encode(

@@ -6,6 +6,7 @@ import { getPaginatedPendingDeviceApprovalRows } from "@/lib/auth/device-approva
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { StatCard } from "@/components/shared/stat-card";
 import { RevenueChart } from "@/components/shared/revenue-chart";
+import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import { Currency } from "@/app/generated/prisma/enums";
 import { formatMoney } from "@/lib/formatter";
 import { parsePageParam } from "@/lib/pagination";
@@ -105,6 +106,15 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("eyebrow")}
+          </p>
+          <h2 className="text-2xl font-semibold">{t("title")}</h2>
+        </div>
+        <TimezoneDisplay />
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard
           title={t("stats.totalStudents")}

@@ -25,17 +25,21 @@ import {
   isRealtimeStreamSupported,
   subscribeRealtimeSnapshots,
 } from "@/lib/realtime/client";
+import { formatUserDateTime } from "@/lib/formatter";
 
 const POLL_INTERVAL_MS = 15000;
 
-function formatTimestamp(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+function formatTimestamp(value: string, locale: string, timeZone?: string) {
+  return formatUserDateTime(value, locale, timeZone);
 }
 
-export function NotificationBell() {
+export function NotificationBell({
+  locale = "en-US",
+  timeZone,
+}: {
+  locale?: string;
+  timeZone?: string;
+}) {
   const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -199,7 +203,7 @@ export function NotificationBell() {
                 {notification.message}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {formatTimestamp(notification.createdAt)}
+                {formatTimestamp(notification.createdAt, locale, timeZone)}
               </p>
             </DropdownMenuItem>
           ))

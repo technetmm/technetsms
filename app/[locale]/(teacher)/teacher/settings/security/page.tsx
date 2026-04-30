@@ -3,13 +3,8 @@ import { getServerAuth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { SecuritySettings } from "@/components/settings/security-settings";
 import { redirect } from "@/i18n/navigation";
-
-function formatLastLogin(date: Date, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { formatUserDateTime } from "@/lib/formatter";
 
 export default async function TeacherSecurityPage() {
   const locale = await getLocale();
@@ -23,7 +18,7 @@ export default async function TeacherSecurityPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: verifiedSessionUser.id },
-    select: { twoFactorEnabled: true, updatedAt: true },
+    select: { twoFactorEnabled: true, updatedAt: true, timeZone: true },
   });
 
   if (!user) {
@@ -31,7 +26,12 @@ export default async function TeacherSecurityPage() {
   }
   const currentUser = user!;
 
-  const lastLogin = formatLastLogin(currentUser.updatedAt ?? new Date(), locale);
+  const effectiveTimeZone = resolveEffectiveTimeZone(currentUser.timeZone);
+  const lastLogin = formatUserDateTime(
+    currentUser.updatedAt ?? new Date(),
+    locale,
+    effectiveTimeZone,
+  );
 
   return (
     <div className="space-y-6">
@@ -45,6 +45,7 @@ export default async function TeacherSecurityPage() {
       <SecuritySettings
         lastLogin={lastLogin}
         lastLoginIso={currentUser.updatedAt.toISOString()}
+        timeZone={effectiveTimeZone}
         twoFactorEnabled={currentUser.twoFactorEnabled}
       />
     </div>

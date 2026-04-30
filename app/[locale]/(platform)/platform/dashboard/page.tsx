@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { PlatformRevenueChart } from "@/components/platform/platform-revenue-chart";
+import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import { parsePageParam } from "@/lib/pagination";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -97,10 +98,15 @@ export default async function PlatformDashboardPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("eyebrow")}
-        </p>
-        <h2 className="text-2xl font-semibold">{t("title")}</h2>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t("eyebrow")}
+            </p>
+            <h2 className="text-2xl font-semibold">{t("title")}</h2>
+          </div>
+          <TimezoneDisplay />
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

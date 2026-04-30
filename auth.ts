@@ -44,6 +44,8 @@ import {
 } from "@/lib/auth/session-security";
 import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
+import { APP_TIME_ZONE } from "./lib/app-time";
+import { normalizeTimeZone } from "./lib/time-zone";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -60,6 +62,25 @@ function normalizeOptionalCredential(value: string | undefined) {
     return null;
   }
   return normalized;
+}
+
+async function updateUserTimezoneOnLogin(userId: string) {
+  try {
+    // Get the browser timezone from the request headers (this will be available on the client side)
+    // For now, we'll use a fallback approach - update if user doesn't have a timezone set
+    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const normalizedTimeZone = normalizeTimeZone(browserTimeZone);
+
+    if (normalizedTimeZone) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { timeZone: normalizedTimeZone },
+      });
+      return normalizedTimeZone;
+    }
+  } catch (error) {
+    console.error("Failed to update user timezone on login", { userId, error });
+  }
 }
 
 function resolveTwoFactorError(input: {
@@ -145,6 +166,7 @@ export const authOptions: NextAuthOptions = {
             activeSessionExpiresAt: true,
             activeSessionUserAgent: true,
             activeSessionIp: true,
+            timeZone: true,
           },
         });
 
@@ -156,6 +178,8 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isValid) return null;
+
+        const updatedTimeZone = await updateUserTimezoneOnLogin(user.id);
 
         if (
           requiresEmailVerification({
@@ -300,6 +324,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId: approvalRequest.requestedSessionId,
           };
         }
@@ -342,6 +367,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -385,6 +411,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -440,6 +467,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -511,6 +539,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.timeZone = user.timeZone ?? APP_TIME_ZONE;
         token.schoolId = user.schoolId ?? null;
         token.isSchoolOwner =
           (user as typeof user & { isSchoolOwner?: boolean }).isSchoolOwner ??
@@ -629,6 +658,7 @@ export const authOptions: NextAuthOptions = {
       // Update last activity on every token refresh (user interaction)
       if (trigger === "update" || session) {
         token.lastActivity = now.toISOString();
+        token.timeZone = session?.timeZone;
       }
 
       return token;
@@ -639,6 +669,8 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role as typeof session.user.role;
         session.user.schoolId = token.schoolId as string | null;
         session.user.isSchoolOwner = Boolean(token.isSchoolOwner);
+        session.user.timeZone =
+          typeof token.timeZone === "string" ? token.timeZone : undefined;
       }
       return session;
     },

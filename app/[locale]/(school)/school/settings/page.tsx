@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   ArrowRight,
   Building2,
+  Clock,
   KeyRound,
   Languages,
   LockKeyhole,
@@ -23,11 +24,15 @@ import { Link } from "@/i18n/navigation";
 import { type AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
+import { authOptions } from "@/auth";
+import { getServerSession } from "next-auth";
+import { UserRole } from "@/app/generated/prisma/enums";
 
 export default async function SettingsOverviewPage() {
   const t = await getTranslations("SettingsOverview");
   const tCommon = await getTranslations("Common");
   const locale = (await getLocale()) as AppLocale;
+  const role = (await getServerSession(authOptions))?.user?.role;
 
   const cards = [
     {
@@ -73,6 +78,17 @@ export default async function SettingsOverviewPage() {
       href: "/school/settings/security",
       icon: ShieldCheck,
     },
+    ...(role === UserRole.SCHOOL_ADMIN
+      ? [
+          {
+            title: "Timezone",
+            description:
+              "Manage your timezone settings for accurate time display",
+            href: "/school/settings/timezone",
+            icon: Clock,
+          },
+        ]
+      : []),
   ];
 
   return (
