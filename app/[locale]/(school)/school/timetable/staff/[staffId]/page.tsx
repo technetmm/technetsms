@@ -69,9 +69,15 @@ export default async function StaffWeeklyTimetablePage({
         title={t("staffWeekly.title", { staff: staff.name })}
         description={t("staffWeekly.description", { staff: staff.name })}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/school/timetable">{t("staffWeekly.back")}</Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/school/timetable">{t("staffWeekly.back")}</Link>
+            </Button>
+
+            <Button asChild>
+              <Link href="/school/timetable/create">{t("new")}</Link>
+            </Button>
+          </div>
         }
       />
       <DragDropWeekTimetable
