@@ -36,6 +36,7 @@ import {
   clearPendingLoginCredentials,
   savePendingLoginCredentials,
 } from "@/lib/auth/pending-login";
+import { getBrowserTimezone } from "@/lib/browser-timezone";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 
@@ -60,11 +61,13 @@ export default function LoginPage() {
     token?: string,
     twoFactorToken?: string,
   ) {
+    const browserTimezone = getBrowserTimezone();
     return signIn("credentials", {
       email,
       password,
       approvalToken: token,
       twoFactorToken,
+      timeZone: browserTimezone,
       redirect: false,
       callbackUrl: "/",
     });
