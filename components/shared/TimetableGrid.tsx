@@ -4,7 +4,7 @@ import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getTimetableDayBackgroundClass } from "@/lib/teacher-timetable-highlight";
+import { getTimetableDayBackgroundClass } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
@@ -25,7 +25,7 @@ type TimetableSlot = {
 
 const DAYS: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
-export function TeacherDashboardTimetableGrid({
+export function TimetableGrid({
   slots,
   timeZone,
 }: {

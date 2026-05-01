@@ -269,7 +269,9 @@
       "people": "လူပုဂ္ဂိုလ်များ",
       "academics": "ပညာရေး",
       "schedule": "အချိန်ဇယား",
-      "finance": "ငွေကြေး"
+      "finance": "ငွေကြေး",
+      "tools": "ကိရိယာများ",
+      "account": "အကောင့်"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -291,7 +293,13 @@
       "payroll": "လစာစာရင်း",
       "exports": "Export များ",
       "tenants": "Tenant များ",
-      "subscriptions": "Subscription များ"
+      "subscriptions": "Subscription များ",
+      "attendance": "တက်ရောက်မှု",
+      "results": "ရလဒ်များ",
+      "fees": "ကျောင်းခ",
+      "notifications": "အကြောင်းကြားချက်များ",
+      "downloads": "ဒေါင်းလုပ်များ",
+      "settings": "ဆက်တင်များ"
     }
   },
   "NavUser": {
@@ -379,7 +387,7 @@
     }
   },
   "TeacherSettingsOverview": {
-    "title": "ဆရာ ဆက်တင်များ",
+    "title": "ဆက်တင်များ",
     "description": "သင့်အကောင့် preference နှင့် security settings များကို စီမံပါ။",
     "actions": {
       "securityStatus": "Security status",
@@ -412,6 +420,68 @@
     "security": {
       "title": "လုံခြုံရေး",
       "description": "သင့်အကောင့်ကာကွယ်မှုအခြေအနေကို ပြန်လည်စစ်ဆေးပါ။"
+    },
+    "language": {
+      "title": "ဘာသာစကား",
+      "description": "Dashboard တစ်လျှောက် အသုံးပြုမည့် ဘာသာစကားကို ရွေးပါ။"
+    },
+    "securitySnapshot": {
+      "title": "Security snapshot",
+      "description": "သင့်ကာကွယ်မှုအခြေအနေကို ပြန်လည်သုံးသပ်ပါ။",
+      "recommended": "Recommended",
+      "good": "Good",
+      "reviewSecurity": "Review security",
+      "twoFactor": {
+        "title": "Two-factor auth",
+        "description": "အတည်ပြုခြင်း အဆင့်တစ်ဆင့် ထပ်ထည့်ပါ။"
+      },
+      "password": {
+        "title": "Password",
+        "description": "လုံခြုံရေးအတွက် ပုံမှန် update လုပ်ထားသည်။"
+      }
+    },
+    "quickUpdates": {
+      "title": "Quick updates",
+      "description": "အများဆုံးအသုံးပြုသော account ပြောင်းလဲမှုများ။",
+      "updateProfilePhoto": "Update profile photo",
+      "changeEmail": "Change email",
+      "changePassword": "Change password"
+    }
+  },
+  "StudentSettingsOverview": {
+    "title": "ဆက်တင်များ",
+    "description": "သင့်ပရိုဖိုင်၊ preference နှင့် security settings များကို စီမံပါ။",
+    "actions": {
+      "securityStatus": "Security status",
+      "enable2fa": "Enable 2FA"
+    },
+    "overview": {
+      "title": "ဆက်တင် အကျဉ်းချုပ်",
+      "description": "ပြင်ဆင်လိုသော section ကို တိုက်ရိုက်သွားပါ။"
+    },
+    "profilePhoto": {
+      "title": "ပရိုဖိုင်ဓာတ်ပုံ",
+      "description": "သင့်ပရိုဖိုင်ပုံကို တင်ရန် သို့မဟုတ် ဖယ်ရှားရန်။"
+    },
+    "theme": {
+      "title": "အပြင်အဆင်",
+      "description": "အလင်း၊ မှောင် သို့မဟုတ် စနစ်အသွင်အပြင်အကြား ပြောင်းပါ။"
+    },
+    "email": {
+      "title": "အီးမေးလ်",
+      "description": "အကောင့်ဝင်ရန် အသုံးပြုသော အီးမေးလ်ကို ပြင်ဆင်ပါ။"
+    },
+    "password": {
+      "title": "စကားဝှက်",
+      "description": "သင့်အကောင့် စကားဝှက်ကို လုံခြုံစွာ ပြောင်းပါ။"
+    },
+    "twoFactorAuth": {
+      "title": "နှစ်ဆင့်အတည်ပြုခြင်း",
+      "description": "နှစ်ဆင့်အတည်ပြုခြင်းကို ဖွင့်/ပိတ် ပြုလုပ်ပါ။"
+    },
+    "security": {
+      "title": "လုံခြုံရေး",
+      "description": "လုံခြုံရေးအခြေအနေနှင့် sessions များကို ပြန်လည်စစ်ဆေးပါ။"
     },
     "language": {
       "title": "ဘာသာစကား",
@@ -2193,6 +2263,23 @@
     "goDashboard": "Dashboard သို့ သွားမည်"
   },
   "UnauthorizedPage": {
+    "title": "ခွင့်ပြုချက် မရှိပါ",
+    "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
+    "goDashboard": "Dashboard သို့ သွားမည်"
+  },
+  "StudentTimetable": {
+    "title": "ကျွန်ုပ်၏ အချိန်ဇယား"
+  },
+  "StudentCourses": {
+    "title": "ကျွန်ုပ်၏ သင်တန်းများ"
+  },
+  "StudentResults": {
+    "title": "ကျွန်ုပ်၏ ရလဒ်များ"
+  },
+  "StudentFees": {
+    "title": "ကျွန်ုပ်၏ ကျောင်းခ"
+  },
+  "ForbiddenPage": {
     "title": "ခွင့်ပြုချက် မရှိပါ",
     "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
     "goDashboard": "Dashboard သို့ သွားမည်"

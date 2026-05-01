@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   getTimetableSlotStartsInMinutes,
   isTimetableSlotStartingSoon,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { useTranslations } from "next-intl";
 import {

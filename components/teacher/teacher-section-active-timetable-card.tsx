@@ -5,7 +5,7 @@ import {
   getTimetableSlotRemainingMinutes,
   getTimetableSlotState,
   isTimetableSlotEndingSoon,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLocale, useTranslations } from "next-intl";

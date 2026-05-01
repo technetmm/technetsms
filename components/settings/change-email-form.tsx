@@ -59,7 +59,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       toast.success(state.message ?? t("messages.verificationSent"));
       if (newEmail) {
         router.push(
-          `/verify-email?email=${encodeURIComponent(newEmail)}&type=email_change`,
+          `/verify-email?email=${encodeURIComponent(newEmail)}&type=change_email`,
         );
       }
     }

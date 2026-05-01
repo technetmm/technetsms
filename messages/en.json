@@ -263,7 +263,9 @@
       "people": "People",
       "academics": "Academics",
       "schedule": "Schedule",
-      "finance": "Finance"
+      "finance": "Finance",
+      "tools": "Tools",
+      "account": "Account"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -285,7 +287,13 @@
       "payroll": "Payroll",
       "exports": "Exports",
       "tenants": "Tenants",
-      "subscriptions": "Subscriptions"
+      "subscriptions": "Subscriptions",
+      "attendance": "Attendance",
+      "results": "Results",
+      "fees": "Fees",
+      "notifications": "Notifications",
+      "downloads": "Downloads",
+      "settings": "Settings"
     }
   },
   "NavUser": {
@@ -373,7 +381,7 @@
     }
   },
   "TeacherSettingsOverview": {
-    "title": "Teacher Settings",
+    "title": "Settings",
     "description": "Manage your account preferences and security settings.",
     "actions": {
       "securityStatus": "Security status",
@@ -406,6 +414,68 @@
     "security": {
       "title": "Security",
       "description": "Review your account protection status."
+    },
+    "language": {
+      "title": "Language",
+      "description": "Choose the language used across your dashboard."
+    },
+    "securitySnapshot": {
+      "title": "Security snapshot",
+      "description": "Review your protection status.",
+      "recommended": "Recommended",
+      "good": "Good",
+      "reviewSecurity": "Review security",
+      "twoFactor": {
+        "title": "Two-factor auth",
+        "description": "Add a second verification step."
+      },
+      "password": {
+        "title": "Password",
+        "description": "Updated regularly for safety."
+      }
+    },
+    "quickUpdates": {
+      "title": "Quick updates",
+      "description": "Common account changes.",
+      "updateProfilePhoto": "Update profile photo",
+      "changeEmail": "Change email",
+      "changePassword": "Change password"
+    }
+  },
+  "StudentSettingsOverview": {
+    "title": "Settings",
+    "description": "Manage your profile, preferences, and security settings.",
+    "actions": {
+      "securityStatus": "Security status",
+      "enable2fa": "Enable 2FA"
+    },
+    "overview": {
+      "title": "Settings overview",
+      "description": "Jump straight to the section you want to update."
+    },
+    "profilePhoto": {
+      "title": "Profile Photo",
+      "description": "Upload or remove your profile picture."
+    },
+    "theme": {
+      "title": "Theme",
+      "description": "Switch between light, dark, or system appearance."
+    },
+    "email": {
+      "title": "Email",
+      "description": "Update the email used to sign in."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Change your account password securely."
+    },
+    "twoFactorAuth": {
+      "title": "Two-Factor Auth",
+      "description": "Enable or disable two-factor authentication."
+    },
+    "security": {
+      "title": "Security",
+      "description": "Review security status and sessions."
     },
     "language": {
       "title": "Language",
@@ -2215,6 +2285,23 @@
   },
   "UnauthorizedPage": {
     "title": "Unauthorized",
+    "description": "You do not have permission to access this page.",
+    "goDashboard": "Go to Dashboard"
+  },
+  "StudentTimetable": {
+    "title": "My Timetable"
+  },
+  "StudentCourses": {
+    "title": "My Courses"
+  },
+  "StudentResults": {
+    "title": "My Results"
+  },
+  "StudentFees": {
+    "title": "My Fees"
+  },
+  "ForbiddenPage": {
+    "title": "Forbidden",
     "description": "You do not have permission to access this page.",
     "goDashboard": "Go to Dashboard"
   }

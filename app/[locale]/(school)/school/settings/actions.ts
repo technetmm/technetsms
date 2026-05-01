@@ -33,12 +33,26 @@ import {
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { processEmailJob } from "@/lib/jobs/email.job";
+import { forbidden, redirect, unauthorized } from "next/navigation";
 
 export type ActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   qrCode?: string;
   msgID?: number;
+};
+
+const CheckEmailType = {
+  SIGNUP: "sign_up",
+  CHANGE_EMAIL: "change_email",
+} as const;
+
+export type CheckEmailType =
+  (typeof CheckEmailType)[keyof typeof CheckEmailType];
+
+export type CheckEmailVerified = {
+  email?: string;
+  type: CheckEmailType;
 };
 
 async function getSettingsActionTranslations() {
@@ -758,6 +772,7 @@ export async function verifyEmailChangeAction(
 ): Promise<ActionState> {
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
+  console.log("session", session);
   if (!session?.user?.id) {
     return {
       status: "error",
@@ -996,4 +1011,34 @@ export async function resendEmailChangeCodeAction(
     message: t("success.verificationCodeResent"),
     msgID: Date.now(),
   };
+}
+
+export async function checkEmailVerified({ email, type }: CheckEmailVerified) {
+  const session = await getServerAuth();
+  if (!session?.user.id) {
+    return unauthorized();
+  }
+
+  if (!email || !type || (type !== "change_email" && type !== "sign_up")) {
+    return forbidden();
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { email: true },
+  });
+
+  const normalizedEmail = normalizeEmail(email);
+  if (user?.email === normalizedEmail) {
+    return redirect("..");
+  }
+
+  const newEmailAccount = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { emailVerifiedAt: true },
+  });
+
+  if (Boolean(newEmailAccount?.emailVerifiedAt)) {
+    redirect("..");
+  }
 }

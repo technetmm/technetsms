@@ -31,6 +31,9 @@ import {
   ListChecksIcon,
   ShieldCheckIcon,
   TvMinimalIcon,
+  DollarSignIcon,
+  DownloadIcon,
+  AwardIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -238,6 +241,51 @@ export function AppSidebar({
           title: t("items.dashboard"),
           url: "/student/dashboard",
           icon: <LayoutDashboardIcon />,
+        },
+        {
+          title: t("items.timetable"),
+          url: "/student/timetable",
+          icon: <CalendarClockIcon />,
+        },
+        {
+          title: t("items.attendance"),
+          url: "/student/attendance",
+          icon: <CalendarDaysIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.academics"),
+      items: [
+        {
+          title: t("items.courses"),
+          url: "/student/courses",
+          icon: <BookOpenIcon />,
+        },
+        {
+          title: t("items.results"),
+          url: "/student/results",
+          icon: <AwardIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.finance"),
+      items: [
+        {
+          title: t("items.fees"),
+          url: "/student/fees",
+          icon: <DollarSignIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.tools"),
+      items: [
+        {
+          title: t("items.downloads"),
+          url: "/student/downloads",
+          icon: <DownloadIcon />,
         },
       ],
     },
