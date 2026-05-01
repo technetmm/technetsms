@@ -20,8 +20,13 @@ export function normalizeEmail(input: string) {
   return input.trim().toLowerCase();
 }
 
-export function buildEmailVerificationIdentifier(userId: string) {
-  return `email-verification:${userId}`;
+export function buildEmailVerificationIdentifier(
+  userId: string,
+  context?: string,
+) {
+  return context
+    ? `email-verification:${context}:${userId}`
+    : `email-verification:${userId}`;
 }
 
 export function generateEmailVerificationCode() {

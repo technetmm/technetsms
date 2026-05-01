@@ -1,31 +1,21 @@
-import { PaymentStatus, UserRole } from "@/app/generated/prisma/enums";
+import { PaymentStatus } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma/client";
-import { requireRole } from "@/lib/permissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { StudentSections } from "@/components/student/student-sections";
 import { StudentTimetable } from "@/components/student/student-timetable";
 import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import { getTranslations } from "next-intl/server";
+import { requireStudentAccess } from "@/app/(student)/student/actions";
 
 export default async function StudentDashboardPage() {
-  const session = await requireRole([UserRole.STUDENT]);
-  const schoolId = session.user.schoolId;
+  const scope = await requireStudentAccess();
+  const schoolId = scope.schoolId;
   const t = await getTranslations("StudentDashboard");
 
   if (!schoolId) return null;
 
   const studentProfile = await prisma.student.findFirst({
-    where: { userId: session.user.id, schoolId },
+    where: { userId: scope.userId, schoolId },
     select: { id: true, name: true },
   });
 
@@ -105,8 +95,16 @@ export default async function StudentDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <StudentSections studentId={studentProfile.id} schoolId={schoolId} />
-        <StudentTimetable studentId={studentProfile.id} schoolId={schoolId} />
+        <StudentSections
+          studentId={studentProfile.id}
+          schoolId={schoolId}
+          timeZone={scope.timeZone}
+        />
+        <StudentTimetable
+          studentId={studentProfile.id}
+          schoolId={schoolId}
+          timeZone={scope.timeZone}
+        />
       </div>
 
       <Card>

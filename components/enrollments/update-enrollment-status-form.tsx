@@ -38,13 +38,13 @@ export function UpdateEnrollmentStatusForm({
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.updateFailed"));
     }
-  }, [router, state]);
+  }, [router, state, t]);
 
   return (
     <form action={formAction} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <Select name="status" defaultValue={currentStatus}>
-        <SelectTrigger className="h-8 w-[130px]">
+        <SelectTrigger className="h-8 w-32.5">
           <SelectValue placeholder={t("status")} />
         </SelectTrigger>
         <SelectContent position="popper">

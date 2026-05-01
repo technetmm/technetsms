@@ -33,7 +33,9 @@ const initialState: StaffActionState = { status: "idle" };
 
 function canManageSecurity(actorRole: UserRole, targetRole: UserRole) {
   if (actorRole === UserRole.SCHOOL_SUPER_ADMIN) {
-    return targetRole === UserRole.SCHOOL_ADMIN || targetRole === UserRole.TEACHER;
+    return (
+      targetRole === UserRole.SCHOOL_ADMIN || targetRole === UserRole.TEACHER
+    );
   }
 
   if (actorRole === UserRole.SUPER_ADMIN) {
@@ -60,7 +62,9 @@ export function StaffRowActionsMenu({
 }) {
   const router = useRouter();
   const t = useTranslations("SchoolEntities.staff.table");
-  const securityT = useTranslations("SchoolEntities.staff.table.securityActions");
+  const securityT = useTranslations(
+    "SchoolEntities.staff.table.securityActions",
+  );
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -85,7 +89,8 @@ export function StaffRowActionsMenu({
         setOpen(false);
         router.refresh();
       } catch (error) {
-        const message = error instanceof Error ? error.message : t("actions.delete");
+        const message =
+          error instanceof Error ? error.message : t("actions.delete");
         toast.error(message);
       }
     });

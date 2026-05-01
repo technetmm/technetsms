@@ -21,6 +21,7 @@ import {
 import { getLocale, getTranslations } from "next-intl/server";
 import { StaffRowActionsMenu } from "@/components/staff/staff-row-actions-menu";
 import { dateFormatter } from "@/lib/formatter";
+import { UserRole } from "@/app/generated/prisma/enums";
 
 export async function StaffTable({
   page,
@@ -60,7 +61,9 @@ export async function StaffTable({
               <TableCell>{staff.email}</TableCell>
               <TableCell>{staff.phone ?? "-"}</TableCell>
               <TableCell>
-                {enumLabel(staff.user.role, USER_ROLE_LABELS)}
+                {staff.user
+                  ? enumLabel(staff.user.role, USER_ROLE_LABELS)
+                  : "-"}
               </TableCell>
               <TableCell>
                 <Badge
@@ -79,9 +82,9 @@ export async function StaffTable({
                   <div className="flex justify-end">
                     <StaffRowActionsMenu
                       staffId={staff.id}
-                      targetUserId={staff.userId}
+                      targetUserId={staff.userId ?? ""}
                       actorRole={actorRole}
-                      targetRole={staff.user.role}
+                      targetRole={staff.user?.role ?? UserRole.TEACHER}
                     />
                   </div>
                 ) : null}

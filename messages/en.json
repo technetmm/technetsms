@@ -220,6 +220,8 @@
   "VerifyEmailPage": {
     "title": "Verify your email",
     "description": "Enter the 6-digit code sent to your email to activate your account.",
+    "emailChangeTitle": "Verify your new email",
+    "emailChangeDescription": "Enter the 6-digit code sent to your new email address to complete the change.",
     "alreadyVerified": "Already verified?",
     "signIn": "Sign in"
   },
@@ -269,6 +271,7 @@
       "deviceApprovals": "Device Approvals",
       "students": "Students",
       "staff": "Staff",
+      "users": "User Accounts",
       "subjects": "Subjects",
       "courses": "Courses",
       "classes": "Classes",
@@ -545,6 +548,10 @@
   },
   "StudentDashboard": {
     "title": "Student Dashboard",
+    "profileNotLinked": {
+      "title": "Student Dashboard",
+      "description": "Your student profile is not linked yet. Please contact your school admin."
+    },
     "stats": {
       "activeEnrollments": "Active Enrollments",
       "attendanceRecords": "Attendance Records",
@@ -632,6 +639,22 @@
         "total": "{count} students",
         "you": "You"
       }
+    }
+  },
+  "TeacherDashboard": {
+    "title": "Teacher Dashboard",
+    "profileNotLinked": {
+      "title": "Teacher Dashboard",
+      "description": "Your staff profile is not linked yet. Please contact your school admin."
+    },
+    "stats": {
+      "assignedSections": "Assigned Sections",
+      "weeklyTimetableSlots": "Weekly Timetable Slots",
+      "attendanceMarksMonth": "Attendance Marks (Month)"
+    },
+    "welcome": {
+      "title": "Welcome, {name}",
+      "description": "Use the sidebar to access your classes, timetable, and attendance views."
     }
   },
   "SchoolDashboard": {
@@ -940,9 +963,29 @@
           "actions": "Actions"
         },
         "actions": {
+          "more": "More",
           "view": "View",
-          "edit": "Edit"
+          "edit": "Edit",
+          "unlink": "Unlink Account",
+          "delete": "Delete"
         },
+        "messages": {
+          "unlinked": "Student account unlinked successfully",
+          "unlinkFailed": "Unable to unlink student account"
+        },
+        "deleteDialog": {
+          "title": "Delete student",
+          "description": "This will permanently remove {name}. This action cannot be undone."
+        },
+        "unlinkDialog": {
+          "title": "Unlink student account",
+          "description": "This will remove the user account for {name} but keep the student record. The student will no longer be able to sign in."
+        },
+        "cancel": "Cancel",
+        "deleting": "Deleting...",
+        "unlinking": "Unlinking...",
+        "delete": "Delete",
+        "unlink": "Unlink",
         "empty": "No students found."
       },
       "rowActions": {
@@ -1815,6 +1858,52 @@
       }
     }
   },
+  "SchoolUsers": {
+    "title": "User Accounts",
+    "description": "Manage and review all user login accounts for this school.",
+    "empty": "No user accounts found for this school.",
+    "unnamedUser": "Unnamed user",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name or email",
+      "role": "Role",
+      "allRoles": "All roles",
+      "verificationStatus": "Verification Status",
+      "allStatuses": "All statuses",
+      "createdFrom": "Created From",
+      "createdTo": "Created To",
+      "roleOptions": {
+        "superAdmin": "Super Admin",
+        "schoolSuperAdmin": "School Owner",
+        "schoolAdmin": "School Admin",
+        "teacher": "Teacher",
+        "student": "Student"
+      },
+      "statusOptions": {
+        "verified": "Verified",
+        "pending": "Pending Verification"
+      }
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "created": "Created",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "verified": "Verified",
+      "pending": "Pending Verification"
+    },
+    "roleLabels": {
+      "superAdmin": "Super Admin",
+      "schoolSuperAdmin": "School Owner",
+      "schoolAdmin": "Admin",
+      "teacher": "Teacher",
+      "student": "Student"
+    }
+  },
   "SettingsPages": {
     "theme": {
       "eyebrow": "Appearance",
@@ -1880,11 +1969,13 @@
     },
     "buttons": {
       "submit": "Update Email",
-      "updating": "Updating..."
+      "updating": "Updating...",
+      "sending": "Sending..."
     },
     "messages": {
       "updated": "Email updated",
-      "updateFailed": "Unable to update email"
+      "updateFailed": "Unable to update email",
+      "verificationSent": "Verification code sent to your new email"
     }
   },
   "SettingsChangePasswordForm": {
@@ -2052,7 +2143,13 @@
       "schoolOwnerOnly": "Only the school owner admin can update school info.",
       "schoolContextNotFound": "School context not found.",
       "invalidSchoolSlug": "Please provide a valid school slug.",
-      "slugTaken": "Slug is already taken."
+      "slugTaken": "Slug is already taken.",
+      "emailSendFailed": "Unable to send verification email.",
+      "codeLength": "Verification code must be 6 digits.",
+      "codeMissing": "Verification code not found.",
+      "codeExpired": "Verification code has expired.",
+      "codeInvalid": "Invalid verification code.",
+      "cooldown": "Please wait before requesting another code."
     },
     "success": {
       "profilePhotoUpdated": "Profile photo updated",
@@ -2062,7 +2159,9 @@
       "twoFactorDisabled": "2FA disabled.",
       "emailUpdated": "Email updated successfully.",
       "passwordUpdated": "Password updated successfully.",
-      "schoolProfileUpdated": "School profile updated."
+      "schoolProfileUpdated": "School profile updated.",
+      "emailChangeVerificationSent": "Verification code sent to your new email.",
+      "verificationCodeResent": "Verification code resent successfully."
     }
   },
   "Notifications": {

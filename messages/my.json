@@ -277,6 +277,7 @@
       "deviceApprovals": "Device အတည်ပြုချက်များ",
       "students": "ကျောင်းသားများ",
       "staff": "ဝန်ထမ်းများ",
+      "users": "အသုံးပြုသူ အကောင့်များ",
       "subjects": "ဘာသာရပ်များ",
       "courses": "သင်တန်းများ",
       "classes": "အတန်းများ",
@@ -553,6 +554,10 @@
   },
   "StudentDashboard": {
     "title": "ကျောင်းသား Dashboard",
+    "profileNotLinked": {
+      "title": "ကျောင်းသား Dashboard",
+      "description": "သင့်ကျောင်းသားပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
+    },
     "stats": {
       "activeEnrollments": "လက်ရှိ အပ်နှံမှုများ",
       "attendanceRecords": "တက်ရောက်မှုမှတ်တမ်းများ",
@@ -640,6 +645,22 @@
         "total": "ကျောင်းသား {count} ဦး",
         "you": "ကျွန်ုပ်"
       }
+    }
+  },
+  "TeacherDashboard": {
+    "title": "ဆရာ Dashboard",
+    "profileNotLinked": {
+      "title": "ဆရာ Dashboard",
+      "description": "သင့်ဝန်ထမ်းပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
+    },
+    "stats": {
+      "assignedSections": "တာဝန်ပေးထားသော Section များ",
+      "weeklyTimetableSlots": "အပတ်စဉ် အချိန်ဇယား Slot များ",
+      "attendanceMarksMonth": "လစဉ် တက်ရောက်မှု မှတ်တမ်း"
+    },
+    "welcome": {
+      "title": "ကြိုဆိုပါသည်, {name}",
+      "description": "Sidebar မှတစ်ဆင့် သင့်အတန်းများ၊ အချိန်ဇယားနှင့် တက်ရောက်မှုစာရင်းကို ဝင်ရောက်ကြည့်ရှုနိုင်ပါသည်။"
     }
   },
   "SchoolDashboard": {
@@ -948,9 +969,29 @@
           "actions": "လုပ်ဆောင်ရန်"
         },
         "actions": {
+          "more": "လုပ်ဆောင်ရန်များ",
           "view": "ကြည့်မည်",
-          "edit": "ပြင်ဆင်မည်"
+          "edit": "ပြင်ဆင်မည်",
+          "unlink": "အကောင့်ခွဲမည်",
+          "delete": "ဖျက်မည်"
         },
+        "messages": {
+          "unlinked": "ကျောင်းသားအကောင့်ကို အောင်မြင်စွာ ခွဲထုတ်ပြီးပါပြီ",
+          "unlinkFailed": "ကျောင်းသားအကောင့်ကို ခွဲထုတ်ရန် မအောင်မြင်ပါ"
+        },
+        "deleteDialog": {
+          "title": "ကျောင်းသားကို ဖျက်မည်",
+          "description": "{name} ကို ဖျက်မည်။ ဤလုပ်ငန်းကို ပြန်မလုပ်နိုင်ပါ။"
+        },
+        "unlinkDialog": {
+          "title": "ကျောင်းသားအကောင့်ကို ခွဲထုတ်မည်",
+          "description": "{name} အတွက် user account ကို ဖယ်ရှားမည် သို့သော် ကျောင်းသားမှတ်တမ်းကို ဆက်လက်ထားရှိမည်။ ကျောင်းသားသည် နောက်ထပ် ဝင်ရောက်နိုင်မည် မဟုတ်ပါ။"
+        },
+        "cancel": "မလုပ်တော့ပါ",
+        "deleting": "ဖျက်နေသည်...",
+        "unlinking": "ခွဲထုတ်နေသည်...",
+        "delete": "ဖျက်မည်",
+        "unlink": "ခွဲထုတ်မည်",
         "empty": "ကျောင်းသား မရှိသေးပါ။"
       },
       "rowActions": {
@@ -1803,6 +1844,52 @@
         "adjustmentError": "လစာစာရင်း မပြုပြင်နိုင်ပါ",
         "adjustPayroll": "လစာစာရင်း ပြုပြင်မည်"
       }
+    }
+  },
+  "SchoolUsers": {
+    "title": "အသုံးပြုသူ အကောင့်များ",
+    "description": "ဤကျောင်းအတွက် login အသုံးပြုသူအကောင့်အားလုံးကို စီမံပြီး ပြန်လည်စစ်ဆေးပါ။",
+    "empty": "ဤကျောင်းအတွက် အသုံးပြုသူအကောင့် မတွေ့ပါ။",
+    "unnamedUser": "အမည်မဖော်ပြထားသော user",
+    "filters": {
+      "search": "ရှာဖွေရန်",
+      "searchPlaceholder": "အမည် သို့မဟုတ် အီးမေးလ်ဖြင့် ရှာပါ",
+      "role": "အခန်း",
+      "allRoles": "အခန်းအားလုံး",
+      "verificationStatus": "အတည်ပြုချက်အခြေအနေ",
+      "allStatuses": "အခြေအနေအားလုံး",
+      "createdFrom": "ဖန်တီးခဲ့သောနေ့မှ",
+      "createdTo": "ဖန်တီးခဲ့သောနေ့ထိ",
+      "roleOptions": {
+        "superAdmin": "Super Admin",
+        "schoolSuperAdmin": "School Owner",
+        "schoolAdmin": "School Admin",
+        "teacher": "ဆရာ/မ",
+        "student": "ကျောင်းသား"
+      },
+      "statusOptions": {
+        "verified": "အတည်ပြုပြီး",
+        "pending": "အတည်ပြုဆိုင်းနေသေး"
+      }
+    },
+    "columns": {
+      "name": "အမည်",
+      "email": "အီးမေးလ်",
+      "role": "အခန်း",
+      "created": "ဖန်တီးခဲ့သောရက်စွဲ",
+      "status": "အခြေအနေ",
+      "actions": "လုပ်ငန်းများ"
+    },
+    "status": {
+      "verified": "အတည်ပြုပြီး",
+      "pending": "အတည်ပြုဆိုင်းနေသေး"
+    },
+    "roleLabels": {
+      "superAdmin": "Super Admin",
+      "schoolSuperAdmin": "School Owner",
+      "schoolAdmin": "Admin",
+      "teacher": "ဆရာ/မ",
+      "student": "ကျောင်းသား"
     }
   },
   "SettingsPages": {

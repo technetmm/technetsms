@@ -8,13 +8,15 @@ import {
   GENDER_LABELS,
   STUDENT_STATUS_LABELS,
 } from "@/lib/enum-labels";
-import { dateFormatter } from "@/lib/formatter";
+import { formatCalendarDate } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 
 export default async function StudentProfilePage() {
   const session = await requireRole([UserRole.STUDENT]);
   const schoolId = session.user.schoolId;
   const locale = await getLocale();
+  const timeZone = resolveEffectiveTimeZone(session.user.timeZone);
 
   if (!schoolId) {
     redirect("/login");
@@ -114,11 +116,11 @@ export default async function StudentProfilePage() {
         },
         {
           label: "Joined",
-          value: dateFormatter(locale).format(user.createdAt),
+          value: formatCalendarDate(user.createdAt, locale, timeZone),
         },
         {
           label: "Last Updated",
-          value: dateFormatter(locale).format(user.updatedAt),
+          value: formatCalendarDate(user.updatedAt, locale, timeZone),
         },
       ]}
       profileDetails={[
@@ -135,7 +137,7 @@ export default async function StudentProfilePage() {
         {
           label: "Admission Date",
           value: studentProfile?.admissionDate
-            ? dateFormatter(locale).format(studentProfile.admissionDate)
+            ? formatCalendarDate(studentProfile.admissionDate, locale, timeZone)
             : "-",
         },
         {
@@ -151,7 +153,7 @@ export default async function StudentProfilePage() {
         {
           label: "Date of Birth",
           value: studentProfile?.dob
-            ? dateFormatter(locale).format(studentProfile.dob)
+            ? formatCalendarDate(studentProfile.dob, locale, timeZone)
             : "-",
         },
         {
