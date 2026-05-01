@@ -220,6 +220,8 @@
   "VerifyEmailPage": {
     "title": "Verify your email",
     "description": "Enter the 6-digit code sent to your email to activate your account.",
+    "emailChangeTitle": "Verify your new email",
+    "emailChangeDescription": "Enter the 6-digit code sent to your new email address to complete the change.",
     "alreadyVerified": "Already verified?",
     "signIn": "Sign in"
   },
@@ -1967,11 +1969,13 @@
     },
     "buttons": {
       "submit": "Update Email",
-      "updating": "Updating..."
+      "updating": "Updating...",
+      "sending": "Sending..."
     },
     "messages": {
       "updated": "Email updated",
-      "updateFailed": "Unable to update email"
+      "updateFailed": "Unable to update email",
+      "verificationSent": "Verification code sent to your new email"
     }
   },
   "SettingsChangePasswordForm": {
@@ -2139,7 +2143,13 @@
       "schoolOwnerOnly": "Only the school owner admin can update school info.",
       "schoolContextNotFound": "School context not found.",
       "invalidSchoolSlug": "Please provide a valid school slug.",
-      "slugTaken": "Slug is already taken."
+      "slugTaken": "Slug is already taken.",
+      "emailSendFailed": "Unable to send verification email.",
+      "codeLength": "Verification code must be 6 digits.",
+      "codeMissing": "Verification code not found.",
+      "codeExpired": "Verification code has expired.",
+      "codeInvalid": "Invalid verification code.",
+      "cooldown": "Please wait before requesting another code."
     },
     "success": {
       "profilePhotoUpdated": "Profile photo updated",
@@ -2149,7 +2159,9 @@
       "twoFactorDisabled": "2FA disabled.",
       "emailUpdated": "Email updated successfully.",
       "passwordUpdated": "Password updated successfully.",
-      "schoolProfileUpdated": "School profile updated."
+      "schoolProfileUpdated": "School profile updated.",
+      "emailChangeVerificationSent": "Verification code sent to your new email.",
+      "verificationCodeResent": "Verification code resent successfully."
     }
   },
   "Notifications": {

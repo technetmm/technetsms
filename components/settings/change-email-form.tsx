@@ -1,15 +1,25 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { changeEmailAction } from "@/app/(school)/school/settings/actions";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ActionState,
+  initiateEmailChangeAction,
+} from "@/app/[locale]/(school)/school/settings/actions";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 const initialState = { status: "idle" as const };
 
@@ -18,25 +28,46 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? t("buttons.updating") : t("buttons.submit")}
+      {pending ? t("buttons.sending") : t("buttons.submit")}
     </Button>
   );
 }
 
 export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
+  const router = useRouter();
   const t = useTranslations("SettingsChangeEmailForm");
   const formRef = useRef<HTMLFormElement | null>(null);
-  const [state, formAction] = useActionState(changeEmailAction, initialState);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(
+    initiateEmailChangeAction,
+    initialState,
+  );
+  const [newEmail, setNewEmail] = useState("");
+  const lastHandledKeyRef = useRef<string>("");
 
   useEffect(() => {
+    if (pending) lastHandledKeyRef.current = "";
+  }, [pending]);
+
+  useEffect(() => {
+    if (state.status === "idle") return;
+
+    const key = `${state.msgID}:${state.status}:${state.message ?? ""}`;
+    if (lastHandledKeyRef.current === key) return;
+    lastHandledKeyRef.current = key;
+
     if (state.status === "success") {
-      toast.success(state.message ?? t("messages.updated"));
-      formRef.current?.reset();
+      toast.success(state.message ?? t("messages.verificationSent"));
+      if (newEmail) {
+        router.push(
+          `/verify-email?email=${encodeURIComponent(newEmail)}&type=email_change`,
+        );
+      }
     }
+
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.updateFailed"));
     }
-  }, [state, t]);
+  }, [router, state, t, newEmail]);
 
   return (
     <Card>
@@ -48,22 +79,38 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
         <form ref={formRef} action={formAction} className="space-y-4">
           <div className="grid gap-2">
             <Label htmlFor="current-email">{t("fields.currentEmail")}</Label>
-            <Input id="current-email" value={currentEmail} readOnly className="bg-muted/40" />
+            <Input
+              id="current-email"
+              value={currentEmail}
+              readOnly
+              className="bg-muted/40"
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="new-email">{t("fields.newEmail")}</Label>
-            <Input id="new-email" name="newEmail" type="email" required />
+            <Input
+              id="new-email"
+              name="newEmail"
+              type="email"
+              required
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+            />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="email-password">{t("fields.confirmPassword")}</Label>
-            <Input id="email-password" name="password" type="password" required />
+            <Label htmlFor="email-password">
+              {t("fields.confirmPassword")}
+            </Label>
+            <Input
+              id="email-password"
+              name="password"
+              type="password"
+              required
+            />
           </div>
-          <SubmitButton />
-          {state.status === "error" ? (
-            <p className="text-sm text-destructive" role="status">
-              {state.message}
-            </p>
-          ) : null}
+          <div className="flex justify-end">
+            <SubmitButton />
+          </div>
         </form>
       </CardContent>
     </Card>

@@ -21,11 +21,24 @@ import {
   generateTwoFactorSecret,
   verifyTwoFactorToken,
 } from "@/lib/auth/2fa";
+import {
+  buildEmailVerificationIdentifier,
+  buildVerificationEmailBody,
+  buildVerificationEmailSubject,
+  generateEmailVerificationCode,
+  hashEmailVerificationCode,
+  normalizeEmail,
+  EMAIL_VERIFICATION_RESEND_COOLDOWN_MS,
+  EMAIL_VERIFICATION_TTL_MS,
+  verifyEmailVerificationCode,
+} from "@/lib/auth/email-verification";
+import { processEmailJob } from "@/lib/jobs/email.job";
 
 export type ActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   qrCode?: string;
+  msgID?: number;
 };
 
 async function getSettingsActionTranslations() {
@@ -80,12 +93,20 @@ export async function uploadProfilePhoto(
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const file = formData.get("photo");
   if (!(file instanceof File)) {
-    return { status: "error", message: t("errors.selectImage") };
+    return {
+      status: "error",
+      message: t("errors.selectImage"),
+      msgID: Date.now(),
+    };
   }
 
   const user = await prisma.user.findUnique({
@@ -94,7 +115,11 @@ export async function uploadProfilePhoto(
   });
 
   if (!user) {
-    return { status: "error", message: t("errors.userNotFound") };
+    return {
+      status: "error",
+      message: t("errors.userNotFound"),
+      msgID: Date.now(),
+    };
   }
 
   const result = await saveProfileImage({ file, existingUrl: user.image });
@@ -111,14 +136,22 @@ export async function uploadProfilePhoto(
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.profilePhotoUpdated") };
+  return {
+    status: "success",
+    message: t("success.profilePhotoUpdated"),
+    msgID: Date.now(),
+  };
 }
 
 export async function removeProfilePhotoAction(): Promise<ActionState> {
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const user = await prisma.user.findUnique({
@@ -127,7 +160,11 @@ export async function removeProfilePhotoAction(): Promise<ActionState> {
   });
 
   if (!user) {
-    return { status: "error", message: t("errors.userNotFound") };
+    return {
+      status: "error",
+      message: t("errors.userNotFound"),
+      msgID: Date.now(),
+    };
   }
 
   await removeProfileImage(user.image);
@@ -143,14 +180,22 @@ export async function removeProfilePhotoAction(): Promise<ActionState> {
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.profilePhotoRemoved") };
+  return {
+    status: "success",
+    message: t("success.profilePhotoRemoved"),
+    msgID: Date.now(),
+  };
 }
 
 export async function startTwoFactorSetup(): Promise<ActionState> {
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id || !session.user.email) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const secret = generateTwoFactorSecret();
@@ -169,6 +214,7 @@ export async function startTwoFactorSetup(): Promise<ActionState> {
   return {
     status: "success",
     message: t("success.scanQr"),
+    msgID: Date.now(),
     qrCode,
   };
 }
@@ -180,7 +226,11 @@ export async function verifyTwoFactorSetup(
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const tokenValue = formData.get("token");
@@ -189,6 +239,7 @@ export async function verifyTwoFactorSetup(
     return {
       status: "error",
       message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
     };
   }
 
@@ -198,7 +249,11 @@ export async function verifyTwoFactorSetup(
   });
 
   if (!user?.twoFactorSecret) {
-    return { status: "error", message: t("errors.twoFactorNotStarted") };
+    return {
+      status: "error",
+      message: t("errors.twoFactorNotStarted"),
+      msgID: Date.now(),
+    };
   }
 
   const isValid = verifyTwoFactorToken({
@@ -207,7 +262,11 @@ export async function verifyTwoFactorSetup(
   });
 
   if (!isValid) {
-    return { status: "error", message: t("errors.invalidCode") };
+    return {
+      status: "error",
+      message: t("errors.invalidCode"),
+      msgID: Date.now(),
+    };
   }
 
   await prisma.user.update({
@@ -222,7 +281,11 @@ export async function verifyTwoFactorSetup(
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.twoFactorEnabled") };
+  return {
+    status: "success",
+    message: t("success.twoFactorEnabled"),
+    msgID: Date.now(),
+  };
 }
 
 export async function disableTwoFactor(
@@ -232,12 +295,20 @@ export async function disableTwoFactor(
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const password = formData.get("password");
   if (typeof password !== "string" || password.length < 8) {
-    return { status: "error", message: t("validation.shared.passwordRequired") };
+    return {
+      status: "error",
+      message: t("validation.shared.passwordRequired"),
+      msgID: Date.now(),
+    };
   }
 
   const user = await prisma.user.findUnique({
@@ -246,12 +317,20 @@ export async function disableTwoFactor(
   });
 
   if (!user?.passwordHash) {
-    return { status: "error", message: t("errors.passwordLoginNotConfigured") };
+    return {
+      status: "error",
+      message: t("errors.passwordLoginNotConfigured"),
+      msgID: Date.now(),
+    };
   }
 
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
-    return { status: "error", message: t("errors.invalidPassword") };
+    return {
+      status: "error",
+      message: t("errors.invalidPassword"),
+      msgID: Date.now(),
+    };
   }
 
   await prisma.user.update({
@@ -266,7 +345,11 @@ export async function disableTwoFactor(
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.twoFactorDisabled") };
+  return {
+    status: "success",
+    message: t("success.twoFactorDisabled"),
+    msgID: Date.now(),
+  };
 }
 
 export async function changeEmailAction(
@@ -276,7 +359,11 @@ export async function changeEmailAction(
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const parsed = changeEmailSchema.safeParse({
@@ -288,6 +375,7 @@ export async function changeEmailAction(
     return {
       status: "error",
       message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
     };
   }
 
@@ -297,7 +385,11 @@ export async function changeEmailAction(
   });
 
   if (!user?.passwordHash) {
-    return { status: "error", message: t("errors.passwordLoginNotConfigured") };
+    return {
+      status: "error",
+      message: t("errors.passwordLoginNotConfigured"),
+      msgID: Date.now(),
+    };
   }
 
   const passwordValid = await bcrypt.compare(
@@ -306,11 +398,19 @@ export async function changeEmailAction(
   );
 
   if (!passwordValid) {
-    return { status: "error", message: t("errors.invalidPassword") };
+    return {
+      status: "error",
+      message: t("errors.invalidPassword"),
+      msgID: Date.now(),
+    };
   }
 
   if (parsed.data.newEmail === user.email) {
-    return { status: "error", message: t("errors.emailUnchanged") };
+    return {
+      status: "error",
+      message: t("errors.emailUnchanged"),
+      msgID: Date.now(),
+    };
   }
 
   const existing = await prisma.user.findUnique({
@@ -319,7 +419,11 @@ export async function changeEmailAction(
   });
 
   if (existing && existing.id !== session.user.id) {
-    return { status: "error", message: t("errors.emailInUse") };
+    return {
+      status: "error",
+      message: t("errors.emailInUse"),
+      msgID: Date.now(),
+    };
   }
 
   await prisma.user.update({
@@ -334,7 +438,11 @@ export async function changeEmailAction(
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.emailUpdated") };
+  return {
+    status: "success",
+    message: t("success.emailUpdated"),
+    msgID: Date.now(),
+  };
 }
 
 export async function changePasswordAction(
@@ -344,7 +452,11 @@ export async function changePasswordAction(
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
   if (!session?.user?.id) {
-    return { status: "error", message: t("errors.unauthorized") };
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
   }
 
   const parsed = changePasswordSchema.safeParse({
@@ -357,6 +469,7 @@ export async function changePasswordAction(
     return {
       status: "error",
       message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
     };
   }
 
@@ -366,7 +479,11 @@ export async function changePasswordAction(
   });
 
   if (!user?.passwordHash) {
-    return { status: "error", message: t("errors.passwordLoginNotConfigured") };
+    return {
+      status: "error",
+      message: t("errors.passwordLoginNotConfigured"),
+      msgID: Date.now(),
+    };
   }
 
   const passwordValid = await bcrypt.compare(
@@ -375,7 +492,11 @@ export async function changePasswordAction(
   );
 
   if (!passwordValid) {
-    return { status: "error", message: t("errors.currentPasswordIncorrect") };
+    return {
+      status: "error",
+      message: t("errors.currentPasswordIncorrect"),
+      msgID: Date.now(),
+    };
   }
 
   const newHash = await bcrypt.hash(parsed.data.newPassword, 10);
@@ -392,7 +513,11 @@ export async function changePasswordAction(
   });
 
   revalidateSettingsPages();
-  return { status: "success", message: t("success.passwordUpdated") };
+  return {
+    status: "success",
+    message: t("success.passwordUpdated"),
+    msgID: Date.now(),
+  };
 }
 
 export async function updateSchoolProfileAction(
@@ -407,11 +532,16 @@ export async function updateSchoolProfileAction(
     return {
       status: "error",
       message: t("errors.schoolOwnerOnly"),
+      msgID: Date.now(),
     };
   }
 
   if (!ownerUser.schoolId) {
-    return { status: "error", message: t("errors.schoolContextNotFound") };
+    return {
+      status: "error",
+      message: t("errors.schoolContextNotFound"),
+      msgID: Date.now(),
+    };
   }
 
   const parsed = schoolProfileSchema.safeParse({
@@ -424,12 +554,17 @@ export async function updateSchoolProfileAction(
     return {
       status: "error",
       message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
     };
   }
 
   const slug = toSlug(parsed.data.slug);
   if (!slug) {
-    return { status: "error", message: t("errors.invalidSchoolSlug") };
+    return {
+      status: "error",
+      message: t("errors.invalidSchoolSlug"),
+      msgID: Date.now(),
+    };
   }
 
   const existing = await prisma.tenant.findFirst({
@@ -437,7 +572,11 @@ export async function updateSchoolProfileAction(
     select: { id: true },
   });
   if (existing) {
-    return { status: "error", message: t("errors.slugTaken") };
+    return {
+      status: "error",
+      message: t("errors.slugTaken"),
+      msgID: Date.now(),
+    };
   }
 
   await prisma.tenant.update({
@@ -468,5 +607,393 @@ export async function updateSchoolProfileAction(
   revalidateLocalizedPath("/school/settings/school-profile");
   revalidateLocalizedPath("/school/settings");
   revalidateLocalizedPath("/school/dashboard");
-  return { status: "success", message: t("success.schoolProfileUpdated") };
+  return {
+    status: "success",
+    message: t("success.schoolProfileUpdated"),
+    msgID: Date.now(),
+  };
+}
+
+export async function initiateEmailChangeAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const t = await getSettingsActionTranslations();
+  const session = await getServerAuth();
+  if (!session?.user?.id) {
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
+  }
+
+  const parsed = changeEmailSchema.safeParse({
+    newEmail: getFormValue(formData, "newEmail"),
+    password: getFormValue(formData, "password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
+    };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { email: true, passwordHash: true, name: true },
+  });
+
+  if (!user?.passwordHash) {
+    return {
+      status: "error",
+      message: t("errors.passwordLoginNotConfigured"),
+      msgID: Date.now(),
+    };
+  }
+
+  const passwordValid = await bcrypt.compare(
+    parsed.data.password,
+    user.passwordHash,
+  );
+
+  if (!passwordValid) {
+    return {
+      status: "error",
+      message: t("errors.invalidPassword"),
+      msgID: Date.now(),
+    };
+  }
+
+  if (parsed.data.newEmail === user.email) {
+    return {
+      status: "error",
+      message: t("errors.emailUnchanged"),
+      msgID: Date.now(),
+    };
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { email: parsed.data.newEmail },
+    select: { id: true },
+  });
+
+  if (existing && existing.id !== session.user.id) {
+    return {
+      status: "error",
+      message: t("errors.emailInUse"),
+      msgID: Date.now(),
+    };
+  }
+
+  const normalizedNewEmail = normalizeEmail(parsed.data.newEmail);
+  const verificationCode = generateEmailVerificationCode();
+  const verificationTokenHash =
+    await hashEmailVerificationCode(verificationCode);
+  const verificationExpiresAt = new Date(
+    Date.now() + EMAIL_VERIFICATION_TTL_MS,
+  );
+
+  const identifier = buildEmailVerificationIdentifier(
+    session.user.id,
+    "email_change",
+  );
+
+  await prisma.$transaction(async (tx) => {
+    await tx.verificationToken.deleteMany({
+      where: { identifier },
+    });
+    await tx.verificationToken.create({
+      data: {
+        identifier,
+        token: verificationTokenHash,
+        expires: verificationExpiresAt,
+      },
+    });
+  });
+
+  let emailSent = false;
+  try {
+    await processEmailJob({
+      to: normalizedNewEmail,
+      subject: buildVerificationEmailSubject(),
+      body: buildVerificationEmailBody({
+        userName: user.name ?? "User",
+        schoolName: "your account",
+        code: verificationCode,
+      }),
+    });
+    emailSent = true;
+  } catch (error) {
+    console.error("initiateEmailChangeAction processEmailJob failed", {
+      email: normalizedNewEmail,
+      error,
+    });
+    emailSent = false;
+  }
+
+  if (!emailSent) {
+    await prisma.verificationToken.deleteMany({
+      where: { identifier, token: verificationTokenHash },
+    });
+    return {
+      status: "error",
+      message: t("errors.emailSendFailed"),
+      msgID: Date.now(),
+    };
+  }
+
+  return {
+    status: "success",
+    message: t("success.emailChangeVerificationSent"),
+    msgID: Date.now(),
+  };
+}
+
+export async function verifyEmailChangeAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const t = await getSettingsActionTranslations();
+  const session = await getServerAuth();
+  if (!session?.user?.id) {
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
+  }
+
+  const verifyEmailSchema = z.object({
+    newEmail: z.string().trim().email(t("errors.invalidEmail")),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, t("errors.codeLength")),
+  });
+
+  const parsed = verifyEmailSchema.safeParse({
+    newEmail: formData.get("newEmail"),
+    code: formData.get("code"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
+    };
+  }
+
+  const normalizedNewEmail = normalizeEmail(parsed.data.newEmail);
+  const identifier = buildEmailVerificationIdentifier(
+    session.user.id,
+    "email_change",
+  );
+
+  const tokenRecord = await prisma.verificationToken.findFirst({
+    where: { identifier },
+    orderBy: { createdAt: "desc" },
+    select: {
+      token: true,
+      expires: true,
+    },
+  });
+
+  if (!tokenRecord) {
+    return {
+      status: "error",
+      message: t("errors.codeMissing"),
+      msgID: Date.now(),
+    };
+  }
+
+  if (tokenRecord.expires.getTime() <= Date.now()) {
+    return {
+      status: "error",
+      message: t("errors.codeExpired"),
+      msgID: Date.now(),
+    };
+  }
+
+  const isValidCode = await verifyEmailVerificationCode(
+    parsed.data.code,
+    tokenRecord.token,
+  );
+
+  if (!isValidCode) {
+    return {
+      status: "error",
+      message: t("errors.codeInvalid"),
+      msgID: Date.now(),
+    };
+  }
+
+  const existing = await prisma.user.findUnique({
+    where: { email: normalizedNewEmail },
+    select: { id: true },
+  });
+
+  if (existing && existing.id !== session.user.id) {
+    return {
+      status: "error",
+      message: t("errors.emailInUse"),
+      msgID: Date.now(),
+    };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: session.user.id },
+      data: { email: normalizedNewEmail },
+    });
+    await tx.verificationToken.deleteMany({
+      where: { identifier },
+    });
+  });
+
+  await logAction({
+    action: "UPDATE",
+    entity: "User",
+    entityId: session.user.id,
+    metadata: { field: "email", newEmail: normalizedNewEmail },
+  });
+
+  revalidateSettingsPages();
+  return {
+    status: "success",
+    message: t("success.emailUpdated"),
+    msgID: Date.now(),
+  };
+}
+
+export async function resendEmailChangeCodeAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const t = await getSettingsActionTranslations();
+  const session = await getServerAuth();
+  if (!session?.user?.id) {
+    return {
+      status: "error",
+      message: t("errors.unauthorized"),
+      msgID: Date.now(),
+    };
+  }
+
+  const resendEmailSchema = z.object({
+    newEmail: z.string().trim().email(t("errors.invalidEmail")),
+  });
+
+  const parsed = resendEmailSchema.safeParse({
+    newEmail: formData.get("newEmail"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: translateValidationMessage(t, parsed.error.errors[0]?.message),
+      msgID: Date.now(),
+    };
+  }
+
+  const normalizedNewEmail = normalizeEmail(parsed.data.newEmail);
+  const identifier = buildEmailVerificationIdentifier(
+    session.user.id,
+    "email_change",
+  );
+
+  const latestToken = await prisma.verificationToken.findFirst({
+    where: { identifier },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+
+  if (latestToken) {
+    const ageMs = Date.now() - latestToken.createdAt.getTime();
+    if (ageMs < EMAIL_VERIFICATION_RESEND_COOLDOWN_MS) {
+      return {
+        status: "error",
+        message: t("errors.cooldown"),
+        msgID: Date.now(),
+      };
+    }
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { name: true },
+  });
+
+  if (!user) {
+    return {
+      status: "error",
+      message: t("errors.userNotFound"),
+      msgID: Date.now(),
+    };
+  }
+
+  const verificationCode = generateEmailVerificationCode();
+  const verificationTokenHash =
+    await hashEmailVerificationCode(verificationCode);
+  const verificationExpiresAt = new Date(
+    Date.now() + EMAIL_VERIFICATION_TTL_MS,
+  );
+
+  await prisma.verificationToken.create({
+    data: {
+      identifier,
+      token: verificationTokenHash,
+      expires: verificationExpiresAt,
+    },
+  });
+
+  let emailSent = false;
+  try {
+    await processEmailJob({
+      to: normalizedNewEmail,
+      subject: buildVerificationEmailSubject(),
+      body: buildVerificationEmailBody({
+        userName: user.name ?? "User",
+        schoolName: "your account",
+        code: verificationCode,
+      }),
+    });
+    emailSent = true;
+  } catch (error) {
+    console.error("resendEmailChangeCodeAction processEmailJob failed", {
+      email: normalizedNewEmail,
+      error,
+    });
+    emailSent = false;
+  }
+
+  if (!emailSent) {
+    await prisma.verificationToken.deleteMany({
+      where: {
+        identifier,
+        token: verificationTokenHash,
+      },
+    });
+    return {
+      status: "error",
+      message: t("errors.emailSendFailed"),
+      msgID: Date.now(),
+    };
+  }
+
+  await prisma.verificationToken.deleteMany({
+    where: {
+      identifier,
+      token: { not: verificationTokenHash },
+    },
+  });
+
+  return {
+    status: "success",
+    message: t("success.verificationCodeResent"),
+    msgID: Date.now(),
+  };
 }
