@@ -9,7 +9,7 @@ import { parseTextParam, TABLE_FILTER_ALL_VALUE } from "@/lib/table-filters";
 import { useTranslations } from "next-intl";
 import { UserRole } from "@/app/generated/prisma/enums";
 
-export function UserFilters({
+export function AccountFilters({
   q,
   role,
   status,
@@ -24,7 +24,7 @@ export function UserFilters({
   createdTo?: string;
   currentUserRole?: UserRole;
 }) {
-  const t = useTranslations("SchoolUsers.filters");
+  const t = useTranslations("SchoolAccounts.filters");
   const commonT = useTranslations("Common");
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
@@ -96,7 +96,7 @@ export function UserFilters({
         <Button
           type="button"
           variant="outline"
-          onClick={() => (window.location.href = "/school/users")}
+          onClick={() => (window.location.href = "/school/accounts")}
         >
           {commonT("reset")}
         </Button>

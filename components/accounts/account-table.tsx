@@ -12,7 +12,7 @@ import { formatUserDateTime } from "@/lib/formatter";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { getLocale, getTranslations } from "next-intl/server";
 
-export async function UserTable({
+export async function AccountTable({
   users,
   roleLabelByRole,
   timeZone,
@@ -39,7 +39,7 @@ export async function UserTable({
   searchParams?: Record<string, string | string[] | undefined>;
 }) {
   const [t, locale] = await Promise.all([
-    getTranslations("SchoolUsers"),
+    getTranslations("SchoolAccounts"),
     getLocale(),
   ]);
 
@@ -94,7 +94,7 @@ export async function UserTable({
           ...pagination,
           items: users,
         }}
-        pathname="/school/users"
+        pathname="/school/accounts"
         searchParams={searchParams}
       />
     </div>

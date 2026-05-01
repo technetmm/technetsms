@@ -3,6 +3,10 @@ import { VerifyEmailForm } from "@/components/auth/verify-email-form";
 import { VerifyEmailChangeForm } from "@/components/auth/verify-email-change-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
+import {
+  CheckEmailType,
+  checkEmailVerified,
+} from "@/app/(school)/school/settings/actions";
 
 export default async function VerifyEmailPage({
   searchParams,
@@ -18,25 +22,30 @@ export default async function VerifyEmailPage({
   const initialEmail =
     typeof params.email === "string" ? params.email.trim().toLowerCase() : "";
   const emailSendFailed = params.emailSend === "failed";
-  const verificationType =
-    params.type === "email_change" ? "email_change" : "signup";
+  const verificationType: CheckEmailType =
+    params.type === "change_email" ? "change_email" : "sign_up";
+
+  await checkEmailVerified({
+    email: initialEmail,
+    type: params.type as CheckEmailType,
+  });
 
   return (
     <Card className="w-full">
       <CardHeader>
         <CardTitle>
-          {verificationType === "email_change"
+          {verificationType === "change_email"
             ? t("emailChangeTitle")
             : t("title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          {verificationType === "email_change"
+          {verificationType === "change_email"
             ? t("emailChangeDescription")
             : t("description")}
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        {verificationType === "email_change" ? (
+        {verificationType === "change_email" ? (
           <VerifyEmailChangeForm initialEmail={initialEmail} />
         ) : (
           <VerifyEmailForm

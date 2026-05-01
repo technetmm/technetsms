@@ -8,15 +8,13 @@ import {
   GENDER_LABELS,
   STUDENT_STATUS_LABELS,
 } from "@/lib/enum-labels";
-import { formatCalendarDate } from "@/lib/formatter";
+import { dateFormatter } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 
 export default async function StudentProfilePage() {
   const session = await requireRole([UserRole.STUDENT]);
   const schoolId = session.user.schoolId;
   const locale = await getLocale();
-  const timeZone = resolveEffectiveTimeZone(session.user.timeZone);
 
   if (!schoolId) {
     redirect("/login");
@@ -43,12 +41,12 @@ export default async function StudentProfilePage() {
         branch: { select: { name: true } },
         gender: true,
         dob: true,
-        phone: true,
-        status: true,
         admissionDate: true,
+        phone: true,
+        address: true,
+        status: true,
         fatherName: true,
         motherName: true,
-        address: true,
       },
     }),
     prisma.student
@@ -59,39 +57,45 @@ export default async function StudentProfilePage() {
       .then(async (student) => {
         if (!student) return null;
         const [
-          enrollments,
+          activeEnrollments,
+          completedEnrollments,
           attendanceRecords,
-          pendingInvoices,
-          progressRecords,
+          invoices,
         ] = await Promise.all([
           prisma.enrollment.count({
-            where: { schoolId, studentId: student.id },
+            where: {
+              studentId: student.id,
+              status: "ACTIVE",
+              section: { schoolId },
+            },
+          }),
+          prisma.enrollment.count({
+            where: {
+              studentId: student.id,
+              status: "COMPLETED",
+              section: { schoolId },
+            },
           }),
           prisma.attendance.count({
             where: {
-              schoolId,
-              enrollment: { studentId: student.id },
+              enrollment: {
+                studentId: student.id,
+                section: { schoolId },
+              },
             },
           }),
           prisma.invoice.count({
             where: {
-              schoolId,
               studentId: student.id,
-              status: { in: ["UNPAID", "PARTIAL"] },
-            },
-          }),
-          prisma.progress.count({
-            where: {
               schoolId,
-              enrollment: { studentId: student.id },
             },
           }),
         ]);
         return {
-          enrollments,
+          activeEnrollments,
+          completedEnrollments,
           attendanceRecords,
-          pendingInvoices,
-          progressRecords,
+          invoices,
         };
       }),
   ]);
@@ -116,11 +120,11 @@ export default async function StudentProfilePage() {
         },
         {
           label: "Joined",
-          value: formatCalendarDate(user.createdAt, locale, timeZone),
+          value: dateFormatter(locale).format(user.createdAt),
         },
         {
           label: "Last Updated",
-          value: formatCalendarDate(user.updatedAt, locale, timeZone),
+          value: dateFormatter(locale).format(user.updatedAt),
         },
       ]}
       profileDetails={[
@@ -132,12 +136,6 @@ export default async function StudentProfilePage() {
           label: "Student Status",
           value: studentProfile?.status
             ? enumLabel(studentProfile.status, STUDENT_STATUS_LABELS)
-            : "-",
-        },
-        {
-          label: "Admission Date",
-          value: studentProfile?.admissionDate
-            ? formatCalendarDate(studentProfile.admissionDate, locale, timeZone)
             : "-",
         },
         {
@@ -153,40 +151,47 @@ export default async function StudentProfilePage() {
         {
           label: "Date of Birth",
           value: studentProfile?.dob
-            ? formatCalendarDate(studentProfile.dob, locale, timeZone)
+            ? dateFormatter(locale).format(studentProfile.dob)
             : "-",
         },
         {
-          label: "Father Name",
-          value: studentProfile?.fatherName ?? "-",
-        },
-        {
-          label: "Mother Name",
-          value: studentProfile?.motherName ?? "-",
+          label: "Admission Date",
+          value: studentProfile?.admissionDate
+            ? dateFormatter(locale).format(studentProfile.admissionDate)
+            : "-",
         },
         {
           label: "Address",
           value: studentProfile?.address ?? "-",
         },
+        {
+          label: "Father's Name",
+          value: studentProfile?.fatherName ?? "-",
+        },
+        {
+          label: "Mother's Name",
+          value: studentProfile?.motherName ?? "-",
+        },
       ]}
       stats={[
         {
-          label: "Enrollments",
-          value: String(studentStats?.enrollments ?? 0),
+          label: "Active Enrollments",
+          value: String(studentStats?.activeEnrollments ?? 0),
+        },
+        {
+          label: "Completed Enrollments",
+          value: String(studentStats?.completedEnrollments ?? 0),
         },
         {
           label: "Attendance Records",
           value: String(studentStats?.attendanceRecords ?? 0),
         },
         {
-          label: "Pending Invoices",
-          value: String(studentStats?.pendingInvoices ?? 0),
-        },
-        {
-          label: "Progress Records",
-          value: String(studentStats?.progressRecords ?? 0),
+          label: "Invoices",
+          value: String(studentStats?.invoices ?? 0),
         },
       ]}
+      settingsBasePath="/student/settings"
     />
   );
 }

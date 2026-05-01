@@ -5,17 +5,19 @@ import { Badge } from "@/components/ui/badge";
 import {
   convertTimetableSlotToTimeZone,
   formatTimetableTimeRange,
+  formatTimetableTimeWithTimeZone,
 } from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
   getTimetableSlotState,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { useCountdownTimer } from "@/hooks/use-countdown-timer";
-import type { DayOfWeek } from "@/app/generated/prisma/enums";
+import { Gender, UserRole, type DayOfWeek } from "@/app/generated/prisma/enums";
 import { APP_TIME_ZONE } from "@/lib/app-time";
+import { useSession } from "next-auth/react";
 
 type TimetableSlot = {
   id: string;
@@ -27,6 +29,10 @@ type TimetableSlot = {
     id: string;
     name: string;
     class: { name: string };
+  };
+  staff?: {
+    name: string;
+    gender: Gender;
   };
 };
 
@@ -41,6 +47,9 @@ export function TimetableSlotCard({
   const locale = useLocale();
   const nowContext = useTimetableNowContext(timeZone);
   const { startsIn, remaining } = useCountdownTimer(slot, timeZone);
+  const { data: session } = useSession();
+  const pathname =
+    session?.user.role === UserRole.TEACHER ? "/teacher" : "/student";
 
   const slotState = nowContext
     ? getTimetableSlotState(slot, nowContext)
@@ -48,7 +57,7 @@ export function TimetableSlotCard({
 
   return (
     <Link
-      href={`/teacher/sections/${slot.section.id}`}
+      href={`${pathname}/sections/${slot.section.id}`}
       className={cn(
         "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
@@ -61,16 +70,30 @@ export function TimetableSlotCard({
               ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone)
               : slot;
 
-          return formatTimetableTimeRange(
+          if (session?.user.role === UserRole.TEACHER) {
+            return formatTimetableTimeRange(
+              displaySlot.startTime,
+              displaySlot.endTime,
+              locale,
+              timeZone,
+            );
+          }
+
+          return formatTimetableTimeWithTimeZone(
             displaySlot.startTime,
-            displaySlot.endTime,
             locale,
             timeZone,
           );
         })()}
       </div>
       <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
-      <div className="text-[11px] text-muted-foreground">
+      {slot.staff && (
+        <div className="mt-1 text-muted-foreground">
+          {slot.staff.gender === Gender.MALE ? "Sir. " : "Tr. "}
+          {slot.staff.name}
+        </div>
+      )}
+      <div className="text-[11px] text-muted-foreground mt-1">
         {slot.section.class.name}
       </div>
       {remaining != null ? (

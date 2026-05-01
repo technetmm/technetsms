@@ -8,7 +8,7 @@ import { containsInsensitive } from "@/lib/table-filters";
 import {
   createTimetableNowContext,
   getTimetableSlotState,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { emptyToNull, formDataToObject } from "@/lib/form-utils";

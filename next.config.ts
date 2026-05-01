@@ -6,6 +6,7 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
+  experimental: { authInterrupts: true },
   redirects() {
     return [
       {
@@ -24,6 +25,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: "/student",
+        destination: "/student/dashboard",
+        permanent: true,
+      },
+      {
         source: "/:locale(en|my)/school",
         destination: "/:locale/school/dashboard",
         permanent: true,
@@ -36,6 +42,11 @@ const nextConfig: NextConfig = {
       {
         source: "/:locale(en|my)/teacher",
         destination: "/:locale/teacher/dashboard",
+        permanent: true,
+      },
+      {
+        source: "/:locale(en|my)/student",
+        destination: "/:locale/student/dashboard",
         permanent: true,
       },
     ];
