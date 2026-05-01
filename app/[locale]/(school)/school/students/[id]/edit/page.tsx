@@ -55,6 +55,8 @@ export default async function EditStudentPage({
           phone: student.phone,
           address: student.address,
           status: student.status,
+          email: student.user?.email ?? "",
+          hasLinkedAccount: Boolean(student.user?.id),
         }}
       />
     </div>

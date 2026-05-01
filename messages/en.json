@@ -269,6 +269,7 @@
       "deviceApprovals": "Device Approvals",
       "students": "Students",
       "staff": "Staff",
+      "users": "User Accounts",
       "subjects": "Subjects",
       "courses": "Courses",
       "classes": "Classes",
@@ -545,6 +546,10 @@
   },
   "StudentDashboard": {
     "title": "Student Dashboard",
+    "profileNotLinked": {
+      "title": "Student Dashboard",
+      "description": "Your student profile is not linked yet. Please contact your school admin."
+    },
     "stats": {
       "activeEnrollments": "Active Enrollments",
       "attendanceRecords": "Attendance Records",
@@ -632,6 +637,22 @@
         "total": "{count} students",
         "you": "You"
       }
+    }
+  },
+  "TeacherDashboard": {
+    "title": "Teacher Dashboard",
+    "profileNotLinked": {
+      "title": "Teacher Dashboard",
+      "description": "Your staff profile is not linked yet. Please contact your school admin."
+    },
+    "stats": {
+      "assignedSections": "Assigned Sections",
+      "weeklyTimetableSlots": "Weekly Timetable Slots",
+      "attendanceMarksMonth": "Attendance Marks (Month)"
+    },
+    "welcome": {
+      "title": "Welcome, {name}",
+      "description": "Use the sidebar to access your classes, timetable, and attendance views."
     }
   },
   "SchoolDashboard": {
@@ -940,9 +961,29 @@
           "actions": "Actions"
         },
         "actions": {
+          "more": "More",
           "view": "View",
-          "edit": "Edit"
+          "edit": "Edit",
+          "unlink": "Unlink Account",
+          "delete": "Delete"
         },
+        "messages": {
+          "unlinked": "Student account unlinked successfully",
+          "unlinkFailed": "Unable to unlink student account"
+        },
+        "deleteDialog": {
+          "title": "Delete student",
+          "description": "This will permanently remove {name}. This action cannot be undone."
+        },
+        "unlinkDialog": {
+          "title": "Unlink student account",
+          "description": "This will remove the user account for {name} but keep the student record. The student will no longer be able to sign in."
+        },
+        "cancel": "Cancel",
+        "deleting": "Deleting...",
+        "unlinking": "Unlinking...",
+        "delete": "Delete",
+        "unlink": "Unlink",
         "empty": "No students found."
       },
       "rowActions": {
@@ -1813,6 +1854,52 @@
         "adjustmentError": "Unable to adjust payroll",
         "adjustPayroll": "Adjust Payroll"
       }
+    }
+  },
+  "SchoolUsers": {
+    "title": "User Accounts",
+    "description": "Manage and review all user login accounts for this school.",
+    "empty": "No user accounts found for this school.",
+    "unnamedUser": "Unnamed user",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Search by name or email",
+      "role": "Role",
+      "allRoles": "All roles",
+      "verificationStatus": "Verification Status",
+      "allStatuses": "All statuses",
+      "createdFrom": "Created From",
+      "createdTo": "Created To",
+      "roleOptions": {
+        "superAdmin": "Super Admin",
+        "schoolSuperAdmin": "School Owner",
+        "schoolAdmin": "School Admin",
+        "teacher": "Teacher",
+        "student": "Student"
+      },
+      "statusOptions": {
+        "verified": "Verified",
+        "pending": "Pending Verification"
+      }
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "created": "Created",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "verified": "Verified",
+      "pending": "Pending Verification"
+    },
+    "roleLabels": {
+      "superAdmin": "Super Admin",
+      "schoolSuperAdmin": "School Owner",
+      "schoolAdmin": "Admin",
+      "teacher": "Teacher",
+      "student": "Student"
     }
   },
   "SettingsPages": {

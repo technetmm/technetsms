@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,6 +109,7 @@ export function DeviceApprovalTable({
   messages?: DeviceApprovalTableMessages;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [requests, setRequests] = useState(initialRequests);
   const [loading, setLoading] = useState<{
     requestId: string;
@@ -171,7 +172,9 @@ export function DeviceApprovalTable({
           <TableHead>{messages.columns.role}</TableHead>
           {showSchool ? <TableHead>{messages.columns.school}</TableHead> : null}
           <TableHead>{messages.columns.requested}</TableHead>
-          <TableHead>{messages.columns.deviceIp}</TableHead>
+          {!pathname.includes("/dashboard") ? (
+            <TableHead>{messages.columns.deviceIp}</TableHead>
+          ) : null}
           <TableHead>{messages.columns.status}</TableHead>
           <TableHead className="text-right">
             {messages.columns.actions}
@@ -203,18 +206,22 @@ export function DeviceApprovalTable({
                     messages.fallbacks.notAvailable}
                 </TableCell>
               ) : null}
-              <TableCell>{formatWhen(request.createdAt, locale, timeZone)}</TableCell>
               <TableCell>
-                <div className="space-y-1">
-                  <div className="max-w-xs truncate text-sm">
-                    {request.requestedUserAgent ??
-                      messages.fallbacks.notAvailable}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {request.requestedIp ?? messages.fallbacks.notAvailable}
-                  </div>
-                </div>
+                {formatWhen(request.createdAt, locale, timeZone)}
               </TableCell>
+              {!pathname.includes("/dashboard") ? (
+                <TableCell>
+                  <div className="space-y-1">
+                    <div className="max-w-xs truncate text-sm">
+                      {request.requestedUserAgent ??
+                        messages.fallbacks.notAvailable}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {request.requestedIp ?? messages.fallbacks.notAvailable}
+                    </div>
+                  </div>
+                </TableCell>
+              ) : null}
               <TableCell>
                 <Badge variant="outline">{request.status}</Badge>
               </TableCell>

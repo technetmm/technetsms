@@ -14,8 +14,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getTranslations, getLocale } from "next-intl/server";
-import { dateFormatter } from "@/lib/formatter";
+import { formatCalendarDate, formatTimetableTimeRange } from "@/lib/formatter";
 import Link from "next/link";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 
 interface SectionDetailsPageProps {
   params: Promise<{ id: string }>;
@@ -27,6 +28,7 @@ export default async function SectionDetailsPage({
   const { id } = await params;
   const session = await requireRole([UserRole.STUDENT]);
   const schoolId = session.user.schoolId;
+  const timeZone = resolveEffectiveTimeZone(session.user.timeZone);
   const [t, locale] = await Promise.all([
     getTranslations("StudentDashboard.sectionDetails"),
     getLocale(),
@@ -165,7 +167,7 @@ export default async function SectionDetailsPage({
                     {t("sectionInfo.enrolledSince")}
                   </h4>
                   <p className="mt-1">
-                    {dateFormatter(locale).format(enrollment.enrolledAt)}
+                    {formatCalendarDate(enrollment.enrolledAt, locale, timeZone)}
                   </p>
                 </div>
               </div>
@@ -202,7 +204,12 @@ export default async function SectionDetailsPage({
                             )}
                           </TableCell>
                           <TableCell>
-                            {timetable.startTime} - {timetable.endTime}
+                            {formatTimetableTimeRange(
+                              timetable.startTime,
+                              timetable.endTime,
+                              locale,
+                              timeZone,
+                            )}
                           </TableCell>
                           <TableCell>{timetable.staff.name}</TableCell>
                           <TableCell>

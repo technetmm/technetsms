@@ -14,14 +14,12 @@ import {
   formatTimetableTimeRange,
   convertTimetableSlotToTimeZone,
 } from "@/lib/formatter";
-import { getServerAuth } from "@/auth";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { APP_TIME_ZONE } from "@/lib/app-time";
-import { headers } from "next/headers";
 
 interface StudentTimetableProps {
   studentId: string;
   schoolId: string;
+  timeZone: string;
 }
 
 const dayOrder = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -29,17 +27,10 @@ const dayOrder = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 export async function StudentTimetable({
   studentId,
   schoolId,
+  timeZone,
 }: StudentTimetableProps) {
   const t = await getTranslations("StudentDashboard.timetable");
   const locale = await getLocale();
-  const session = await getServerAuth();
-  const viewer = session?.user?.id
-    ? await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { timeZone: true },
-      })
-    : null;
-  const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
 
   const enrollments = await prisma.enrollment.findMany({
     where: {
@@ -89,7 +80,7 @@ export async function StudentTimetable({
 
   const displayTimetables = timetables.map((slot) => ({
     ...slot,
-    ...convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, viewerTimeZone),
+    ...convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone),
   }));
 
   const groupedTimetables = displayTimetables.reduce(
@@ -105,10 +96,6 @@ export async function StudentTimetable({
 
   const sortedDays = Object.keys(groupedTimetables).sort(
     (a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b),
-  );
-
-  const timeZone = resolveEffectiveTimeZone(
-    (await headers()).get("x-time-zone"),
   );
 
   return (

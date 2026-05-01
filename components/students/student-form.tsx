@@ -33,6 +33,8 @@ type StudentFormData = {
   phone?: string | null;
   address?: string | null;
   status: "ACTIVE" | "INACTIVE" | "GRADUATED";
+  email?: string | null;
+  hasLinkedAccount?: boolean;
 };
 
 const initialState: StudentActionState = { status: "idle" };
@@ -51,6 +53,7 @@ export function StudentForm({
     FormData
   >(action, initialState);
   const [createAccount, setCreateAccount] = useState(false);
+  const hasLinkedAccount = Boolean(initialData?.hasLinkedAccount);
   const lastHandledKeyRef = useRef<string>("");
 
   useEffect(() => {
@@ -208,12 +211,12 @@ export function StudentForm({
         </CardContent>
       </Card>
 
-      {mode === "create" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Account (Optional)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Account (Optional)</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {mode === "create" ? (
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -223,22 +226,35 @@ export function StudentForm({
               />
               Create a linked user account
             </label>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {hasLinkedAccount
+                ? "Update email for the linked student login account. Password changes are managed separately."
+                : "This student has no linked account yet. Provide email and password to create one."}
+            </p>
+          )}
 
-            {createAccount ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" name="email" type="email" />
-                </div>
+          {mode === "create" && !createAccount ? null : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  defaultValue={initialData?.email ?? ""}
+                />
+              </div>
+              {mode === "create" || (mode === "edit" && !hasLinkedAccount) ? (
                 <div className="grid gap-2">
                   <Label htmlFor="password">Password</Label>
                   <Input id="password" name="password" type="password" />
                 </div>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
+              ) : null}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="flex items-center justify-end gap-2">
         <SubmitButton

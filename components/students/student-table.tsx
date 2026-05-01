@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { getPaginatedStudents } from "@/app/(school)/school/students/actions";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -81,19 +79,11 @@ export async function StudentTable({
                 {dateFormatter(locale).format(student.admissionDate)}
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/school/students/${student.id}`}>
-                      {t("actions.view")}
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm" variant="default">
-                    <Link href={`/school/students/${student.id}/edit`}>
-                      {t("actions.edit")}
-                    </Link>
-                  </Button>
-                  <StudentRowActions id={student.id} name={student.name} />
-                </div>
+                <StudentRowActions
+                  id={student.id}
+                  name={student.name}
+                  userId={student.userId}
+                />
               </TableCell>
             </TableRow>
           ))}
