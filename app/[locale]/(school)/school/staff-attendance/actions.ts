@@ -1,11 +1,15 @@
 "use server";
 
+import { getServerAuth } from "@/auth";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import { prisma } from "@/lib/prisma/client";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
-import { staffAttendanceSchema, attendanceUpdateSchema } from "@/lib/validators";
+import {
+  staffAttendanceSchema,
+  attendanceUpdateSchema,
+} from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
 
 export type StaffAttendanceActionState = {
@@ -42,7 +46,13 @@ export async function getStaffAttendance() {
         },
       },
       createdAt: true,
-    },
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    } as any,
   });
 }
 
@@ -99,7 +109,13 @@ export async function getPaginatedStaffAttendance({
           },
           remark: true,
           createdAt: true,
-        },
+          createdBy: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        } as any,
       }),
   });
 }
@@ -108,6 +124,7 @@ export async function markStaffAttendance(
   _prev: StaffAttendanceActionState,
   formData: FormData,
 ): Promise<StaffAttendanceActionState> {
+  const session = await getServerAuth();
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -193,11 +210,13 @@ export async function markStaffAttendance(
         date: parsed.data.date,
         status: parsed.data.status,
         remark: parsed.data.remark,
-      },
+        ...(session?.user?.id && { createdById: session.user.id }),
+      } as any,
       update: {
         status: parsed.data.status,
         remark: parsed.data.remark,
-      },
+        ...(session?.user?.id && { createdById: session.user.id }),
+      } as any,
     });
   } catch {
     return {
@@ -347,6 +366,12 @@ export async function getStaffAttendanceEditData(id: string) {
           class: { select: { name: true } },
         },
       },
+      createdBy: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
     },
   });
 }
@@ -355,6 +380,7 @@ export async function updateStaffAttendance(
   _prev: StaffAttendanceActionState,
   formData: FormData,
 ): Promise<StaffAttendanceActionState> {
+  const session = await getServerAuth();
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -386,8 +412,9 @@ export async function updateStaffAttendance(
       data: {
         status: parsed.data.status,
         remark: parsed.data.remark ?? null,
+        ...(session?.user?.id && { createdById: session.user.id }),
       },
-    });
+    } as any);
   } catch {
     return {
       status: "error",

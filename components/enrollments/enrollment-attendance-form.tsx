@@ -113,7 +113,7 @@ export function EnrollmentAttendanceForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      resetForm();
+      setTimeout(() => resetForm(), 0);
       router.refresh();
     }
     if (state.status === "error") {
@@ -140,7 +140,10 @@ export function EnrollmentAttendanceForm({
               }}
               itemToStringLabel={(item) => item?.name ?? ""}
             >
-              <ComboboxInput id="formStudentId" placeholder={t("selectStudent")} />
+              <ComboboxInput
+                id="formStudentId"
+                placeholder={t("selectStudent")}
+              />
               <ComboboxContent>
                 <ComboboxEmpty>{t("noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
@@ -180,6 +183,7 @@ export function EnrollmentAttendanceForm({
               name="date"
               type="date"
               value={selectedDate}
+              max={new Date().toISOString().split("T")[0]}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
             />
@@ -187,7 +191,13 @@ export function EnrollmentAttendanceForm({
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
-            <Select name="status" defaultValue="PRESENT">
+            <Select
+              name="status"
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setSelectedStatus(value as AttendanceStatus)
+              }
+            >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>

@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
           class: {
             select: { name: true },
           },
+          meetingLink: true,
         },
       },
     },

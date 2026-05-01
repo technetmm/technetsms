@@ -12,6 +12,17 @@ import {
   subscribeRealtimeSnapshots,
 } from "@/lib/realtime/client";
 import type { RealtimeReminderSlot } from "@/lib/realtime/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ExternalLinkIcon, ClockIcon } from "lucide-react";
 
 type ReminderSlot = RealtimeReminderSlot;
 
@@ -24,7 +35,8 @@ function playReminderSound() {
 
   const AudioContextCtor =
     window.AudioContext ||
-    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
 
   if (!AudioContextCtor) {
     return;
@@ -111,6 +123,7 @@ export function TeacherReminderListener({
   timeZone?: string;
 }) {
   const [slots, setSlots] = useState<ReminderSlot[]>([]);
+  const [dialogSlot, setDialogSlot] = useState<ReminderSlot | null>(null);
   const nowContext = useTimetableNowContext(timeZone);
   const t = useTranslations("TeacherSite.dashboard.timetable");
   const notifiedSlotKeysRef = useRef(new Set<string>());
@@ -177,7 +190,9 @@ export function TeacherReminderListener({
       return;
     }
 
-    const soonSlots = slots.filter((slot) => isTimetableSlotStartingSoon(slot, nowContext));
+    const soonSlots = slots.filter((slot) =>
+      isTimetableSlotStartingSoon(slot, nowContext),
+    );
     if (soonSlots.length === 0) {
       return;
     }
@@ -191,7 +206,10 @@ export function TeacherReminderListener({
 
     for (const slot of soonSlots) {
       const reminderKey = `${dateKey}:${nowContext.dayOfWeek}:${slot.id}:${slot.startTime}`;
-      if (notifiedSlotKeysRef.current.has(reminderKey) || persistedKeys.has(reminderKey)) {
+      if (
+        notifiedSlotKeysRef.current.has(reminderKey) ||
+        persistedKeys.has(reminderKey)
+      ) {
         continue;
       }
 
@@ -203,33 +221,137 @@ export function TeacherReminderListener({
       if (Notification.permission === "default") {
         void Notification.requestPermission();
       }
-      if (Notification.permission !== "granted") {
-        continue;
+
+      if (Notification.permission === "granted") {
+        const options: NotificationOptions & { vibrate?: number[] } = {
+          body: t("desktopReminderBody", {
+            section: slot.section.name,
+            className: slot.section.class.name,
+            minutes: startsInMinutes,
+          }),
+          tag: reminderKey,
+          silent: false,
+          requireInteraction: true,
+          vibrate: [200, 100, 200],
+        };
+
+        new Notification(t("desktopReminderTitle"), {
+          ...options,
+        });
       }
 
-      const options: NotificationOptions & { vibrate?: number[] } = {
-        body: t("desktopReminderBody", {
-          section: slot.section.name,
-          className: slot.section.class.name,
-          minutes: startsInMinutes,
-        }),
-        tag: reminderKey,
-        silent: false,
-        requireInteraction: true,
-        vibrate: [200, 100, 200],
-      };
-
-      new Notification(t("desktopReminderTitle"), {
-        ...options,
-      });
       playReminderSound();
       vibrateReminderPattern();
+      // Show dialog for joining the section (deferred to avoid React warning)
+      setTimeout(() => {
+        setDialogSlot(slot);
+      }, 0);
+
       notifiedSlotKeysRef.current.add(reminderKey);
       persistedKeys.add(reminderKey);
     }
-
     writeStoredReminderKeys(persistedKeys);
   }, [nowContext, role, slots, t]);
 
-  return null;
+  return (
+    <AlertDialog
+      open={dialogSlot !== null}
+      onOpenChange={(open) => !open && setDialogSlot(null)}
+    >
+      <AlertDialogContent className="sm:max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
+            <ClockIcon className="h-5 w-5" />
+            Class Reminder
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {dialogSlot &&
+              nowContext &&
+              (() => {
+                const startsInMinutes = getTimetableSlotStartsInMinutes(
+                  dialogSlot,
+                  nowContext,
+                );
+                if (startsInMinutes == null) {
+                  return (
+                    <>
+                      Your class <strong>{dialogSlot.section.name}</strong> from{" "}
+                      <strong>{dialogSlot.section.class.name}</strong> is
+                      starting soon!
+                      {dialogSlot.section.meetingLink &&
+                        " You can join the meeting below."}
+                    </>
+                  );
+                }
+
+                const message =
+                  startsInMinutes === 0
+                    ? "is starting now!"
+                    : startsInMinutes > 0
+                      ? `is starting soon!`
+                      : `started ${Math.abs(startsInMinutes)} minute${Math.abs(startsInMinutes) !== 1 ? "s" : ""} ago!`;
+
+                return (
+                  <>
+                    Your class <strong>{dialogSlot.section.name}</strong> from{" "}
+                    <strong>{dialogSlot.section.class.name}</strong> {message}
+                    {dialogSlot.section.meetingLink &&
+                      " You can join the meeting below."}
+                  </>
+                );
+              })()}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex flex-col gap-4">
+          {dialogSlot &&
+            nowContext &&
+            (() => {
+              const startsInMinutes = getTimetableSlotStartsInMinutes(
+                dialogSlot,
+                nowContext,
+              );
+              return (
+                <div className="text-sm text-muted-foreground">
+                  <p>
+                    {startsInMinutes == null
+                      ? "Status: Starting soon"
+                      : startsInMinutes === 0
+                        ? "Status: Starting now"
+                        : startsInMinutes > 0
+                          ? `Starts in: ${startsInMinutes} minutes`
+                          : `Started ${Math.abs(startsInMinutes)} minute${Math.abs(startsInMinutes) !== 1 ? "s" : ""} ago`}
+                  </p>
+                  <p>Room: {dialogSlot.room || "Not specified"}</p>
+                </div>
+              );
+            })()}
+        </div>
+        <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+          {dialogSlot?.section.meetingLink ? (
+            <AlertDialogAction asChild className="flex-1">
+              <a
+                href={dialogSlot.section.meetingLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2"
+              >
+                <ExternalLinkIcon className="h-4 w-4" />
+                Join Meeting
+              </a>
+            </AlertDialogAction>
+          ) : (
+            <AlertDialogAction
+              onClick={() => setDialogSlot(null)}
+              className="flex-1"
+            >
+              Got it
+            </AlertDialogAction>
+          )}
+          <AlertDialogCancel className="flex-1" variant={"destructive"}>
+            Dismiss
+          </AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }

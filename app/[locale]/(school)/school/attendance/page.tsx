@@ -1,7 +1,10 @@
 import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { EnrollmentAttendanceForm } from "@/components/enrollments/enrollment-attendance-form";
-import { EnrollmentAttendanceTable } from "@/components/enrollments/enrollment-attendance-table";
+import {
+  AttendanceRow,
+  EnrollmentAttendanceTable,
+} from "@/components/enrollments/enrollment-attendance-table";
 import {
   getEnrolledSections,
   getEnrolledStudents,
@@ -92,7 +95,7 @@ export default async function AttendancePage({
       </Card>
 
       <EnrollmentAttendanceTable
-        rows={rows}
+        rows={rows as unknown as AttendanceRow}
         pathname="/school/attendance"
         canDelete={true}
         searchParams={{

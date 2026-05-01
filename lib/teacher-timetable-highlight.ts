@@ -118,13 +118,14 @@ export function getTimetableSlotRemainingMinutes(
 export function getTimetableSlotStartsInMinutes(
   slot: TimetableSlotLike,
   now: TimetableNowContext,
+  negative: boolean = false,
 ) {
   if (!isTodayTimetableDay(slot.dayOfWeek, now)) {
     return null;
   }
 
   const startsInMinutes = timeToMinutes(slot.startTime) - now.nowMinutes;
-  return Math.max(0, startsInMinutes);
+  return negative ? startsInMinutes : Math.max(0, startsInMinutes);
 }
 
 export function isTimetableSlotEndingSoon(
@@ -143,14 +144,17 @@ export function isTimetableSlotEndingSoon(
 export function isTimetableSlotStartingSoon(
   slot: TimetableSlotLike,
   now: TimetableNowContext,
-  thresholdMinutes = 2,
 ) {
-  if (getTimetableSlotState(slot, now) !== "upcoming") {
+  const slotState = getTimetableSlotState(slot, now);
+  if (slotState !== "active" && slotState !== "upcoming") {
     return false;
   }
 
-  const startsInMinutes = getTimetableSlotStartsInMinutes(slot, now);
-  return startsInMinutes != null && startsInMinutes <= thresholdMinutes;
+  const startsInMinutes = getTimetableSlotStartsInMinutes(slot, now, true);
+  // Show reminder when class starts (3 minutes remaining) and after 10 minutes
+  return (
+    startsInMinutes != null && startsInMinutes <= 3 && startsInMinutes >= -10
+  );
 }
 
 export function getTimetableSlotBackgroundClass(state: TimetableSlotState) {

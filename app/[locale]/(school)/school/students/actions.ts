@@ -42,8 +42,12 @@ export async function createStudent(
     };
   }
 
+  const normalizedEmail = parsed.data.email?.toLowerCase();
   const shouldCreateAccount = Boolean(parsed.data.createAccount);
-  if (shouldCreateAccount && (!parsed.data.email || !parsed.data.password)) {
+  const hasEmail = Boolean(normalizedEmail);
+  const hasPassword = Boolean(parsed.data.password);
+
+  if (shouldCreateAccount && (!hasEmail || !hasPassword)) {
     return {
       status: "error",
       message: "Email and password are required.",
@@ -51,9 +55,9 @@ export async function createStudent(
     };
   }
 
-  const existing = parsed.data.email
+  const existing = shouldCreateAccount
     ? await prisma.user.findUnique({
-        where: { email: parsed.data.email },
+        where: { email: normalizedEmail! },
         select: { id: true },
       })
     : null;
@@ -71,7 +75,7 @@ export async function createStudent(
       const user = shouldCreateAccount
         ? await tx.user.create({
             data: {
-              email: parsed.data.email!,
+              email: normalizedEmail!,
               name: parsed.data.name,
               role: UserRole.STUDENT,
               passwordHash: await bcrypt.hash(parsed.data.password!, 10),
@@ -227,6 +231,7 @@ export async function getPaginatedStudents({
           phone: true,
           status: true,
           admissionDate: true,
+          userId: true,
         },
       }),
   });
@@ -238,6 +243,14 @@ export async function getStudentById(id: string) {
 
   return prisma.student.findFirst({
     where: { id, schoolId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+        },
+      },
+    },
   });
 }
 
@@ -255,6 +268,8 @@ export async function updateStudent(
     motherName: emptyToUndefined(raw.motherName),
     phone: emptyToUndefined(raw.phone),
     address: emptyToUndefined(raw.address),
+    email: emptyToUndefined(raw.email),
+    password: emptyToUndefined(raw.password),
   });
 
   if (!parsed.success) {
@@ -268,7 +283,7 @@ export async function updateStudent(
   try {
     const existing = await prisma.student.findFirst({
       where: { id: parsed.data.id, schoolId },
-      select: { id: true },
+      select: { id: true, userId: true },
     });
     if (!existing) {
       return {
@@ -278,21 +293,110 @@ export async function updateStudent(
       };
     }
 
-    await prisma.student.update({
-      where: { id: parsed.data.id },
-      data: {
-        name: parsed.data.name,
-        gender: parsed.data.gender,
-        dob: parsed.data.dob,
-        admissionDate: parsed.data.admissionDate,
-        fatherName: parsed.data.fatherName,
-        motherName: parsed.data.motherName,
-        phone: parsed.data.phone,
-        address: parsed.data.address,
-        status: parsed.data.status,
-      },
+    const normalizedEmail = parsed.data.email?.toLowerCase();
+    const hasEmail = Boolean(normalizedEmail);
+    const hasPassword = Boolean(parsed.data.password);
+
+    await prisma.$transaction(async (tx) => {
+      if (existing.userId) {
+        if (hasPassword) {
+          throw new Error("PASSWORD_UPDATE_NOT_ALLOWED");
+        }
+        if (hasEmail) {
+          const userByEmail = await tx.user.findUnique({
+            where: { email: normalizedEmail! },
+            select: { id: true },
+          });
+
+          if (userByEmail && userByEmail.id !== existing.userId) {
+            throw new Error("EMAIL_ALREADY_EXISTS");
+          }
+        }
+
+        await tx.user.update({
+          where: { id: existing.userId },
+          data: {
+            name: parsed.data.name,
+            ...(hasEmail
+              ? {
+                  email: normalizedEmail!,
+                  role: UserRole.STUDENT,
+                  schoolId,
+                }
+              : {}),
+          },
+        });
+      } else if (hasEmail || hasPassword) {
+        if (!hasEmail || !hasPassword) {
+          throw new Error("EMAIL_PASSWORD_REQUIRED");
+        }
+
+        const userByEmail = await tx.user.findUnique({
+          where: { email: normalizedEmail! },
+          select: { id: true },
+        });
+        if (userByEmail) {
+          throw new Error("EMAIL_ALREADY_EXISTS");
+        }
+
+        const createdUser = await tx.user.create({
+          data: {
+            email: normalizedEmail!,
+            name: parsed.data.name,
+            role: UserRole.STUDENT,
+            passwordHash: await bcrypt.hash(parsed.data.password!, 10),
+            schoolId,
+          },
+          select: { id: true },
+        });
+
+        await tx.student.update({
+          where: { id: parsed.data.id },
+          data: { userId: createdUser.id },
+        });
+      }
+
+      await tx.student.update({
+        where: { id: parsed.data.id },
+        data: {
+          name: parsed.data.name,
+          gender: parsed.data.gender,
+          dob: parsed.data.dob,
+          admissionDate: parsed.data.admissionDate,
+          fatherName: parsed.data.fatherName,
+          motherName: parsed.data.motherName,
+          phone: parsed.data.phone,
+          address: parsed.data.address,
+          status: parsed.data.status,
+        },
+      });
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "EMAIL_ALREADY_EXISTS") {
+      return {
+        status: "error",
+        message: "Email already exists.",
+        msgID: Date.now(),
+      };
+    }
+    if (error instanceof Error && error.message === "EMAIL_PASSWORD_REQUIRED") {
+      return {
+        status: "error",
+        message: "Email and password are required.",
+        msgID: Date.now(),
+      };
+    }
+    if (
+      error instanceof Error &&
+      error.message === "PASSWORD_UPDATE_NOT_ALLOWED"
+    ) {
+      return {
+        status: "error",
+        message:
+          "Password cannot be changed here for linked accounts. Use reset password.",
+        msgID: Date.now(),
+      };
+    }
     console.error("updateStudent failed", error);
     return {
       status: "error",
@@ -305,6 +409,68 @@ export async function updateStudent(
   return {
     status: "success",
     message: "Student updated successfully.",
+    msgID: Date.now(),
+  };
+}
+
+export async function unlinkStudent(
+  _prevState: StudentActionState,
+  formData: FormData,
+): Promise<StudentActionState> {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) {
+    return {
+      status: "error",
+      message: "Student id is required",
+      msgID: Date.now(),
+    };
+  }
+
+  const student = await prisma.student.findFirst({
+    where: { id, schoolId },
+    select: {
+      id: true,
+      userId: true,
+      name: true,
+    },
+  });
+
+  if (!student) {
+    return { status: "error", message: "Student not found", msgID: Date.now() };
+  }
+
+  if (!student.userId) {
+    return {
+      status: "error",
+      message: "Student is not linked to any user account",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.student.update({
+        where: { id },
+        data: { userId: undefined },
+      });
+      await tx.user.delete({ where: { id: student.userId as string } });
+    });
+  } catch (error) {
+    console.error("unlinkStudent failed", error);
+    return {
+      status: "error",
+      message: "Unable to unlink student account.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/students");
+  return {
+    status: "success",
+    message: "Student account unlinked successfully.",
     msgID: Date.now(),
   };
 }
@@ -328,6 +494,7 @@ export async function deleteStudent(
   const student = await prisma.student.findFirst({
     where: { id, schoolId },
     select: {
+      userId: true,
       _count: {
         select: { enrollments: true, invoices: true },
       },
@@ -346,7 +513,12 @@ export async function deleteStudent(
     };
   }
 
-  await prisma.student.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    await tx.student.delete({ where: { id } });
+    if (student.userId) {
+      await tx.user.delete({ where: { id: student.userId } });
+    }
+  });
   revalidateLocalizedPath("/school/students");
   return {
     status: "success",

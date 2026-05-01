@@ -88,7 +88,7 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      resetForm();
+      setTimeout(() => resetForm(), 0);
       router.refresh();
     }
 
@@ -175,6 +175,7 @@ export function StaffAttendanceForm({ action, staff }: Props) {
               name="date"
               type="date"
               value={selectedDate}
+              max={new Date().toISOString().split("T")[0]}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
             />
@@ -203,7 +204,13 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
-            <Select name="status" defaultValue="PRESENT">
+            <Select
+              name="status"
+              value={selectedStatus}
+              onValueChange={(value) =>
+                setSelectedStatus(value as AttendanceStatus)
+              }
+            >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>

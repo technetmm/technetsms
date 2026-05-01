@@ -11,17 +11,19 @@ import {
 } from "@/components/ui/table";
 import { prisma } from "@/lib/prisma/client";
 import { getLocale, getTranslations } from "next-intl/server";
-import { dateFormatter } from "@/lib/formatter";
+import { formatCalendarDate } from "@/lib/formatter";
 import Link from "next/link";
 
 interface StudentSectionsProps {
   studentId: string;
   schoolId: string;
+  timeZone?: string;
 }
 
 export async function StudentSections({
   studentId,
   schoolId,
+  timeZone,
 }: StudentSectionsProps) {
   const [t, locale] = await Promise.all([
     getTranslations("StudentDashboard.sections"),
@@ -112,7 +114,11 @@ export async function StudentSections({
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {dateFormatter(locale).format(enrollment.enrolledAt)}
+                        {formatCalendarDate(
+                          enrollment.enrolledAt,
+                          locale,
+                          timeZone,
+                        )}
                       </TableCell>
                       <TableCell>
                         <Button asChild size="sm" variant="outline">

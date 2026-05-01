@@ -17,6 +17,7 @@ import {
   subscribeRealtimeSnapshots,
 } from "@/lib/realtime/client";
 import type { RealtimePendingDeviceApprovalRequest } from "@/lib/realtime/types";
+import { formatUserDateTime } from "@/lib/formatter";
 
 const POLL_INTERVAL_MS = 3000;
 const SEEN_APPROVER_REQUEST_IDS_STORAGE_KEY =
@@ -24,11 +25,8 @@ const SEEN_APPROVER_REQUEST_IDS_STORAGE_KEY =
 
 type PendingRequest = RealtimePendingDeviceApprovalRequest;
 
-function formatWhen(iso: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(iso));
+function formatWhen(iso: string, locale: string, timeZone?: string) {
+  return formatUserDateTime(iso, locale, timeZone);
 }
 
 const APPROVER_ROLES = new Set([
@@ -67,7 +65,15 @@ function saveSeenApproverRequestIds(seenRequestIds: Set<string>) {
   }
 }
 
-export function DeviceApprovalListener({ role }: { role: string }) {
+export function DeviceApprovalListener({
+  role,
+  locale = "en-US",
+  timeZone,
+}: {
+  role: string;
+  locale?: string;
+  timeZone?: string;
+}) {
   const [request, setRequest] = useState<PendingRequest | null>(null);
   const [loading, setLoading] = useState<"approve" | "deny" | null>(null);
   const seenApproverRequestIdsRef = useRef<Set<string> | null>(null);
@@ -210,7 +216,7 @@ export function DeviceApprovalListener({ role }: { role: string }) {
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>
               <span className="font-medium text-foreground">Requested at:</span>{" "}
-              {formatWhen(request.createdAt)}
+              {formatWhen(request.createdAt, locale, timeZone)}
             </p>
             {request.requestedIp ? (
               <p>

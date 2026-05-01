@@ -28,6 +28,16 @@ const nextConfig: NextConfig = {
         destination: "/:locale/school/dashboard",
         permanent: true,
       },
+      {
+        source: "/:locale(en|my)/platform",
+        destination: "/:locale/platform/dashboard",
+        permanent: true,
+      },
+      {
+        source: "/:locale(en|my)/teacher",
+        destination: "/:locale/teacher/dashboard",
+        permanent: true,
+      },
     ];
   },
 };

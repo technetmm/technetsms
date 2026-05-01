@@ -9,28 +9,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { prisma } from "@/lib/prisma/client";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import {
+  formatTimetableTimeRange,
+  convertTimetableSlotToTimeZone,
+} from "@/lib/formatter";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 interface StudentTimetableProps {
   studentId: string;
   schoolId: string;
+  timeZone: string;
 }
 
-const dayOrder = [
-  "MONDAY",
-  "TUESDAY",
-  "WEDNESDAY",
-  "THURSDAY",
-  "FRIDAY",
-  "SATURDAY",
-  "SUNDAY",
-];
+const dayOrder = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
 export async function StudentTimetable({
   studentId,
   schoolId,
+  timeZone,
 }: StudentTimetableProps) {
   const t = await getTranslations("StudentDashboard.timetable");
+  const locale = await getLocale();
 
   const enrollments = await prisma.enrollment.findMany({
     where: {
@@ -78,7 +78,12 @@ export async function StudentTimetable({
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
   });
 
-  const groupedTimetables = timetables.reduce(
+  const displayTimetables = timetables.map((slot) => ({
+    ...slot,
+    ...convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone),
+  }));
+
+  const groupedTimetables = displayTimetables.reduce(
     (acc, timetable) => {
       if (!acc[timetable.dayOfWeek]) {
         acc[timetable.dayOfWeek] = [];
@@ -86,7 +91,7 @@ export async function StudentTimetable({
       acc[timetable.dayOfWeek].push(timetable);
       return acc;
     },
-    {} as Record<string, typeof timetables>,
+    {} as Record<string, typeof displayTimetables>,
   );
 
   const sortedDays = Object.keys(groupedTimetables).sort(
@@ -125,7 +130,12 @@ export async function StudentTimetable({
                       {groupedTimetables[day].map((timetable) => (
                         <TableRow key={timetable.id}>
                           <TableCell className="font-medium">
-                            {timetable.startTime} - {timetable.endTime}
+                            {formatTimetableTimeRange(
+                              timetable.startTime,
+                              timetable.endTime,
+                              locale,
+                              timeZone,
+                            )}
                           </TableCell>
                           <TableCell>{timetable.section.name}</TableCell>
                           <TableCell>{timetable.section.class.name}</TableCell>

@@ -13,6 +13,8 @@ import { prisma } from "@/lib/prisma/client";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 export default async function StaffWeeklyTimetablePage({
   params,
@@ -21,7 +23,7 @@ export default async function StaffWeeklyTimetablePage({
   params: Promise<{ staffId: string }>;
   searchParams: Promise<{ page?: string; q?: string; dayOfWeek?: string }>;
 }) {
-  await requireSchoolAdminAccess();
+  const sessionUser = await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
   const { staffId } = await params;
   const query = await searchParams;
@@ -42,14 +44,20 @@ export default async function StaffWeeklyTimetablePage({
     DayOfWeek.SUN,
   ] as const);
 
-  const [t, staff, slots] = await Promise.all([
+  const [t, staff, slots, viewer] = await Promise.all([
     getTranslations("SchoolEntities.timetable.list"),
     prisma.staff.findFirst({
       where: { id: staffId, schoolId },
       select: { id: true, name: true },
     }),
     getTimetable({ staffId }),
+    prisma.user.findUnique({
+      where: { id: sessionUser.id },
+      select: { timeZone: true },
+    }),
   ]);
+  const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
+  console.log(viewerTimeZone);
 
   if (!staff) {
     redirect("/school/timetable");
@@ -61,14 +69,22 @@ export default async function StaffWeeklyTimetablePage({
         title={t("staffWeekly.title", { staff: staff.name })}
         description={t("staffWeekly.description", { staff: staff.name })}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/school/timetable">{t("staffWeekly.back")}</Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link href="/school/timetable">{t("staffWeekly.back")}</Link>
+            </Button>
+
+            <Button asChild>
+              <Link href="/school/timetable/create">{t("new")}</Link>
+            </Button>
+          </div>
         }
       />
       <DragDropWeekTimetable
         slots={slots}
         returnTo={`/school/timetable/staff/${staff.id}`}
+        timeZone={viewerTimeZone}
+        sourceTimeZone={APP_TIME_ZONE}
       />
       <Card>
         <CardHeader>
@@ -86,6 +102,7 @@ export default async function StaffWeeklyTimetablePage({
         page={page}
         filters={{ q, dayOfWeek, staffId: staff.id }}
         pathname={`/school/timetable/staff/${staff.id}`}
+        timeZone={viewerTimeZone}
         searchParams={{
           q: query.q,
           dayOfWeek: query.dayOfWeek,

@@ -134,7 +134,7 @@ export function StaffForm() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" required />
+            <Input id="email" name="email" type="email" />
           </div>
         </CardContent>
       </Card>
@@ -204,7 +204,7 @@ export function StaffForm() {
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor="password">Account password</Label>
-            <Input id="password" name="password" type="password" required />
+            <Input id="password" name="password" type="password" />
           </div>
         </CardContent>
       </Card>

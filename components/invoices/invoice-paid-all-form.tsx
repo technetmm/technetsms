@@ -66,7 +66,7 @@ export function InvoicePaidAllForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.success"));
-      setOpen(false);
+      setTimeout(() => setOpen(false), 0);
       router.refresh();
     }
     if (state.status === "error") {
@@ -82,7 +82,9 @@ export function InvoicePaidAllForm({
         {invoiceType ? (
           <input type="hidden" name="invoiceType" value={invoiceType} />
         ) : null}
-        {dueFrom ? <input type="hidden" name="dueFrom" value={dueFrom} /> : null}
+        {dueFrom ? (
+          <input type="hidden" name="dueFrom" value={dueFrom} />
+        ) : null}
         {dueTo ? <input type="hidden" name="dueTo" value={dueTo} /> : null}
         {finalMin ? (
           <input type="hidden" name="finalMin" value={finalMin} />
@@ -94,7 +96,11 @@ export function InvoicePaidAllForm({
 
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger asChild>
-          <Button type="button" variant="outline" disabled={disabled || pending}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || pending}
+          >
             {t("button")}
           </Button>
         </AlertDialogTrigger>

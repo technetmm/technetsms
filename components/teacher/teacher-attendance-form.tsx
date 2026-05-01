@@ -116,13 +116,13 @@ export function TeacherAttendanceForm({
 
     if (state.status === "success") {
       toast.success(state.message ?? t("messages.saved"));
-      resetForm();
+      setTimeout(() => resetForm(), 0);
       router.refresh();
     }
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.saveFailed"));
     }
-  }, [defaultDate, router, state, t]);
+  }, [defaultDate, resetForm, router, state, t]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -186,6 +186,7 @@ export function TeacherAttendanceForm({
               name="date"
               type="date"
               value={selectedDate}
+              max={new Date().toISOString().split("T")[0]}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
             />
@@ -204,14 +205,16 @@ export function TeacherAttendanceForm({
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="PRESENT">
+                <SelectItem value={AttendanceStatus.PRESENT}>
                   {t("statusOptions.present")}
                 </SelectItem>
-                <SelectItem value="ABSENT">
+                <SelectItem value={AttendanceStatus.ABSENT}>
                   {t("statusOptions.absent")}
                 </SelectItem>
-                <SelectItem value="LATE">{t("statusOptions.late")}</SelectItem>
-                <SelectItem value="LEAVE">
+                <SelectItem value={AttendanceStatus.LATE}>
+                  {t("statusOptions.late")}
+                </SelectItem>
+                <SelectItem value={AttendanceStatus.LEAVE}>
                   {t("statusOptions.leave")}
                 </SelectItem>
               </SelectContent>

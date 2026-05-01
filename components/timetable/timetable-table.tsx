@@ -3,11 +3,9 @@ import { ExternalLink } from "lucide-react";
 import {
   getPaginatedTimetable,
   getTimetable,
-  deleteTimetableSlot,
   type TimetableTableFilters,
 } from "@/app/(school)/school/timetable/actions";
 import { TablePagination } from "@/components/shared/table-pagination";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import {
@@ -18,9 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
+import { APP_TIME_ZONE } from "@/lib/app-time";
+import { TimetableRowActions } from "@/components/timetable/timetable-row-action";
 
 export async function TimetableTable({
   page,
@@ -28,17 +30,18 @@ export async function TimetableTable({
   searchParams,
   slots: slotsProp,
   pathname = "/school/timetable",
+  timeZone,
 }: {
   page?: number;
   filters?: TimetableTableFilters;
   searchParams?: Record<string, string | string[] | undefined>;
   slots?: Awaited<ReturnType<typeof getTimetable>>;
   pathname?: string;
+  timeZone?: string;
 } = {}) {
-  const [t, locale, headerList] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getTranslations("SchoolEntities.timetable.table"),
     getLocale(),
-    headers(),
   ]);
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -79,18 +82,39 @@ export async function TimetableTable({
         <TableBody>
           {slots.items.map((slot) => (
             <TableRow key={slot.id}>
-              <TableCell>{dayLabel(slot.dayOfWeek)}</TableCell>
-              <TableCell className="font-medium">
-                {formatTimetableTimeRange(slot.startTime, slot.endTime, locale)}
-              </TableCell>
+              {(() => {
+                const displaySlot =
+                  timeZone && timeZone !== APP_TIME_ZONE
+                    ? convertTimetableSlotToTimeZone(
+                        slot,
+                        APP_TIME_ZONE,
+                        timeZone,
+                      )
+                    : slot;
+                return (
+                  <>
+                    <TableCell>{dayLabel(displaySlot.dayOfWeek)}</TableCell>
+                    <TableCell className="font-medium">
+                      {formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                        timeZone,
+                      )}
+                    </TableCell>
+                  </>
+                );
+              })()}
               <TableCell>
-                {pathname.startsWith("/school/timetable") && (
+                {!pathname.startsWith("/school/timetable/staff") ? (
                   <Link
                     href={`/school/timetable/staff/${slot.staff.id}`}
                     className="hover:underline"
                   >
                     {slot.staff.name}
                   </Link>
+                ) : (
+                  <span>{slot.staff.name}</span>
                 )}
               </TableCell>
               <TableCell>
@@ -127,22 +151,7 @@ export async function TimetableTable({
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button asChild size="sm" variant="outline">
-                    <Link
-                      href={{
-                        pathname: `/school/timetable/${slot.id}/edit`,
-                        query: { returnTo: pathname },
-                      }}
-                    >
-                      {t("actions.edit")}
-                    </Link>
-                  </Button>
-                  <form action={deleteTimetableSlot}>
-                    <input type="hidden" name="id" value={slot.id} />
-                    <Button size="sm" type="submit" variant="destructive">
-                      {t("actions.delete")}
-                    </Button>
-                  </form>
+                  <TimetableRowActions id={slot.id} />
                 </div>
               </TableCell>
             </TableRow>

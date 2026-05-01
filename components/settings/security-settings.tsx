@@ -5,21 +5,36 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { disableTwoFactor } from "@/app/(school)/school/settings/actions";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "@/i18n/navigation";
+import { formatUserDateTime } from "@/lib/formatter";
 
 export function SecuritySettings({
   lastLogin,
   lastLoginIso,
   twoFactorEnabled,
+  timeZone,
 }: {
   lastLogin: string;
   lastLoginIso?: string;
   twoFactorEnabled: boolean;
+  timeZone?: string;
 }) {
   const t = useTranslations("SettingsSecurity");
   const locale = useLocale();
@@ -28,10 +43,7 @@ export function SecuritySettings({
   const [logoutPending, setLogoutPending] = useState(false);
   const [pending, startTransition] = useTransition();
   const localizedLastLogin = lastLoginIso
-    ? new Intl.DateTimeFormat(locale, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(lastLoginIso))
+    ? formatUserDateTime(lastLoginIso, locale, timeZone)
     : lastLogin;
 
   return (
@@ -44,7 +56,9 @@ export function SecuritySettings({
         <div className="flex flex-col gap-3 rounded-2xl border p-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm font-medium">{t("twoFactor.title")}</p>
-            <p className="text-xs text-muted-foreground">{t("twoFactor.description")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("twoFactor.description")}
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <Switch
@@ -66,7 +80,9 @@ export function SecuritySettings({
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>{t("twoFactor.disableDialogTitle")}</DialogTitle>
+                    <DialogTitle>
+                      {t("twoFactor.disableDialogTitle")}
+                    </DialogTitle>
                   </DialogHeader>
                   <form
                     className="space-y-3"
@@ -74,29 +90,48 @@ export function SecuritySettings({
                       event.preventDefault();
                       const formData = new FormData(event.currentTarget);
                       startTransition(async () => {
-                        const result = await disableTwoFactor({ status: "idle" }, formData);
+                        const result = await disableTwoFactor(
+                          { status: "idle" },
+                          formData,
+                        );
                         if (result.status === "success") {
-                          toast.success(result.message ?? t("messages.twoFactorDisabled"));
+                          toast.success(
+                            result.message ?? t("messages.twoFactorDisabled"),
+                          );
                           setDialogOpen(false);
                           router.refresh();
                           return;
                         }
-                        toast.error(result.message ?? t("messages.disableFailed"));
+                        toast.error(
+                          result.message ?? t("messages.disableFailed"),
+                        );
                       });
                     }}
                   >
                     <div className="grid gap-2">
-                      <Label htmlFor="disable-password">{t("twoFactor.confirmPassword")}</Label>
-                      <Input id="disable-password" name="password" type="password" required />
+                      <Label htmlFor="disable-password">
+                        {t("twoFactor.confirmPassword")}
+                      </Label>
+                      <Input
+                        id="disable-password"
+                        name="password"
+                        type="password"
+                        required
+                      />
                     </div>
                     <Button type="submit" disabled={pending}>
-                      {pending ? t("twoFactor.disabling") : t("twoFactor.disableSubmit")}
+                      {pending
+                        ? t("twoFactor.disabling")
+                        : t("twoFactor.disableSubmit")}
                     </Button>
                   </form>
                 </DialogContent>
               </Dialog>
             ) : (
-              <Button variant="outline" onClick={() => router.push("/school/settings/2fa")}>
+              <Button
+                variant="outline"
+                onClick={() => router.push("/school/settings/2fa")}
+              >
                 {t("twoFactor.enable")}
               </Button>
             )}
@@ -106,7 +141,9 @@ export function SecuritySettings({
         <div className="flex flex-col gap-3 rounded-2xl border p-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm font-medium">{t("lastLogin.title")}</p>
-            <p className="text-xs text-muted-foreground">{localizedLastLogin}</p>
+            <p className="text-xs text-muted-foreground">
+              {localizedLastLogin}
+            </p>
           </div>
           <Button type="button" variant="outline" disabled>
             {t("lastLogin.viewSessions")}
@@ -116,7 +153,9 @@ export function SecuritySettings({
         <div className="flex flex-col gap-3 rounded-2xl border p-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm font-medium">{t("logoutAll.title")}</p>
-            <p className="text-xs text-muted-foreground">{t("logoutAll.description")}</p>
+            <p className="text-xs text-muted-foreground">
+              {t("logoutAll.description")}
+            </p>
           </div>
           <Button
             type="button"

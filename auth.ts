@@ -44,12 +44,15 @@ import {
 } from "@/lib/auth/session-security";
 import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
+import { APP_TIME_ZONE } from "./lib/app-time";
+import { UserRole } from "./app/generated/prisma/enums";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   approvalToken: z.string().optional(),
   twoFactorToken: z.string().optional(),
+  timeZone: z.string().optional(),
 });
 
 function normalizeOptionalCredential(value: string | undefined) {
@@ -60,6 +63,26 @@ function normalizeOptionalCredential(value: string | undefined) {
     return null;
   }
   return normalized;
+}
+
+async function updateUserTimezoneOnLogin(
+  userId: string,
+  clientTimeZone?: string,
+) {
+  try {
+    // Use the client timezone if provided, otherwise don't update (let user set it manually)
+    const normalizedTimeZone = clientTimeZone ?? null;
+
+    if (normalizedTimeZone) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { timeZone: normalizedTimeZone },
+      });
+      return normalizedTimeZone;
+    }
+  } catch (error) {
+    console.error("Failed to update user timezone on login", { userId, error });
+  }
 }
 
 function resolveTwoFactorError(input: {
@@ -115,6 +138,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
         approvalToken: { label: "Approval Token", type: "text" },
         twoFactorToken: { label: "Two Factor Token", type: "text" },
+        timeZone: { label: "Time Zone", type: "text" },
       },
       async authorize(credentials, req) {
         const parsed = credentialsSchema.safeParse(credentials);
@@ -145,6 +169,7 @@ export const authOptions: NextAuthOptions = {
             activeSessionExpiresAt: true,
             activeSessionUserAgent: true,
             activeSessionIp: true,
+            timeZone: true,
           },
         });
 
@@ -156,6 +181,11 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isValid) return null;
+
+        const updatedTimeZone =
+          user.role !== UserRole.SCHOOL_SUPER_ADMIN
+            ? await updateUserTimezoneOnLogin(user.id, parsed.data.timeZone)
+            : user.timeZone;
 
         if (
           requiresEmailVerification({
@@ -300,6 +330,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId: approvalRequest.requestedSessionId,
           };
         }
@@ -342,6 +373,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -385,6 +417,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -440,6 +473,7 @@ export const authOptions: NextAuthOptions = {
 
           return {
             ...user,
+            timeZone: updatedTimeZone || undefined,
             sessionId,
           };
         }
@@ -511,6 +545,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        token.timeZone = user.timeZone ?? APP_TIME_ZONE;
         token.schoolId = user.schoolId ?? null;
         token.isSchoolOwner =
           (user as typeof user & { isSchoolOwner?: boolean }).isSchoolOwner ??
@@ -629,6 +664,7 @@ export const authOptions: NextAuthOptions = {
       // Update last activity on every token refresh (user interaction)
       if (trigger === "update" || session) {
         token.lastActivity = now.toISOString();
+        token.timeZone = session?.timeZone;
       }
 
       return token;
@@ -639,6 +675,8 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role as typeof session.user.role;
         session.user.schoolId = token.schoolId as string | null;
         session.user.isSchoolOwner = Boolean(token.isSchoolOwner);
+        session.user.timeZone =
+          typeof token.timeZone === "string" ? token.timeZone : undefined;
       }
       return session;
     },

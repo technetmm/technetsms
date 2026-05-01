@@ -277,6 +277,7 @@
       "deviceApprovals": "Device အတည်ပြုချက်များ",
       "students": "ကျောင်းသားများ",
       "staff": "ဝန်ထမ်းများ",
+      "users": "အသုံးပြုသူ အကောင့်များ",
       "subjects": "ဘာသာရပ်များ",
       "courses": "သင်တန်းများ",
       "classes": "အတန်းများ",
@@ -553,6 +554,10 @@
   },
   "StudentDashboard": {
     "title": "ကျောင်းသား Dashboard",
+    "profileNotLinked": {
+      "title": "ကျောင်းသား Dashboard",
+      "description": "သင့်ကျောင်းသားပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
+    },
     "stats": {
       "activeEnrollments": "လက်ရှိ အပ်နှံမှုများ",
       "attendanceRecords": "တက်ရောက်မှုမှတ်တမ်းများ",
@@ -642,7 +647,25 @@
       }
     }
   },
+  "TeacherDashboard": {
+    "title": "ဆရာ Dashboard",
+    "profileNotLinked": {
+      "title": "ဆရာ Dashboard",
+      "description": "သင့်ဝန်ထမ်းပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
+    },
+    "stats": {
+      "assignedSections": "တာဝန်ပေးထားသော Section များ",
+      "weeklyTimetableSlots": "အပတ်စဉ် အချိန်ဇယား Slot များ",
+      "attendanceMarksMonth": "လစဉ် တက်ရောက်မှု မှတ်တမ်း"
+    },
+    "welcome": {
+      "title": "ကြိုဆိုပါသည်, {name}",
+      "description": "Sidebar မှတစ်ဆင့် သင့်အတန်းများ၊ အချိန်ဇယားနှင့် တက်ရောက်မှုစာရင်းကို ဝင်ရောက်ကြည့်ရှုနိုင်ပါသည်။"
+    }
+  },
   "SchoolDashboard": {
+    "eyebrow": "School Dashboard",
+    "title": "School အကျဉ်းချုပ်",
     "stats": {
       "totalStudents": "ကျောင်းသားစုစုပေါင်း",
       "activeClasses": "လက်ရှိဖွင့်ထားသော အတန်းများ",
@@ -946,9 +969,29 @@
           "actions": "လုပ်ဆောင်ရန်"
         },
         "actions": {
+          "more": "လုပ်ဆောင်ရန်များ",
           "view": "ကြည့်မည်",
-          "edit": "ပြင်ဆင်မည်"
+          "edit": "ပြင်ဆင်မည်",
+          "unlink": "အကောင့်ခွဲမည်",
+          "delete": "ဖျက်မည်"
         },
+        "messages": {
+          "unlinked": "ကျောင်းသားအကောင့်ကို အောင်မြင်စွာ ခွဲထုတ်ပြီးပါပြီ",
+          "unlinkFailed": "ကျောင်းသားအကောင့်ကို ခွဲထုတ်ရန် မအောင်မြင်ပါ"
+        },
+        "deleteDialog": {
+          "title": "ကျောင်းသားကို ဖျက်မည်",
+          "description": "{name} ကို ဖျက်မည်။ ဤလုပ်ငန်းကို ပြန်မလုပ်နိုင်ပါ။"
+        },
+        "unlinkDialog": {
+          "title": "ကျောင်းသားအကောင့်ကို ခွဲထုတ်မည်",
+          "description": "{name} အတွက် user account ကို ဖယ်ရှားမည် သို့သော် ကျောင်းသားမှတ်တမ်းကို ဆက်လက်ထားရှိမည်။ ကျောင်းသားသည် နောက်ထပ် ဝင်ရောက်နိုင်မည် မဟုတ်ပါ။"
+        },
+        "cancel": "မလုပ်တော့ပါ",
+        "deleting": "ဖျက်နေသည်...",
+        "unlinking": "ခွဲထုတ်နေသည်...",
+        "delete": "ဖျက်မည်",
+        "unlink": "ခွဲထုတ်မည်",
         "empty": "ကျောင်းသား မရှိသေးပါ။"
       },
       "rowActions": {
@@ -1482,6 +1525,20 @@
           "openMeeting": "Link ဖွင့်မည်"
         },
         "empty": "Timetable slot မရှိသေးပါ။ ပထမဆုံး slot ကို ဖန်တီးပါ။"
+      },
+      "rowActions": {
+        "edit": "ပြင်မည်",
+        "delete": "ဖျက်မည်",
+        "deleting": "ဖျက်နေသည်...",
+        "cancel": "မလုပ်ဆောင်ပါ",
+        "messages": {
+          "deleted": "Timetable slot ကို ဖျက်ပြီးပါပြီ.",
+          "deleteFailed": "Timetable slot ကို ဖျက်ရှုမှု မအောင်မြင်ပါ။"
+        },
+        "dialog": {
+          "title": "Timetable slot ကို ဖျက်မည်",
+          "description": "Timetable slot ကို ဖျက်ပါမည်။ ဤလုပ်ဆောင်ချက်ကို ပြန်ယူ၍ မရနိုင်ပါ။"
+        }
       }
     },
     "attendance": {
@@ -1531,32 +1588,15 @@
           "late": "နောက်ကျ",
           "leave": "ခွင့်"
         },
-        "dateFrom": "စတင်ရက်",
-        "dateTo": "ဆုံးရက်"
+        "leave": "ခွင့်"
       },
-      "table": {
-        "columns": {
-          "date": "ရက်စွဲ",
-          "student": "ကျောင်းသား",
-          "section": "Section",
-          "status": "အခြေအနေ",
-          "remark": "မှတ်ချက်",
-          "actions": "လုပ်ဆောင်ချက်များ"
-        },
-        "statusOptions": {
-          "present": "တက်",
-          "absent": "ပျက်ကွက်",
-          "late": "နောက်ကျ",
-          "leave": "ခွင့်"
-        },
-        "delete": {
-          "title": "တက်ရောက်မှု ဖျက်မည်",
-          "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
-          "cancel": "ပယ်ဖျက်မည်",
-          "confirm": "ဖျက်မည်"
-        },
-        "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
-      }
+      "delete": {
+        "title": "တက်ရောက်မှု ဖျက်မည်",
+        "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+        "cancel": "ပယ်ဖျက်မည်",
+        "confirm": "ဖျက်မည်"
+      },
+      "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
     },
     "staffAttendance": {
       "list": {
@@ -1615,6 +1655,7 @@
           "section": "Section",
           "status": "အခြေအနေ",
           "remark": "မှတ်ချက်",
+          "createdBy": "ဖန်တီးသူ",
           "actions": "လုပ်ဆောင်ချက်များ"
         },
         "statusOptions": {
@@ -1805,6 +1846,52 @@
       }
     }
   },
+  "SchoolUsers": {
+    "title": "အသုံးပြုသူ အကောင့်များ",
+    "description": "ဤကျောင်းအတွက် login အသုံးပြုသူအကောင့်အားလုံးကို စီမံပြီး ပြန်လည်စစ်ဆေးပါ။",
+    "empty": "ဤကျောင်းအတွက် အသုံးပြုသူအကောင့် မတွေ့ပါ။",
+    "unnamedUser": "အမည်မဖော်ပြထားသော user",
+    "filters": {
+      "search": "ရှာဖွေရန်",
+      "searchPlaceholder": "အမည် သို့မဟုတ် အီးမေးလ်ဖြင့် ရှာပါ",
+      "role": "အခန်း",
+      "allRoles": "အခန်းအားလုံး",
+      "verificationStatus": "အတည်ပြုချက်အခြေအနေ",
+      "allStatuses": "အခြေအနေအားလုံး",
+      "createdFrom": "ဖန်တီးခဲ့သောနေ့မှ",
+      "createdTo": "ဖန်တီးခဲ့သောနေ့ထိ",
+      "roleOptions": {
+        "superAdmin": "Super Admin",
+        "schoolSuperAdmin": "School Owner",
+        "schoolAdmin": "School Admin",
+        "teacher": "ဆရာ/မ",
+        "student": "ကျောင်းသား"
+      },
+      "statusOptions": {
+        "verified": "အတည်ပြုပြီး",
+        "pending": "အတည်ပြုဆိုင်းနေသေး"
+      }
+    },
+    "columns": {
+      "name": "အမည်",
+      "email": "အီးမေးလ်",
+      "role": "အခန်း",
+      "created": "ဖန်တီးခဲ့သောရက်စွဲ",
+      "status": "အခြေအနေ",
+      "actions": "လုပ်ငန်းများ"
+    },
+    "status": {
+      "verified": "အတည်ပြုပြီး",
+      "pending": "အတည်ပြုဆိုင်းနေသေး"
+    },
+    "roleLabels": {
+      "superAdmin": "Super Admin",
+      "schoolSuperAdmin": "School Owner",
+      "schoolAdmin": "Admin",
+      "teacher": "ဆရာ/မ",
+      "student": "ကျောင်းသား"
+    }
+  },
   "SettingsPages": {
     "theme": {
       "eyebrow": "Appearance",
@@ -1920,7 +2007,9 @@
       "status": "Status",
       "currency": "Currency",
       "selectCurrency": "Select currency",
-      "billingDay": "Monthly billing day (1-28)"
+      "billingDay": "Monthly billing day (1-28)",
+      "timeZone": "Time zone",
+      "selectTimeZone": "Select time zone"
     },
     "status": {
       "active": "Active",
@@ -1928,12 +2017,20 @@
     },
     "buttons": {
       "save": "Save School Info",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "saveTimeZone": "Save time zone",
+      "savingTimeZone": "Saving time zone..."
+    },
+    "timeZone": {
+      "title": "Time Zone",
+      "description": "သင့် account တွင် ပြသမည့် time zone ကို ရွေးချယ်ပါ။"
     },
     "viewOnly": "ဤအကောင့်သည် school info ကို ကြည့်ရှုနိုင်သော်လည်း ပြင်ဆင်၍ မရပါ။",
     "messages": {
       "updated": "School profile updated.",
-      "updateFailed": "School profile ကို update မလုပ်နိုင်ပါ။"
+      "updateFailed": "School profile ကို update မလုပ်နိုင်ပါ။",
+      "timeZoneUpdated": "Time zone updated.",
+      "timeZoneUpdateFailed": "Time zone ကို update မလုပ်နိုင်ပါ။"
     }
   },
   "SettingsSecurity": {

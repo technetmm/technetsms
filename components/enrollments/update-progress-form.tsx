@@ -34,7 +34,7 @@ export function UpdateProgressForm({
     if (state.status === "error") {
       toast.error(state.message ?? t("messages.updateFailed"));
     }
-  }, [router, state]);
+  }, [router, state, t]);
 
   return (
     <form action={formAction} className="space-y-2">

@@ -19,7 +19,12 @@ export default async function SchoolProfilePage() {
   const [user, tenant] = await Promise.all([
     prisma.user.findUnique({
       where: { id: verifiedSessionUser.id },
-      select: { isSchoolOwner: true, role: true, schoolId: true },
+      select: {
+        isSchoolOwner: true,
+        role: true,
+        schoolId: true,
+        timeZone: true,
+      },
     }),
     prisma.tenant.findFirst({
       where: { id: schoolId },
@@ -40,8 +45,7 @@ export default async function SchoolProfilePage() {
   const currentTenant = tenant!;
 
   const canEdit =
-    (currentUser.role === UserRole.SCHOOL_SUPER_ADMIN ||
-      currentUser.role === UserRole.SCHOOL_ADMIN) &&
+    currentUser.role === UserRole.SCHOOL_SUPER_ADMIN &&
     currentUser.isSchoolOwner;
 
   return (
@@ -54,7 +58,11 @@ export default async function SchoolProfilePage() {
         <p className="text-sm text-muted-foreground">{t("description")}</p>
       </div>
 
-      <SchoolProfileForm tenant={currentTenant} canEdit={canEdit} />
+      <SchoolProfileForm
+        tenant={currentTenant}
+        canEdit={canEdit}
+        userTimeZone={currentUser.timeZone ?? null}
+      />
     </div>
   );
 }

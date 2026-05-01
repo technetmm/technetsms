@@ -141,6 +141,7 @@ export default async function TeacherSectionDetailPage({
                       slot.startTime,
                       slot.endTime,
                       locale,
+                      scope.timeZone,
                     )}
                   </TableCell>
                   <TableCell>{slot.staff.name}</TableCell>
