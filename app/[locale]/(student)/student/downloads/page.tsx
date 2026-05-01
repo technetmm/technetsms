@@ -1,8 +1,21 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Calendar, FileText, DollarSign, Award, Clock, BookOpen } from "lucide-react";
-import { getStudentEnrollments, getStudentFees, getStudentResults, getStudentTimetable } from "@/app/[locale]/(student)/student/actions";
+import {
+  Download,
+  Calendar,
+  FileText,
+  DollarSign,
+  Award,
+  Clock,
+  BookOpen,
+} from "lucide-react";
+import {
+  getStudentEnrollments,
+  getStudentFees,
+  getStudentResults,
+  getStudentTimetable,
+} from "@/app/[locale]/(student)/student/actions";
 import { formatDate } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
 
@@ -10,12 +23,13 @@ export default async function StudentDownloadsPage() {
   const t = await getTranslations("StudentDownloads");
 
   // Fetch all data needed for downloads
-  const [enrollmentsData, feesData, resultsData, timetableData] = await Promise.all([
-    getStudentEnrollments(),
-    getStudentFees(),
-    getStudentResults(),
-    getStudentTimetable(),
-  ]);
+  const [enrollmentsData, feesData, resultsData, timetableData] =
+    await Promise.all([
+      getStudentEnrollments(),
+      getStudentFees(),
+      getStudentResults(),
+      getStudentTimetable(),
+    ]);
 
   if (!enrollmentsData || !feesData || !resultsData || !timetableData) {
     return (
@@ -24,7 +38,8 @@ export default async function StudentDownloadsPage() {
           <CardTitle>Student Downloads</CardTitle>
         </CardHeader>
         <CardContent>
-          Your student profile is not linked yet. Please contact your school admin.
+          Your student profile is not linked yet. Please contact your school
+          admin.
         </CardContent>
       </Card>
     );
@@ -92,9 +107,14 @@ export default async function StudentDownloadsPage() {
             </div>
             <div className="space-y-2 max-h-32 overflow-y-auto">
               {invoices.slice(0, 3).map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between p-2 border rounded">
+                <div
+                  key={invoice.id}
+                  className="flex items-center justify-between p-2 border rounded"
+                >
                   <div className="text-sm">
-                    <div className="font-medium">{invoice.enrollment.section.class.name}</div>
+                    <div className="font-medium">
+                      {invoice.enrollment.section.class.name}
+                    </div>
                     <div className="text-muted-foreground">
                       ${Number(invoice.finalAmount).toFixed(2)}
                     </div>
@@ -192,9 +212,14 @@ export default async function StudentDownloadsPage() {
             </div>
             <div className="space-y-2 max-h-32 overflow-y-auto">
               {enrollments.slice(0, 3).map((enrollment) => (
-                <div key={enrollment.id} className="flex items-center justify-between p-2 border rounded">
+                <div
+                  key={enrollment.id}
+                  className="flex items-center justify-between p-2 border rounded"
+                >
                   <div className="text-sm">
-                    <div className="font-medium">{enrollment.section.class.name}</div>
+                    <div className="font-medium">
+                      {enrollment.section.class.name}
+                    </div>
                     <div className="text-muted-foreground">
                       {enrollment.section.name}
                     </div>
@@ -262,11 +287,17 @@ export default async function StudentDownloadsPage() {
               </h3>
               <div className="grid gap-2">
                 {enrollments.map((enrollment) => (
-                  <div key={enrollment.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div
+                    key={enrollment.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
                     <div>
-                      <div className="font-medium">{enrollment.section.class.name}</div>
+                      <div className="font-medium">
+                        {enrollment.section.class.name}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        {enrollment.section.name} • Enrolled {formatDate(enrollment.enrolledAt, timeZone)}
+                        {enrollment.section.name} • Enrolled{" "}
+                        {formatDate(enrollment.enrolledAt, timeZone)}
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -292,12 +323,23 @@ export default async function StudentDownloadsPage() {
               </h3>
               <div className="grid gap-2">
                 {invoices.map((invoice) => (
-                  <div key={invoice.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div
+                    key={invoice.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
                     <div>
-                      <div className="font-medium">{invoice.enrollment.section.class.name}</div>
+                      <div className="font-medium">
+                        {invoice.enrollment.section.class.name}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        Invoice #{invoice.id.slice(-8)} • ${Number(invoice.finalAmount).toFixed(2)} • 
-                        <Badge variant={invoice.status === "PAID" ? "default" : "secondary"} className="ml-1">
+                        Invoice #{invoice.id.slice(-8)} • $
+                        {Number(invoice.finalAmount).toFixed(2)} •
+                        <Badge
+                          variant={
+                            invoice.status === "PAID" ? "default" : "outline"
+                          }
+                          className="ml-1"
+                        >
                           {invoice.status}
                         </Badge>
                       </div>
@@ -330,12 +372,19 @@ export default async function StudentDownloadsPage() {
               </h3>
               <div className="grid gap-2">
                 {progresses.map((progress) => (
-                  <div key={progress.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div
+                    key={progress.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
                     <div>
-                      <div className="font-medium">{progress.enrollment.section.class.name}</div>
+                      <div className="font-medium">
+                        {progress.enrollment.section.class.name}
+                      </div>
                       <div className="text-sm text-muted-foreground">
-                        Progress: {progress.progress.toFixed(1)}% • 
-                        {progress.remark ? ` ${progress.remark}` : " No remarks"}
+                        Progress: {progress.progress.toFixed(1)}% •
+                        {progress.remark
+                          ? ` ${progress.remark}`
+                          : " No remarks"}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         Last updated: {formatDate(progress.updatedAt, timeZone)}
@@ -364,7 +413,9 @@ export default async function StudentDownloadsPage() {
           <div className="grid gap-4 md:grid-cols-4">
             <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold">{enrollments.length}</div>
-              <div className="text-sm text-muted-foreground">Active Courses</div>
+              <div className="text-sm text-muted-foreground">
+                Active Courses
+              </div>
             </div>
             <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold">{invoices.length}</div>
@@ -372,11 +423,15 @@ export default async function StudentDownloadsPage() {
             </div>
             <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold">{progresses.length}</div>
-              <div className="text-sm text-muted-foreground">Progress Reports</div>
+              <div className="text-sm text-muted-foreground">
+                Progress Reports
+              </div>
             </div>
             <div className="text-center p-4 rounded-lg bg-muted/50">
               <div className="text-2xl font-bold">{timetables.length}</div>
-              <div className="text-sm text-muted-foreground">Schedule Items</div>
+              <div className="text-sm text-muted-foreground">
+                Schedule Items
+              </div>
             </div>
           </div>
         </CardContent>

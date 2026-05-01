@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Calendar, Clock, Download, Users } from "lucide-react";
+import { Calendar, Clock, Users } from "lucide-react";
 import { getStudentTimetable } from "@/app/[locale]/(student)/student/actions";
 import { formatTime, isCurrentTimeInRange } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
@@ -42,15 +41,10 @@ export default async function StudentTimetablePage() {
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
 
   return (
-    <div className="space-y-6">
+    <div id="student-timetable" className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Download PDF
-          </Button>
-        </div>
+        <div className="flex items-center gap-2"></div>
       </div>
 
       {/* Weekly Grid View */}

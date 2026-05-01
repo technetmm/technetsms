@@ -2,7 +2,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { DollarSign, Calendar, Download, CreditCard, AlertCircle, CheckCircle } from "lucide-react";
+import {
+  DollarSign,
+  Calendar,
+  Download,
+  CreditCard,
+  AlertCircle,
+  CheckCircle,
+} from "lucide-react";
 import { getStudentFees } from "@/app/[locale]/(student)/student/actions";
 import { formatDate, formatDateTime } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
@@ -18,7 +25,8 @@ export default async function StudentFeesPage() {
           <CardTitle>Student Fees</CardTitle>
         </CardHeader>
         <CardContent>
-          Your student profile is not linked yet. Please contact your school admin.
+          Your student profile is not linked yet. Please contact your school
+          admin.
         </CardContent>
       </Card>
     );
@@ -28,12 +36,22 @@ export default async function StudentFeesPage() {
 
   // Calculate statistics
   const totalInvoices = invoices.length;
-  const paidInvoices = invoices.filter(inv => inv.status === "PAID").length;
-  const unpaidInvoices = invoices.filter(inv => inv.status === "UNPAID").length;
-  const partialInvoices = invoices.filter(inv => inv.status === "PARTIAL").length;
+  const paidInvoices = invoices.filter((inv) => inv.status === "PAID").length;
+  const unpaidInvoices = invoices.filter(
+    (inv) => inv.status === "UNPAID",
+  ).length;
+  const partialInvoices = invoices.filter(
+    (inv) => inv.status === "PARTIAL",
+  ).length;
 
-  const totalAmount = invoices.reduce((sum, inv) => sum + Number(inv.finalAmount), 0);
-  const paidAmount = invoices.reduce((sum, inv) => sum + Number(inv.paidAmount), 0);
+  const totalAmount = invoices.reduce(
+    (sum, inv) => sum + Number(inv.finalAmount),
+    0,
+  );
+  const paidAmount = invoices.reduce(
+    (sum, inv) => sum + Number(inv.paidAmount),
+    0,
+  );
   const remainingAmount = totalAmount - paidAmount;
 
   const getStatusColor = (status: string) => {
@@ -63,7 +81,8 @@ export default async function StudentFeesPage() {
   };
 
   const getPaymentProgress = (invoice: any) => {
-    const progress = (Number(invoice.paidAmount) / Number(invoice.finalAmount)) * 100;
+    const progress =
+      (Number(invoice.paidAmount) / Number(invoice.finalAmount)) * 100;
     return Math.min(progress, 100);
   };
 
@@ -89,9 +108,7 @@ export default async function StudentFeesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">${totalAmount.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">
-              Across all invoices
-            </p>
+            <p className="text-xs text-muted-foreground">Across all invoices</p>
           </CardContent>
         </Card>
 
@@ -101,38 +118,43 @@ export default async function StudentFeesPage() {
             <CheckCircle className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">${paidAmount.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">
-              Successfully paid
-            </p>
+            <div className="text-2xl font-bold text-green-600">
+              ${paidAmount.toFixed(2)}
+            </div>
+            <p className="text-xs text-muted-foreground">Successfully paid</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Remaining Balance</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Remaining Balance
+            </CardTitle>
             <AlertCircle className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">${remainingAmount.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">
-              Pending payment
-            </p>
+            <div className="text-2xl font-bold text-red-600">
+              ${remainingAmount.toFixed(2)}
+            </div>
+            <p className="text-xs text-muted-foreground">Pending payment</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Payment Progress</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Payment Progress
+            </CardTitle>
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0}%
+              {totalAmount > 0
+                ? Math.round((paidAmount / totalAmount) * 100)
+                : 0}
+              %
             </div>
-            <p className="text-xs text-muted-foreground">
-              Of total amount
-            </p>
+            <p className="text-xs text-muted-foreground">Of total amount</p>
           </CardContent>
         </Card>
       </div>
@@ -145,22 +167,30 @@ export default async function StudentFeesPage() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-4">
             <div className="text-center p-4 rounded-lg bg-green-50 border border-green-200">
-              <div className="text-2xl font-bold text-green-600">{paidInvoices}</div>
+              <div className="text-2xl font-bold text-green-600">
+                {paidInvoices}
+              </div>
               <div className="text-sm text-green-700">Paid</div>
               <div className="text-xs text-green-600 mt-1">Fully settled</div>
             </div>
             <div className="text-center p-4 rounded-lg bg-yellow-50 border border-yellow-200">
-              <div className="text-2xl font-bold text-yellow-600">{partialInvoices}</div>
+              <div className="text-2xl font-bold text-yellow-600">
+                {partialInvoices}
+              </div>
               <div className="text-sm text-yellow-700">Partial</div>
               <div className="text-xs text-yellow-600 mt-1">Partially paid</div>
             </div>
             <div className="text-center p-4 rounded-lg bg-red-50 border border-red-200">
-              <div className="text-2xl font-bold text-red-600">{unpaidInvoices}</div>
+              <div className="text-2xl font-bold text-red-600">
+                {unpaidInvoices}
+              </div>
               <div className="text-sm text-red-700">Unpaid</div>
               <div className="text-xs text-red-600 mt-1">Pending payment</div>
             </div>
             <div className="text-center p-4 rounded-lg bg-gray-50 border border-gray-200">
-              <div className="text-2xl font-bold text-gray-600">{totalInvoices}</div>
+              <div className="text-2xl font-bold text-gray-600">
+                {totalInvoices}
+              </div>
               <div className="text-sm text-gray-700">Total</div>
               <div className="text-xs text-gray-600 mt-1">All invoices</div>
             </div>
@@ -179,15 +209,17 @@ export default async function StudentFeesPage() {
               <DollarSign className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">No Invoices Found</h3>
               <p className="text-muted-foreground">
-                You don&apos;t have any invoices yet. They will appear here when generated.
+                You don&apos;t have any invoices yet. They will appear here when
+                generated.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               {invoices.map((invoice) => {
                 const progress = getPaymentProgress(invoice);
-                const overdue = invoice.status !== "PAID" && isOverdue(invoice.dueDate);
-                
+                const overdue =
+                  invoice.status !== "PAID" && isOverdue(invoice.dueDate);
+
                 return (
                   <div
                     key={invoice.id}
@@ -209,7 +241,10 @@ export default async function StudentFeesPage() {
                             Due: {formatDate(invoice.dueDate, timeZone)}
                           </span>
                           {overdue && (
-                            <Badge variant="destructive" className="text-xs">
+                            <Badge
+                              variant="default"
+                              className="text-xs bg-red-100 text-red-800"
+                            >
                               Overdue
                             </Badge>
                           )}
@@ -227,7 +262,9 @@ export default async function StudentFeesPage() {
                       <div className="space-y-2">
                         <div className="flex justify-between">
                           <span className="text-sm">Original Amount:</span>
-                          <span className="font-medium">${Number(invoice.originalAmount).toFixed(2)}</span>
+                          <span className="font-medium">
+                            ${Number(invoice.originalAmount).toFixed(2)}
+                          </span>
                         </div>
                         {Number(invoice.discount) > 0 && (
                           <div className="flex justify-between">
@@ -252,7 +289,11 @@ export default async function StudentFeesPage() {
                         <div className="flex justify-between font-semibold">
                           <span className="text-sm">Remaining:</span>
                           <span className="text-red-600">
-                            ${(Number(invoice.finalAmount) - Number(invoice.paidAmount)).toFixed(2)}
+                            $
+                            {(
+                              Number(invoice.finalAmount) -
+                              Number(invoice.paidAmount)
+                            ).toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -275,9 +316,14 @@ export default async function StudentFeesPage() {
                         <h4 className="text-sm font-medium">Payment History</h4>
                         <div className="space-y-1">
                           {invoice.payments.map((payment) => (
-                            <div key={payment.id} className="flex justify-between text-sm p-2 bg-muted/50 rounded">
+                            <div
+                              key={payment.id}
+                              className="flex justify-between text-sm p-2 bg-muted/50 rounded"
+                            >
                               <div>
-                                <span className="font-medium">${Number(payment.amount).toFixed(2)}</span>
+                                <span className="font-medium">
+                                  ${Number(payment.amount).toFixed(2)}
+                                </span>
                                 <span className="text-muted-foreground ml-2">
                                   via {payment.method}
                                 </span>
@@ -335,29 +381,41 @@ export default async function StudentFeesPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Total Paid:</span>
-                  <span className="font-medium text-green-600">${paidAmount.toFixed(2)}</span>
+                  <span className="font-medium text-green-600">
+                    ${paidAmount.toFixed(2)}
+                  </span>
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span>Unpaid Amount:</span>
-                  <span className="font-medium text-red-600">${remainingAmount.toFixed(2)}</span>
+                  <span className="font-medium text-red-600">
+                    ${remainingAmount.toFixed(2)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Payment Rate:</span>
                   <span className="font-medium">
-                    {totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0}%
+                    {totalAmount > 0
+                      ? Math.round((paidAmount / totalAmount) * 100)
+                      : 0}
+                    %
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Overdue Invoices:</span>
                   <span className="font-medium text-red-600">
-                    {invoices.filter(inv => inv.status !== "PAID" && isOverdue(inv.dueDate)).length}
+                    {
+                      invoices.filter(
+                        (inv) =>
+                          inv.status !== "PAID" && isOverdue(inv.dueDate),
+                      ).length
+                    }
                   </span>
                 </div>
               </div>
             </div>
-            
+
             {/* Overall Progress */}
             {totalAmount > 0 && (
               <div className="space-y-2">
@@ -365,7 +423,10 @@ export default async function StudentFeesPage() {
                   <span>Overall Payment Progress</span>
                   <span>{Math.round((paidAmount / totalAmount) * 100)}%</span>
                 </div>
-                <Progress value={(paidAmount / totalAmount) * 100} className="h-3" />
+                <Progress
+                  value={(paidAmount / totalAmount) * 100}
+                  className="h-3"
+                />
               </div>
             )}
           </div>

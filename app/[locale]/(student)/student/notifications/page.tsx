@@ -31,7 +31,7 @@ interface NotificationData {
     message: string;
     metadata?: any;
     isRead: boolean;
-    readAt?: Date;
+    readAt: Date | null;
     createdAt: Date;
   }>;
   timeZone: string;
