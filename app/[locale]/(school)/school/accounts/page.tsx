@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { getTranslations } from "next-intl/server";
-import { UserFilters } from "@/components/users/user-filters";
+import { AccountFilters } from "@/components/accounts/account-filters";
 import { paginateUserAccount, type UserTableFilters } from "./actions";
 import {
   parseTextParam,
@@ -12,10 +12,10 @@ import {
   parseTableFilterParam,
 } from "@/lib/table-filters";
 import { parsePageParam } from "@/lib/pagination";
-import { UserTable } from "@/components/users/user-table";
+import { AccountTable } from "@/components/accounts/account-table";
 import { getServerAuth } from "@/auth";
 
-interface SchoolUsersPageProps {
+interface SchoolAccountsPageProps {
   searchParams?: Promise<{
     page?: string;
     q?: string;
@@ -26,11 +26,11 @@ interface SchoolUsersPageProps {
   }>;
 }
 
-export default async function SchoolUsersPage({
+export default async function SchoolAccountsPage({
   searchParams,
-}: SchoolUsersPageProps) {
+}: SchoolAccountsPageProps) {
   const session = await getServerAuth();
-  const t = await getTranslations("SchoolUsers");
+  const t = await getTranslations("SchoolAccounts");
   const timeZone = resolveEffectiveTimeZone(session?.user.timeZone);
   const params = await searchParams;
   // Parse page and filter parameters
@@ -72,7 +72,7 @@ export default async function SchoolUsersPage({
 
       <Card>
         <CardContent className="pt-6">
-          <UserFilters
+          <AccountFilters
             q={searchQuery}
             role={roleFilter}
             status={statusFilter}
@@ -87,7 +87,7 @@ export default async function SchoolUsersPage({
         </CardContent>
       </Card>
 
-      <UserTable
+      <AccountTable
         users={usersResult.items}
         roleLabelByRole={roleLabelByRole}
         timeZone={timeZone}

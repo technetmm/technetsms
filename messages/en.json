@@ -271,7 +271,7 @@
       "deviceApprovals": "Device Approvals",
       "students": "Students",
       "staff": "Staff",
-      "users": "User Accounts",
+      "users": "Accounts",
       "subjects": "Subjects",
       "courses": "Courses",
       "classes": "Classes",
@@ -1858,10 +1858,10 @@
       }
     }
   },
-  "SchoolUsers": {
-    "title": "User Accounts",
-    "description": "Manage and review all user login accounts for this school.",
-    "empty": "No user accounts found for this school.",
+  "SchoolAccounts": {
+    "title": "Accounts",
+    "description": "Manage and review all login accounts for this school.",
+    "empty": "No accounts found for this school.",
     "unnamedUser": "Unnamed user",
     "filters": {
       "search": "Search",
@@ -1874,14 +1874,14 @@
       "createdTo": "Created To",
       "roleOptions": {
         "superAdmin": "Super Admin",
-        "schoolSuperAdmin": "School Owner",
+        "schoolSuperAdmin": "School Super Admin",
         "schoolAdmin": "School Admin",
         "teacher": "Teacher",
         "student": "Student"
       },
       "statusOptions": {
         "verified": "Verified",
-        "pending": "Pending Verification"
+        "pending": "Pending"
       }
     },
     "columns": {
@@ -1889,17 +1889,16 @@
       "email": "Email",
       "role": "Role",
       "created": "Created",
-      "status": "Status",
-      "actions": "Actions"
+      "status": "Status"
     },
     "status": {
       "verified": "Verified",
-      "pending": "Pending Verification"
+      "pending": "Pending"
     },
     "roleLabels": {
       "superAdmin": "Super Admin",
-      "schoolSuperAdmin": "School Owner",
-      "schoolAdmin": "Admin",
+      "schoolSuperAdmin": "School Super Admin",
+      "schoolAdmin": "School Admin",
       "teacher": "Teacher",
       "student": "Student"
     }

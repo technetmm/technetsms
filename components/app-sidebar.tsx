@@ -105,7 +105,7 @@ export function AppSidebar({
         },
         {
           title: t("items.users"),
-          url: "/school/users",
+          url: "/school/accounts",
           icon: <ShieldCheckIcon />,
         },
         // {
