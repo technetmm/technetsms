@@ -191,7 +191,7 @@ export async function getStudentTimetable() {
     include: {
       section: {
         include: {
-          class: true,
+          class: { select: { name: true } },
         },
       },
       staff: {

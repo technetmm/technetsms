@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { AttendanceEditForm } from "@/components/attendance/attendance-edit-form";
 import {
   getTeacherAttendanceEditData,
   updateTeacherAttendance,
 } from "@/app/(teacher)/teacher/actions";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function EditTeacherAttendancePage({
   params,
@@ -24,11 +23,7 @@ export default async function EditTeacherAttendancePage({
       <PageHeader
         title="Edit attendance"
         description="Update status or remark for this attendance record."
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/teacher/attendance">Back</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
 
       <AttendanceEditForm
@@ -47,4 +42,3 @@ export default async function EditTeacherAttendancePage({
     </div>
   );
 }
-

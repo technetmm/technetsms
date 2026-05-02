@@ -63,7 +63,7 @@ export function TimetableSlotCard({
         getTimetableSlotBackgroundClass(slotState),
       )}
     >
-      <div className="font-medium">
+      <div className="font-bold">
         {(() => {
           const displaySlot =
             timeZone && timeZone !== APP_TIME_ZONE
@@ -86,9 +86,11 @@ export function TimetableSlotCard({
           );
         })()}
       </div>
-      <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
+      <div className="mt-1 font-medium text-foreground">
+        {slot.section.name}
+      </div>
       {slot.staff && (
-        <div className="mt-1 text-muted-foreground">
+        <div className="mt-1 text-muted-foreground font-semibold">
           {slot.staff.gender === Gender.MALE ? "Sir. " : "Tr. "}
           {slot.staff.name}
         </div>

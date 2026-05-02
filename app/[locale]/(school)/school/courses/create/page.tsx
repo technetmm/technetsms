@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { CourseForm } from "@/components/courses/course-form";
 import { createCourse } from "@/app/(school)/school/courses/actions";
 import { getSubjects } from "@/app/(school)/school/subjects/actions";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function CreateCoursePage() {
   await requireSchoolAdmin();
@@ -17,11 +16,7 @@ export default async function CreateCoursePage() {
       <PageHeader
         title={t("create.title")}
         description={t("create.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/courses">{t("create.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <CourseForm
         mode="create"

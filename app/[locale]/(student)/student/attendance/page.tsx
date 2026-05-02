@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -49,11 +49,7 @@ export default function StudentAttendancePage() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  useEffect(() => {
-    fetchAttendance();
-  }, [selectedMonth, selectedYear]);
-
-  const fetchAttendance = async () => {
+  const fetchAttendance = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getStudentAttendance(selectedMonth, selectedYear);
@@ -63,7 +59,11 @@ export default function StudentAttendancePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    fetchAttendance();
+  }, [fetchAttendance]);
 
   if (loading) {
     return (
@@ -194,9 +194,6 @@ export default function StudentAttendancePage() {
               ))}
             </SelectContent>
           </Select>
-          <div className="text-sm text-muted-foreground">
-            Timezone: {timeZone}
-          </div>
         </div>
       </div>
 

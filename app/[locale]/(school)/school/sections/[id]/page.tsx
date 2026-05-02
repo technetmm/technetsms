@@ -17,6 +17,7 @@ import { formatTimetableTimeRange } from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function SectionDetailPage({
   params,
@@ -58,9 +59,7 @@ export default async function SectionDetailPage({
         description="Section details, timetable, and enrolled students."
         actions={
           <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/school/sections">{commonT("back")}</Link>
-            </Button>
+            <BackButton variant="outline" />
             <Button asChild>
               <Link href={`/school/sections/${section.id}/edit`}>
                 {commonT("edit")}

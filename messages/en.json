@@ -691,6 +691,13 @@
           "room": "Room"
         },
         "days": {
+          "mon": "Monday",
+          "tue": "Tuesday",
+          "wed": "Wednesday",
+          "thu": "Thursday",
+          "fri": "Friday",
+          "sat": "Saturday",
+          "sun": "Sunday",
           "monday": "Monday",
           "tuesday": "Tuesday",
           "wednesday": "Wednesday",
@@ -1543,7 +1550,9 @@
           "pasteInto": "Paste into {day}",
           "editSlot": "Edit slot",
           "deleteSlot": "Delete slot",
-          "pasteCopiedHere": "Paste copied slot here"
+          "pasteCopiedHere": "Paste copied slot here",
+          "viewSection": "View section",
+          "createSlot": "Create Slot"
         },
         "messages": {
           "unableToMove": "Unable to move slot",

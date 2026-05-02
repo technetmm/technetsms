@@ -37,9 +37,6 @@ export default async function StudentCoursesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <div className="text-sm text-muted-foreground">
-          Timezone: {timeZone}
-        </div>
       </div>
 
       {/* Stats Cards */}
@@ -141,11 +138,17 @@ export default async function StudentCoursesPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>Room: {enrollment.section.room || "TBA"}</span>
+                      <span>Room: {enrollment.section.room || "-"}</span>
                     </div>
                   </div>
 
                   <div className="flex gap-2">
+                    <Link href={`/student/sections/${enrollment.sectionId}`}>
+                      <Button variant="outline" size="sm">
+                        <Clock className="h-4 w-4 mr-2" />
+                        View Details
+                      </Button>
+                    </Link>
                     <Link href={`/student/timetable`}>
                       <Button variant="outline" size="sm">
                         <Clock className="h-4 w-4 mr-2" />
@@ -257,7 +260,7 @@ export default async function StudentCoursesPage() {
       )}
 
       {/* Course Summary */}
-      <Card>
+      <Card id="course-summary">
         <CardHeader>
           <CardTitle>Course Summary</CardTitle>
         </CardHeader>

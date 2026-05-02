@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { prisma } from "@/lib/prisma/client";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { SectionForm } from "@/components/sections/section-form";
 import { createSection } from "@/app/(school)/school/sections/actions";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function CreateSectionPage() {
   await requireSchoolAdmin();
@@ -31,11 +30,7 @@ export default async function CreateSectionPage() {
       <PageHeader
         title={t("create.title")}
         description={t("create.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/sections">{t("create.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <SectionForm
         mode="create"

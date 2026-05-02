@@ -36,3 +36,11 @@ export function minutesToTime(time: string) {
 
   return date.getTime();
 }
+
+export function validateTime(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return false;
+  }
+  return true;
+}

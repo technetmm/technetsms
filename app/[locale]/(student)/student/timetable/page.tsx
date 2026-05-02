@@ -41,7 +41,7 @@ export default async function StudentTimetablePage() {
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
 
   return (
-    <div id="student-timetable" className="space-y-6">
+    <div id="student-timetable" className="min-w-0 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
         <div className="flex items-center gap-2"></div>

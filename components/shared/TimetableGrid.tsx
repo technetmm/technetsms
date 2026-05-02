@@ -105,84 +105,129 @@ export function TimetableGrid({
             {t("empty")}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="min-w-200">
-              {/* Calendar Grid Header */}
-              <div className="grid grid-cols-8 gap-1 border-b pb-2 mb-2">
-                <div className="text-xs font-medium text-muted-foreground p-2">
-                  Time
-                </div>
-                {DAYS.map((day) => (
-                  <div
+          <>
+            <div className="space-y-3 md:hidden">
+              {DAYS.map((day) => {
+                const daySlots = byDay.get(day) ?? [];
+                const isActiveDay = nowContext?.dayOfWeek === day;
+                if (daySlots.length === 0) return null;
+
+                return (
+                  <section
                     key={day}
                     className={cn(
-                      "text-xs font-medium text-center p-2",
-                      nowContext?.dayOfWeek === day
-                        ? "text-foreground font-semibold"
-                        : "text-muted-foreground",
+                      "rounded-md border p-3",
+                      isActiveDay && "border-emerald-300 bg-emerald-50/40",
                     )}
                   >
-                    <div>{dayLabel(day)}</div>
-                    {nowContext?.dayOfWeek === day && (
-                      <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mt-1" />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Calendar Grid Body */}
-              <div className="space-y-1">
-                {timeSlots.map((timeSlot) => (
-                  <div key={timeSlot} className="grid grid-cols-8 gap-1">
-                    {/* Time label */}
-                    <div className="text-sm text-muted-foreground p-2 font-medium flex justify-center items-center border-b">
-                      {formatTimetableTime(timeSlot, locale)}
+                    <div className="mb-3 flex items-center justify-between">
+                      <h4
+                        className={cn(
+                          "text-sm font-semibold",
+                          isActiveDay
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {dayLabel(day)}
+                      </h4>
+                      {isActiveDay ? (
+                        <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                      ) : null}
                     </div>
+                    <div className="space-y-2">
+                      {daySlots.map((slot) => (
+                        <TimetableSlotCard
+                          key={slot.id}
+                          slot={slot}
+                          timeZone={timeZone}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
 
-                    {/* Day columns */}
-                    {DAYS.map((day) => {
-                      const slotsForTimeSlot = getSlotsForTimeSlot(
-                        day,
-                        timeSlot,
-                      );
-                      const isCurrentTime =
-                        nowContext &&
-                        nowContext.dayOfWeek === day &&
-                        Math.floor(nowContext.nowMinutes / 60) ===
-                          parseInt(timeSlot.split(":")[0]);
-
-                      return (
-                        <div
-                          key={`${day}-${timeSlot}`}
-                          className={cn(
-                            "min-h-15 p-1 border border-gray-100 dark:border-gray-800",
-                            isCurrentTime &&
-                              "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800",
-                          )}
-                        >
-                          {slotsForTimeSlot.length > 0 ? (
-                            <div className="space-y-1">
-                              {slotsForTimeSlot.map((slot) => (
-                                <TimetableSlotCard
-                                  key={slot.id}
-                                  slot={slot}
-                                  timeZone={timeZone}
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="h-full flex items-center justify-center">
-                              <div className="w-full h-px bg-gray-200 dark:bg-gray-700" />
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+            <div className="hidden w-full overflow-x-auto border md:block">
+              <div className="min-w-400 md:min-w-200">
+                {/* Calendar Grid Header */}
+                <div className="mb-2 grid grid-cols-8 gap-1 border-b pb-2">
+                  <div className="p-2 text-xs font-medium text-muted-foreground">
+                    Time
                   </div>
-                ))}
+                  {DAYS.map((day) => (
+                    <div
+                      key={day}
+                      className={cn(
+                        "p-2 text-center text-xs font-medium",
+                        nowContext?.dayOfWeek === day
+                          ? "font-semibold text-foreground"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      <div>{dayLabel(day)}</div>
+                      {nowContext?.dayOfWeek === day && (
+                        <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Calendar Grid Body */}
+                <div className="space-y-1">
+                  {timeSlots.map((timeSlot) => (
+                    <div key={timeSlot} className="grid grid-cols-8 gap-1">
+                      {/* Time label */}
+                      <div className="flex items-center justify-center border-b p-2 text-sm font-medium text-muted-foreground">
+                        {formatTimetableTime(timeSlot, locale)}
+                      </div>
+
+                      {/* Day columns */}
+                      {DAYS.map((day) => {
+                        const slotsForTimeSlot = getSlotsForTimeSlot(
+                          day,
+                          timeSlot,
+                        );
+                        const isCurrentTime =
+                          nowContext &&
+                          nowContext.dayOfWeek === day &&
+                          Math.floor(nowContext.nowMinutes / 60) ===
+                            parseInt(timeSlot.split(":")[0]);
+
+                        return (
+                          <div
+                            key={`${day}-${timeSlot}`}
+                            className={cn(
+                              "min-h-15 border border-gray-100 p-1 dark:border-gray-800",
+                              isCurrentTime &&
+                                "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20",
+                            )}
+                          >
+                            {slotsForTimeSlot.length > 0 ? (
+                              <div className="space-y-1">
+                                {slotsForTimeSlot.map((slot) => (
+                                  <TimetableSlotCard
+                                    key={slot.id}
+                                    slot={slot}
+                                    timeZone={timeZone}
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="flex h-full items-center justify-center">
+                                <div className="h-px w-full bg-gray-200 dark:bg-gray-700" />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>

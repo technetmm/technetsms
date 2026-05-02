@@ -17,6 +17,7 @@ import { timeToMinutes } from "@/lib/time";
 import { dateFormatter } from "@/lib/formatter";
 import { StaffSystemRoleManager } from "@/components/staff/staff-system-role-manager";
 import { getLocale } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function StaffDetailPage({
   params,
@@ -73,9 +74,7 @@ export default async function StaffDetailPage({
         description="Staff profile and employment details."
         actions={
           <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/school/staff">Back</Link>
-            </Button>
+            <BackButton variant="outline" />
             <Button asChild>
               <Link href={`/school/staff/${staff.id}/edit`}>Edit</Link>
             </Button>
