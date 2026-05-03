@@ -3,21 +3,24 @@ import { getServerAuth } from "@/auth";
 import { prisma } from "@/lib/prisma/client";
 import { buildInvoicePdfBuffer } from "@/lib/export/invoice-pdf";
 
+export const runtime = "nodejs";
+
 export async function GET(
   _request: NextRequest,
-  context: { params: Promise<{ id: string }> },
+  context: { params: Promise<{ id: string; locale: string }> },
 ) {
   const session = await getServerAuth();
   if (!session?.user?.schoolId) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const { id } = await context.params;
+  const { id, locale } = await context.params;
   const invoice = await prisma.invoice.findFirst({
     where: { id, schoolId: session.user.schoolId },
     select: {
       id: true,
       createdAt: true,
+      dueDate: true,
       originalAmount: true,
       discount: true,
       finalAmount: true,
@@ -43,10 +46,12 @@ export async function GET(
   }
 
   const pdf = await buildInvoicePdfBuffer({
+    locale,
     schoolName: invoice.tenant.name,
     currency: invoice.tenant.currency,
     invoiceId: invoice.id,
     createdAt: invoice.createdAt,
+    dueDate: invoice.dueDate,
     studentName: invoice.student.name,
     className: invoice.enrollment.section.class.name,
     sectionName: invoice.enrollment.section.name,

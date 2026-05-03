@@ -26,6 +26,12 @@ import { InvoiceType, PaymentStatus } from "@/app/generated/prisma/enums";
 import { InvoicesFilters } from "@/components/invoices/invoice-filters";
 import { InvoicePaidAllForm } from "@/components/invoices/invoice-paid-all-form";
 import { getTranslations } from "next-intl/server";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default async function InvoicesPage({
   searchParams,
@@ -188,11 +194,23 @@ export default async function InvoicesPage({
                           {t("table.actions.view")}
                         </Link>
                       </Button>
-                      <Button asChild size="sm">
-                        <Link href={`/school/invoices/${invoice.id}/pdf`}>
-                          {t("table.actions.downloadPdf")}
-                        </Link>
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="sm">{t("table.actions.downloadPdf")}</Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/en/school/invoices/${invoice.id}/pdf`}>
+                              English (en)
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/my/school/invoices/${invoice.id}/pdf`}>
+                              Myanmar (my)
+                            </Link>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </TableCell>
                 </TableRow>

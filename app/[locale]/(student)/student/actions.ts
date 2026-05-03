@@ -13,6 +13,8 @@ import {
   timetableHeaders,
   timetablePdfRows,
 } from "@/lib/export/timetable";
+import { getLocale } from "next-intl/server";
+import { z } from "zod";
 
 type StudentScope = {
   schoolId: string;
@@ -332,6 +334,7 @@ export async function exportStudentTimetableToPdf(): Promise<ExportState> {
     includeStaffName: true,
   });
   const buffer = await buildSimpleTablePdfBuffer({
+    locale,
     title: `Timetable - ${scope.studentName ?? "Student"}`,
     subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",
@@ -563,9 +566,6 @@ export async function getStudentProfile() {
 
   return { student, user, timeZone: scope.timeZone };
 }
-
-import { z } from "zod";
-import { getLocale } from "next-intl/server";
 
 const profileUpdateSchema = z.object({
   name: z.string().min(1, "Name is required"),

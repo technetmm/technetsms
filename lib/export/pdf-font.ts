@@ -5,8 +5,9 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 
 let cachedFontPath: string | null | undefined;
+const localeFontCache = new Map<string, string | null>();
 
-export function getPdfFontPath() {
+function resolveDefaultPdfFontPath() {
   if (cachedFontPath !== undefined) {
     return cachedFontPath;
   }
@@ -42,4 +43,35 @@ export function getPdfFontPath() {
 
   cachedFontPath = existsSync(fallback) ? fallback : null;
   return cachedFontPath;
+}
+
+function resolveMyanmarPdfFontPath() {
+  const candidates = [
+    path.join(process.cwd(), "assets", "fonts", "Pyidaungsu.ttf"),
+    path.join(process.cwd(), "public", "fonts", "Pyidaungsu.ttf"),
+    path.join(process.cwd(), "public", "fonts", "NotoSansMyanmar-Regular.ttf"),
+  ];
+  for (const fontPath of candidates) {
+    if (existsSync(fontPath)) {
+      return fontPath;
+    }
+  }
+  return null;
+}
+
+export function getPdfFontPath(locale?: string) {
+  const normalizedLocale = (locale || "en").toLowerCase();
+  const isMyanmarLocale = normalizedLocale.startsWith("my");
+  if (!isMyanmarLocale) {
+    return resolveDefaultPdfFontPath();
+  }
+
+  const cached = localeFontCache.get("my");
+  if (cached !== undefined) {
+    return cached ?? resolveDefaultPdfFontPath();
+  }
+
+  const myanmarFont = resolveMyanmarPdfFontPath();
+  localeFontCache.set("my", myanmarFont);
+  return myanmarFont ?? resolveDefaultPdfFontPath();
 }
