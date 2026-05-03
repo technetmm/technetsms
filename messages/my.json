@@ -1808,11 +1808,13 @@
         "finalMax": "နောက်ဆုံးအများဆုံး"
       },
       "generate": {
-        "button": "Invoice များ ထုတ်မည်",
+        "button": "Invoice ထုတ်မည်",
+        "student": "ကျောင်းသား",
+        "studentPlaceholder": "ကျောင်းသား ရွေးပါ",
         "loading": "ထုတ်နေသည်...",
         "messages": {
-          "generated": "Invoice များကို ထုတ်ပြီးပါပြီ။",
-          "generateFailed": "Invoice များကို မထုတ်နိုင်ပါ။"
+          "generated": "Invoice ထုတ်ပြီးပါပြီ။",
+          "generateFailed": "Invoice မထုတ်နိုင်ပါ။"
         }
       },
       "bulkPaidAll": {

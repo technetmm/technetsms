@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Currency } from "@/app/generated/prisma/enums";
@@ -30,9 +30,16 @@ export function InvoiceRefundForm({
   payments: Array<{ id: string; amount: string }>;
 }) {
   const router = useRouter();
-  const [state, formAction] = useActionState(addRefund, initialState);
+  const [state, formAction, pending] = useActionState(addRefund, initialState);
+  const lastHandledKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (state.status === "idle") return;
+
+    const key = `${state.status}-${state.message}`;
+    if (key === lastHandledKeyRef.current) return;
+    lastHandledKeyRef.current = key;
+
     if (state.status === "success") {
       toast.success(state.message ?? "Refund created.");
       router.refresh();
@@ -46,7 +53,7 @@ export function InvoiceRefundForm({
     <form action={formAction} className="grid gap-3 md:grid-cols-4">
       <div className="grid gap-2">
         <Label htmlFor="paymentId">Payment</Label>
-        <Select name="paymentId">
+        <Select name="paymentId" disabled={payments.length === 0}>
           <SelectTrigger id="paymentId" className="w-full">
             <SelectValue placeholder="Select payment" />
           </SelectTrigger>
@@ -76,7 +83,11 @@ export function InvoiceRefundForm({
         <Input id="refund-reason" name="reason" placeholder="Optional" />
       </div>
       <div className="flex items-end">
-        <SubmitButton label="Create Refund" loadingLabel="Saving..." />
+        <SubmitButton
+          label="Create Refund"
+          loadingLabel="Saving..."
+          disabled={pending}
+        />
       </div>
     </form>
   );

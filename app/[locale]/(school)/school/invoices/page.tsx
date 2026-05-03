@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { getPaginatedInvoices } from "@/app/(school)/school/invoices/actions";
+import {
+  getPaginatedInvoices,
+} from "@/app/(school)/school/invoices/actions";
 import { InvoiceGenerateForm } from "@/components/invoices/invoice-generate-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { TablePagination } from "@/components/shared/table-pagination";
@@ -144,8 +146,14 @@ export default async function InvoicesPage({
                   </TableCell>
                   <TableCell>{invoice.student.name}</TableCell>
                   <TableCell>
-                    {invoice.enrollment.section.class.name} /{" "}
-                    {invoice.enrollment.section.name}
+                    {invoice.student.enrollments.length
+                      ? invoice.student.enrollments
+                          .map(
+                            (enrollment) =>
+                              `${enrollment.section.class.name} / ${enrollment.section.name}`,
+                          )
+                          .join(", ")
+                      : "-"}
                   </TableCell>
                   <TableCell>
                     {t(
@@ -196,16 +204,22 @@ export default async function InvoicesPage({
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button size="sm">{t("table.actions.downloadPdf")}</Button>
+                          <Button size="sm">
+                            {t("table.actions.downloadPdf")}
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild>
-                            <Link href={`/en/school/invoices/${invoice.id}/pdf`}>
+                            <Link
+                              href={`/en/school/invoices/${invoice.id}/pdf`}
+                            >
                               English (en)
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem asChild>
-                            <Link href={`/my/school/invoices/${invoice.id}/pdf`}>
+                            <Link
+                              href={`/my/school/invoices/${invoice.id}/pdf`}
+                            >
                               Myanmar (my)
                             </Link>
                           </DropdownMenuItem>

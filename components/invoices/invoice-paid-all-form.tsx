@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Progress } from "@/components/ui/progress";
 
 const initialState: BillingActionState = { status: "idle" };
 
@@ -50,12 +51,28 @@ export function InvoicePaidAllForm({
     initialState,
   );
   const lastHandledKeyRef = useRef<string>("");
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!pending) return;
+    setTimeout(() => setProgress(10), 0);
+    const id = setInterval(() => {
+      setProgress((prev) => Math.min(90, prev + Math.random() * 10));
+    }, 250);
+    return () => clearInterval(id);
+  }, [pending]);
 
   useEffect(() => {
     if (pending) {
       lastHandledKeyRef.current = "";
+      return;
     }
-  }, [pending]);
+    if (progress > 0) {
+      setTimeout(() => setProgress(100), 0);
+      const timeoutId = setTimeout(() => setProgress(0), 350);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [pending, progress]);
 
   useEffect(() => {
     if (state.status === "idle") return;
@@ -111,6 +128,14 @@ export function InvoicePaidAllForm({
               {t("confirm.description")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {progress > 0 ? (
+            <div className="space-y-2">
+              <Progress value={progress} className="h-2" />
+              <p className="text-xs text-muted-foreground">
+                {Math.round(progress)}%
+              </p>
+            </div>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>
               {t("confirm.cancel")}

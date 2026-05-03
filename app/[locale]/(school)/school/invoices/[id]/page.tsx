@@ -63,6 +63,29 @@ export default async function InvoiceDetailPage({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {invoice.status === "PAID" ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button>Download Receipt</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/en/school/invoices/${invoice.id}/pdf?receipt=1`}
+                    >
+                      English (en)
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/my/school/invoices/${invoice.id}/pdf?receipt=1`}
+                    >
+                      Myanmar (my)
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
         }
       />
@@ -115,8 +138,15 @@ export default async function InvoiceDetailPage({
             <strong>Student:</strong> {invoice.student.name}
           </p>
           <p>
-            <strong>Section:</strong> {invoice.enrollment.section.class.name} /{" "}
-            {invoice.enrollment.section.name}
+            <strong>Enrollments:</strong>{" "}
+            {invoice.student.enrollments.length
+              ? invoice.student.enrollments
+                  .map(
+                    (enrollment) =>
+                      `${enrollment.section.class.name} / ${enrollment.section.name}`,
+                  )
+                  .join(", ")
+              : "-"}
           </p>
           <p>
             <strong>Type:</strong>{" "}

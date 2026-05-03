@@ -1820,11 +1820,13 @@
         "finalMax": "Final Max"
       },
       "generate": {
-        "button": "Generate Invoices",
+        "button": "Generate Invoice",
+        "student": "Student",
+        "studentPlaceholder": "Select student",
         "loading": "Generating...",
         "messages": {
-          "generated": "Invoices generated.",
-          "generateFailed": "Unable to generate invoices."
+          "generated": "Invoice generated.",
+          "generateFailed": "Unable to generate invoice."
         }
       },
       "bulkPaidAll": {

@@ -2,35 +2,49 @@ import puppeteer from "puppeteer";
 import { Currency, PaymentStatus } from "@/app/generated/prisma/enums";
 import { getPdfFontPath } from "@/lib/export/pdf-font";
 import { enumLabel, PAYMENT_STATUS_LABELS } from "../enum-labels";
+import { dateFormatter } from "../formatter";
+import { Decimal } from "@prisma/client/runtime/client";
+import { Prisma } from "@/app/generated/prisma/client";
 
 type InvoicePdfInput = {
   locale: string;
   schoolName: string;
   currency: Currency;
   invoiceId: string;
+  studentId: string;
   createdAt: Date;
   dueDate: Date;
   studentName: string;
-  sectionName: string;
-  className: string;
+  enrollments: {
+    section: {
+      name: string;
+      capacity: number;
+      class: {
+        name: string;
+        fee: Decimal;
+      };
+    };
+  }[];
   originalAmount: number;
   discount: number;
   finalAmount: number;
   paidAmount: number;
   status: string;
+  receipt: boolean;
 };
 
 type InvoicePdfLabels = {
   invoiceTitle: string;
+  receiptTitle: string;
   schoolFallback: string;
+  studentId: string;
   invoiceNo: string;
   issueDate: string;
   dueDate: string;
+  date: string;
   billedTo: string;
   contactInfoUnavailable: string;
   description: string;
-  qty: string;
-  unitPrice: string;
   total: string;
   tuitionFee: string;
   tuitionFeeDiscountApplied: string;
@@ -43,19 +57,21 @@ type InvoicePdfLabels = {
   paymentReferenceNote: string;
   accountDetailsNote: string;
   thankYouNote: string;
+  enrolledSections: string;
 };
 
 const EN_LABELS: InvoicePdfLabels = {
   invoiceTitle: "INVOICE",
+  receiptTitle: "RECEIPT",
   schoolFallback: "School",
   invoiceNo: "Invoice No",
+  studentId: "Student ID",
   issueDate: "Issue Date",
   dueDate: "Due Date",
-  billedTo: "BILLED TO",
+  date: "Date",
+  billedTo: "Name",
   contactInfoUnavailable: "Contact information unavailable",
   description: "DESCRIPTION",
-  qty: "QTY",
-  unitPrice: "UNIT PRICE",
   total: "TOTAL",
   tuitionFee: "Tuition fee",
   tuitionFeeDiscountApplied: "Tuition fee (discount applied)",
@@ -68,19 +84,21 @@ const EN_LABELS: InvoicePdfLabels = {
   paymentReferenceNote: "Please include invoice number in payment reference.",
   accountDetailsNote: "Account details available from school administration.",
   thankYouNote: "Thank you for your payment.",
+  enrolledSections: "Enrolled Sections",
 };
 
 const MY_LABELS: InvoicePdfLabels = {
-  invoiceTitle: "ငွေတောင်းခံလွှာ",
+  invoiceTitle: "INVOICE",
+  receiptTitle: "RECEIPT",
   schoolFallback: "ကျောင်း",
-  invoiceNo: "ဘောက်ချာအမှတ်",
-  issueDate: "ထုတ်သည့်ရက်",
-  dueDate: "နောက်ဆုံးပေးချေရက်",
-  billedTo: "ငွေတောင်းခံသူ",
+  invoiceNo: "ပြေစာအမှတ်",
+  studentId: "ကျောင်းသားအမှတ်",
+  issueDate: "ပြေစာထုတ်သည့်ရက်စွဲ",
+  dueDate: "နောက်ဆုံးပေးချေရမည်ရက်စွဲ",
+  date: "ရက်စွဲ",
+  billedTo: "အမည်",
   contactInfoUnavailable: "ဆက်သွယ်ရန်အချက်အလက် မရရှိပါ",
   description: "အကြောင်းအရာ",
-  qty: "အရေအတွက်",
-  unitPrice: "တစ်ယူနစ်တန်ဖိုး",
   total: "စုစုပေါင်း",
   tuitionFee: "သင်တန်းကြေး",
   tuitionFeeDiscountApplied: "သင်တန်းကြေး (လျှော့စျေးနှင့်)",
@@ -93,7 +111,8 @@ const MY_LABELS: InvoicePdfLabels = {
   paymentReferenceNote:
     "ငွေပေးချေရာတွင် ဘောက်ချာအမှတ်ကို ကိုးကားချက်အဖြစ်ထည့်ပါ။",
   accountDetailsNote: "အကောင့်အသေးစိတ်ကို ကျောင်းအုပ်ချုပ်ရေးထံမှ ရယူနိုင်သည်။",
-  thankYouNote: "ပေးချေမှုအတွက် ကျေးဇူးတင်ပါသည်။",
+  thankYouNote: "ငွေပေးချေမှုအတွက် ကျေးဇူးတင်ပါသည်။",
+  enrolledSections: "တက်ရောက်နေသော အတန်းများ",
 };
 
 const STATUS_LABELS_BY_LOCALE: Record<string, Record<string, string>> = {
@@ -140,17 +159,18 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
   }
 
   const remaining = Math.max(0, input.finalAmount - input.paidAmount);
-  const issueDate = new Intl.DateTimeFormat(input.locale || "en-US", {
-    dateStyle: "medium",
+  const issueDate = dateFormatter(input.locale, {
+    dateStyle: "long",
   }).format(input.createdAt);
-  const dueDate = new Intl.DateTimeFormat(input.locale || "en-US", {
-    dateStyle: "medium",
+  const dueDate = dateFormatter(input.locale, {
+    dateStyle: "long",
   }).format(input.dueDate);
+  const date = dateFormatter(input.locale, {
+    dateStyle: "long",
+  }).format(new Date());
 
   const invoiceStatus = formatStatus(input.status, input.locale);
   const isPaid = input.status === PaymentStatus.PAID;
-  const feeLabel =
-    input.discount > 0 ? labels.tuitionFeeDiscountApplied : labels.tuitionFee;
 
   const statusBg = isPaid ? "#CCFBF1" : "#FEF3C7";
   const statusColor = isPaid ? "#0F766E" : "#B45309";
@@ -197,7 +217,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       }
       .title {
         margin: 0;
-        font-size: ${input.locale === "my" ? "14mm" : "20mm"};
+        font-size: 20mm;
         line-height: 0.9;
         letter-spacing: 0.5px;
       }
@@ -211,6 +231,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         margin-bottom: 4px;
       }
       .muted {
+        font-size: 12px;
         color: #6b7280;
       }
       .divider {
@@ -219,18 +240,17 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       }
       .label {
         color: #6b7280;
-        font-size: 10px;
+        font-size: 14px;
         margin-bottom: 3px;
         font-weight: 700;
         letter-spacing: 0.3px;
       }
-      .billed-name {
+      .subtitle {
         font-size: 14px;
-        font-weight: 700;
+        font-weight: 400;
       }
-      .billed-meta {
-        font-size: 11px;
-        margin-top: 3px;
+      .subtitle span {
+        font-weight: 700;
       }
       table {
         width: 100%;
@@ -238,13 +258,13 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       }
       th {
         background: #f3f4f6;
-        font-size: 10px;
+        font-size: 14px;
         text-align: left;
         padding: 8px;
       }
       td {
         border: 1px solid #d1d5db;
-        font-size: 11px;
+        font-size: 14px;
         padding: 8px;
       }
       .text-right {
@@ -254,7 +274,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         width: 80mm;
         margin-left: auto;
         margin-top: 6mm;
-        font-size: 11px;
+        font-size: 14px;
       }
       .totals-row {
         display: flex;
@@ -276,7 +296,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         padding: 5px 8px;
         border-radius: 6px;
         font-weight: 700;
-        font-size: 11px;
+        font-size: 14px;
       }
       .footer {
         margin-top: 12mm;
@@ -287,18 +307,19 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         gap: 8mm;
       }
       .footer-title {
-        font-size: 10px;
+        font-size: 14px;
         font-weight: 700;
         margin-bottom: 4px;
       }
       .footer-note {
-        font-size: 9px;
+        font-size: 14px;
         color: #6b7280;
         line-height: 1.45;
       }
       .thanks {
-        align-self: flex-start;
-        font-size: 9px;
+        width: 100%;
+        text-align: center;
+        font-size: 14px;
         font-weight: 600;
       }
     </style>
@@ -308,24 +329,25 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       <section class="top">
         <div class="top-left">
           <div class="accent"></div>
-          <h1 class="title">${escapeHtml(labels.invoiceTitle)}</h1>
+          <h1 class="title">${escapeHtml(input.receipt ? labels.receiptTitle : labels.invoiceTitle)}</h1>
         </div>
         <div class="top-right">
           <div class="school">${escapeHtml(input.schoolName || labels.schoolFallback)}</div>
-          <div class="muted">${escapeHtml(labels.invoiceNo)}: ${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</div>
-          <div class="muted">${escapeHtml(labels.issueDate)}: ${escapeHtml(issueDate)}</div>
-          <div class="muted">${escapeHtml(labels.dueDate)}: ${escapeHtml(dueDate)}</div>
+          <div class="muted">${escapeHtml(labels.date)}: ${escapeHtml(date)}</div>
         </div>
       </section>
 
       <div class="divider"></div>
 
-      <section>
-        <div class="label">${escapeHtml(labels.billedTo)}</div>
-        <div class="billed-name">${escapeHtml(input.studentName)}</div>
-        <div class="billed-meta">${escapeHtml(`${input.className} / ${input.sectionName}`)}</div>
-        <div class="footer-note">${escapeHtml(labels.contactInfoUnavailable)}</div>
-      </section>
+      <table>
+        <tbody>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.invoiceNo)}:</span></td><td style="border: none;">${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.studentId)}:</span></td><td style="border: none;">${escapeHtml(input.studentId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.billedTo)}:</span></td><td style="border: none;">${escapeHtml(input.studentName)}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.issueDate)}:</span></td><td style="border: none;">${escapeHtml(issueDate)}</td></tr>
+          ${!input.receipt ? `<tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.dueDate)}:</span></td><td style="border: none;">${escapeHtml(dueDate)}</td></tr>` : ""}
+        </tbody>
+      </table>
 
       <div class="divider"></div>
 
@@ -333,19 +355,25 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         <table>
           <thead>
             <tr>
-              <th>${escapeHtml(labels.description)}</th>
-              <th class="text-right">${escapeHtml(labels.qty)}</th>
-              <th class="text-right">${escapeHtml(labels.unitPrice)}</th>
+              <th>${escapeHtml(labels.enrolledSections)}</th>
               <th class="text-right">${escapeHtml(labels.total)}</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>${escapeHtml(feeLabel)}</td>
-              <td class="text-right">1</td>
-              <td class="text-right">${escapeHtml(formatCurrency(input.originalAmount, input.currency, input.locale))}</td>
-              <td class="text-right">${escapeHtml(formatCurrency(input.originalAmount, input.currency, input.locale))}</td>
-            </tr>
+            ${input.enrollments
+              .map(
+                (e) =>
+                  `<tr><td>${escapeHtml(e.section.class.name)}/${escapeHtml(e.section.name)}</td><td class="text-right">${escapeHtml(
+                    formatCurrency(
+                      new Prisma.Decimal(e.section.class.fee)
+                        .div(e.section.capacity)
+                        .toNumber(),
+                      input.currency,
+                      input.locale,
+                    ),
+                  )}</td></tr>`,
+              )
+              .join("")}
           </tbody>
         </table>
       </section>
@@ -355,15 +383,10 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         <div class="totals-row"><span>${escapeHtml(labels.discount)}</span><span>-${escapeHtml(formatCurrency(input.discount, input.currency, input.locale))}</span></div>
         <div class="totals-row"><span>${escapeHtml(labels.paid)}</span><span>${escapeHtml(formatCurrency(input.paidAmount, input.currency, input.locale))}</span></div>
         <div class="totals-row totals-final"><span>${escapeHtml(labels.balanceDue)}</span><span>${escapeHtml(formatCurrency(remaining, input.currency, input.locale))}</span></div>
-        <div class="status-pill">${escapeHtml(labels.status)}: ${escapeHtml(invoiceStatus)}</div>
+        ${!input.receipt ? `<div class="status-pill">${escapeHtml(invoiceStatus)}</div>` : ""}
       </section>
 
       <section class="footer">
-        <div>
-          <div class="footer-title">${escapeHtml(labels.paymentInformation)}</div>
-          <div class="footer-note">${escapeHtml(labels.paymentReferenceNote)}</div>
-          <div class="footer-note">${escapeHtml(labels.accountDetailsNote)}</div>
-        </div>
         <div class="thanks">${escapeHtml(labels.thankYouNote)}</div>
       </section>
     </div>

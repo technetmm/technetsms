@@ -25,6 +25,7 @@ import { SubmitButton } from "@/components/shared/submit-button";
 type StudentFormData = {
   id?: string;
   name: string;
+  otherName?: string | null;
   gender: "MALE" | "FEMALE" | "OTHER";
   dob?: string | null;
   admissionDate: string;
@@ -98,6 +99,15 @@ export function StudentForm({
               defaultValue={initialData?.name}
               placeholder="Student name"
               required
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="otherName">Other name (Myanmar)</Label>
+            <Input
+              id="otherName"
+              name="otherName"
+              defaultValue={initialData?.otherName ?? ""}
+              placeholder="မြန်မာအမည်"
             />
           </div>
           <div className="grid gap-2">

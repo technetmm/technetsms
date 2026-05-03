@@ -3,6 +3,8 @@
 import { getServerAuth } from "@/auth";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import {
+  BillingType,
+  EnrollmentStatus,
   InvoiceType,
   PaymentStatus,
   UserRole,
@@ -13,6 +15,12 @@ import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { generateMonthlyInvoices } from "@/lib/monthly-invoices";
 import {
+  buildDueDateForPeriod,
+  calculateDiscountAmount,
+  getBillingPeriod,
+  normalizeBillingDay,
+} from "@/lib/billing";
+import {
   containsInsensitive,
   parseDateRangeParams,
   parseNumberParam,
@@ -21,6 +29,7 @@ import {
 } from "@/lib/table-filters";
 import {
   enrollmentActorRoleSchema,
+  invoiceGenerateByStudentSchema,
   paymentCreateSchema,
   refundCreateSchema,
 } from "@/lib/validators";
@@ -70,10 +79,20 @@ function buildInvoiceWhere(
     where.OR = [
       { id: containsInsensitive(filters.q) },
       { student: { name: containsInsensitive(filters.q) } },
-      { enrollment: { section: { name: containsInsensitive(filters.q) } } },
       {
-        enrollment: {
-          section: { class: { name: containsInsensitive(filters.q) } },
+        student: {
+          enrollments: {
+            some: { section: { name: containsInsensitive(filters.q) } },
+          },
+        },
+      },
+      {
+        student: {
+          enrollments: {
+            some: {
+              section: { class: { name: containsInsensitive(filters.q) } },
+            },
+          },
         },
       },
     ];
@@ -147,14 +166,21 @@ export async function getInvoices() {
       dueDate: true,
       createdAt: true,
       tenant: { select: { currency: true } },
-      student: { select: { id: true, name: true } },
-      enrollment: {
+      student: {
         select: {
-          section: {
+          id: true,
+          name: true,
+          enrollments: {
+            where: { status: EnrollmentStatus.ACTIVE },
             select: {
               id: true,
-              name: true,
-              class: { select: { name: true } },
+              section: {
+                select: {
+                  id: true,
+                  name: true,
+                  class: { select: { name: true } },
+                },
+              },
             },
           },
         },
@@ -172,6 +198,26 @@ export async function getInvoices() {
         },
       },
     },
+  });
+}
+
+export async function getInvoiceGenerationStudents() {
+  const actor = await requireStaffOrAdmin();
+  if (!actor.ok) return [];
+
+  return prisma.student.findMany({
+    where: {
+      schoolId: actor.schoolId,
+      enrollments: {
+        some: {
+          status: EnrollmentStatus.ACTIVE,
+          billingType: BillingType.MONTHLY,
+          monthlyBillingActive: true,
+        },
+      },
+    },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
   });
 }
 
@@ -214,14 +260,21 @@ export async function getPaginatedInvoices({
           dueDate: true,
           createdAt: true,
           tenant: { select: { currency: true } },
-          student: { select: { id: true, name: true } },
-          enrollment: {
+          student: {
             select: {
-              section: {
+              id: true,
+              name: true,
+              enrollments: {
+                where: { status: EnrollmentStatus.ACTIVE },
                 select: {
                   id: true,
-                  name: true,
-                  class: { select: { name: true } },
+                  section: {
+                    select: {
+                      id: true,
+                      name: true,
+                      class: { select: { name: true } },
+                    },
+                  },
                 },
               },
             },
@@ -267,14 +320,22 @@ export async function getInvoiceById(id: string) {
       dueDate: true,
       createdAt: true,
       tenant: { select: { currency: true } },
-      student: { select: { id: true, name: true } },
-      enrollment: {
+      student: {
         select: {
-          section: {
+          id: true,
+          name: true,
+          enrollments: {
+            where: { status: EnrollmentStatus.ACTIVE },
             select: {
               id: true,
-              name: true,
-              class: { select: { name: true } },
+              section: {
+                select: {
+                  id: true,
+                  name: true,
+                  capacity: true,
+                  class: { select: { name: true, fee: true } },
+                },
+              },
             },
           },
         },
@@ -326,6 +387,13 @@ export async function addPayment(
 
       if (!invoice) {
         throw new Error("Invoice not found.");
+      }
+
+      const paymentCount = await tx.payment.count({
+        where: { schoolId: actor.schoolId, invoiceId: invoice.id },
+      });
+      if (paymentCount > 0) {
+        throw new Error("Only one payment is allowed per invoice.");
       }
 
       const amount = new Prisma.Decimal(parsed.data.amount);
@@ -383,6 +451,138 @@ export async function addPayment(
   revalidateLocalizedPath("/school/payments");
   revalidateLocalizedPath("/school/invoices");
   return { status: "success", message: "Payment added." };
+}
+
+export async function generateStudentMonthlyInvoice(
+  _prevState: BillingActionState,
+  formData: FormData,
+): Promise<BillingActionState> {
+  const actor = await requireStaffOrAdmin();
+  if (!actor.ok) return { status: "error", message: actor.message };
+
+  const raw = formDataToObject(formData);
+  const parsed = invoiceGenerateByStudentSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const student = await tx.student.findFirst({
+        where: { id: parsed.data.studentId, schoolId: actor.schoolId },
+        select: {
+          id: true,
+          schoolId: true,
+          tenant: { select: { billingDayOfMonth: true } },
+          enrollments: {
+            where: {
+              schoolId: actor.schoolId,
+              status: EnrollmentStatus.ACTIVE,
+              monthlyBillingActive: true,
+              billingType: BillingType.MONTHLY,
+            },
+            select: {
+              id: true,
+              billingDayOfMonth: true,
+              discountType: true,
+              discountValue: true,
+              section: {
+                select: { capacity: true, class: { select: { fee: true } } },
+              },
+            },
+          },
+        },
+      });
+      if (!student) throw new Error("Student not found.");
+      if (student.enrollments.length === 0) {
+        throw new Error(
+          "No active monthly enrollments found for this student.",
+        );
+      }
+
+      const now = new Date();
+      const period = getBillingPeriod(now);
+      const existing = await tx.invoice.findFirst({
+        where: {
+          schoolId: actor.schoolId,
+          studentId: student.id,
+          invoiceType: InvoiceType.MONTHLY,
+          billingYear: period.billingYear,
+          billingMonth: period.billingMonth,
+        },
+        select: { id: true },
+      });
+      if (existing)
+        throw new Error("Monthly invoice already exists for this student.");
+
+      const amounts = student.enrollments.reduce(
+        (acc, enrollment) => {
+          const capacity = Math.max(1, enrollment.section.capacity);
+          const original = new Prisma.Decimal(enrollment.section.class.fee).div(
+            capacity,
+          );
+          const discount = calculateDiscountAmount({
+            originalAmount: original,
+            discountType: enrollment.discountType,
+            discountValue: new Prisma.Decimal(enrollment.discountValue),
+          });
+          return {
+            originalAmount: acc.originalAmount.add(original),
+            discount: acc.discount.add(discount),
+          };
+        },
+        {
+          originalAmount: new Prisma.Decimal(0),
+          discount: new Prisma.Decimal(0),
+        },
+      );
+      const finalAmount = amounts.originalAmount.sub(amounts.discount);
+      const billingDayOfMonth = normalizeBillingDay(
+        student.enrollments[0].billingDayOfMonth ||
+          student.tenant?.billingDayOfMonth,
+      );
+      const dueDate = buildDueDateForPeriod({
+        billingYear: period.billingYear,
+        billingMonth: period.billingMonth,
+        billingDayOfMonth,
+      });
+
+      await tx.invoice.create({
+        data: {
+          schoolId: actor.schoolId,
+          studentId: student.id,
+          invoiceType: InvoiceType.MONTHLY,
+          billingYear: period.billingYear,
+          billingMonth: period.billingMonth,
+          originalAmount: amounts.originalAmount,
+          discount: amounts.discount,
+          finalAmount,
+          paidAmount: new Prisma.Decimal(0),
+          status: PaymentStatus.UNPAID,
+          dueDate,
+        },
+      });
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error ? error.message : "Unable to generate invoice.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/invoices");
+  revalidateLocalizedPath("/school/payments");
+  return {
+    status: "success",
+    message: "Invoice generated for student.",
+    msgID: Date.now(),
+  };
 }
 
 export async function bulkPayAllInvoices(

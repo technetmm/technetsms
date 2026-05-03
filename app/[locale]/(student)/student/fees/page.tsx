@@ -306,10 +306,10 @@ export default async function StudentFeesPage() {
                     <div className="flex items-start justify-between">
                       <div>
                         <h3 className="font-semibold text-lg">
-                          {invoice.enrollment.section.class.name}
+                          {invoice.enrollment?.section?.class?.name ?? "Course"}
                         </h3>
                         <p className="text-sm text-muted-foreground">
-                          {invoice.enrollment.section.name}
+                          {invoice.enrollment?.section?.name ?? "Section"}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
