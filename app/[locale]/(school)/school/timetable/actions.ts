@@ -661,6 +661,7 @@ export async function exportStaffTimetableToPdf(
 
   const gridRows = buildTimetableGridRows(slots);
   const buffer = await buildSimpleTablePdfBuffer({
+    locale,
     title: `Timetable - ${staff.gender === Gender.MALE ? "Sir." : "Tr."} ${staff.name}`,
     subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",

@@ -16,6 +16,7 @@ import {
 
 export const studentCreateSchema = z.object({
   name: z.string().min(2, "Name is required"),
+  otherName: z.string().optional(),
   gender: z.nativeEnum(Gender),
   dob: z.preprocess(
     (value) =>
@@ -254,6 +255,10 @@ export const enrollmentProgressSchema = z.object({
 export const invoiceUpdateSchema = z.object({
   id: z.string().min(1, "Invoice id is required"),
   status: z.nativeEnum(PaymentStatus),
+});
+
+export const invoiceGenerateByStudentSchema = z.object({
+  studentId: z.string().min(1, "Student is required"),
 });
 
 export const enrollmentActorRoleSchema = z

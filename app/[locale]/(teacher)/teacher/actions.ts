@@ -372,6 +372,7 @@ export async function exportTeacherTimetableToPdf(): Promise<ExportState> {
 
   const gridRows = buildTimetableGridRows(slots);
   const buffer = await buildSimpleTablePdfBuffer({
+    locale,
     title: `Timetable - ${scope.staffName ?? "Teacher"}`,
     subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",

@@ -113,7 +113,7 @@ export default async function StudentDownloadsPage() {
                 >
                   <div className="text-sm">
                     <div className="font-medium">
-                      {invoice.enrollment.section.class.name}
+                      {invoice.enrollment?.section?.class?.name ?? "Course"}
                     </div>
                     <div className="text-muted-foreground">
                       ${Number(invoice.finalAmount).toFixed(2)}
@@ -329,7 +329,7 @@ export default async function StudentDownloadsPage() {
                   >
                     <div>
                       <div className="font-medium">
-                        {invoice.enrollment.section.class.name}
+                        {invoice.enrollment?.section?.class?.name ?? "Course"}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         Invoice #{invoice.id.slice(-8)} • $

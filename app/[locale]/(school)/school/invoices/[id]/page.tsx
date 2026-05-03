@@ -14,11 +14,17 @@ import { formatMoney } from "@/lib/formatter";
 import { InvoicePaymentForm } from "@/components/invoices/invoice-payment-form";
 import { InvoiceRefundForm } from "@/components/invoices/invoice-refund-form";
 import { BackButton } from "@/components/shared/back-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default async function InvoiceDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
 }) {
   const { id } = await params;
   const invoice = await getInvoiceById(id);
@@ -40,11 +46,46 @@ export default async function InvoiceDetailPage({
         actions={
           <div className="flex gap-2">
             <BackButton variant="outline" />
-            <Button asChild>
-              <Link href={`/school/invoices/${invoice.id}/pdf`}>
-                Download Invoice
-              </Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button>Download Invoice</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href={`/en/school/invoices/${invoice.id}/pdf`}>
+                    English (en)
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/my/school/invoices/${invoice.id}/pdf`}>
+                    Myanmar (my)
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {invoice.status === "PAID" ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button>Download Receipt</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/en/school/invoices/${invoice.id}/pdf?receipt=1`}
+                    >
+                      English (en)
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={`/my/school/invoices/${invoice.id}/pdf?receipt=1`}
+                    >
+                      Myanmar (my)
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </div>
         }
       />
@@ -97,8 +138,15 @@ export default async function InvoiceDetailPage({
             <strong>Student:</strong> {invoice.student.name}
           </p>
           <p>
-            <strong>Section:</strong> {invoice.enrollment.section.class.name} /{" "}
-            {invoice.enrollment.section.name}
+            <strong>Enrollments:</strong>{" "}
+            {invoice.student.enrollments.length
+              ? invoice.student.enrollments
+                  .map(
+                    (enrollment) =>
+                      `${enrollment.section.class.name} / ${enrollment.section.name}`,
+                  )
+                  .join(", ")
+              : "-"}
           </p>
           <p>
             <strong>Type:</strong>{" "}

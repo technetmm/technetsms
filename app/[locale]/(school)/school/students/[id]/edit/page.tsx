@@ -42,6 +42,7 @@ export default async function EditStudentPage({
         initialData={{
           id: student.id,
           name: student.name,
+          otherName: student.otherName,
           gender: student.gender,
           dob: toDateInput(student.dob),
           admissionDate: toDateInput(student.admissionDate),
