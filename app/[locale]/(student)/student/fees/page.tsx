@@ -11,8 +11,9 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { getStudentFees } from "@/app/[locale]/(student)/student/actions";
-import { formatDate, formatDateTime } from "@/lib/timezone";
+import { formatDate } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
+import { formatMoney } from "@/lib/formatter";
 
 export default async function StudentFeesPage() {
   const t = await getTranslations("StudentFees");
@@ -32,7 +33,7 @@ export default async function StudentFeesPage() {
     );
   }
 
-  const { invoices, timeZone } = feesData;
+  const { invoices, timeZone, currency } = feesData;
 
   // Calculate statistics
   const totalInvoices = invoices.length;
@@ -107,7 +108,9 @@ export default async function StudentFeesPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalAmount.toFixed(2)}</div>
+            <div className="text-2xl font-bold">
+              {formatMoney(totalAmount, currency)}
+            </div>
             <p className="text-xs text-muted-foreground">Across all invoices</p>
           </CardContent>
         </Card>
@@ -119,7 +122,7 @@ export default async function StudentFeesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
-              ${paidAmount.toFixed(2)}
+              {formatMoney(paidAmount, currency)}
             </div>
             <p className="text-xs text-muted-foreground">Successfully paid</p>
           </CardContent>
@@ -134,7 +137,7 @@ export default async function StudentFeesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">
-              ${remainingAmount.toFixed(2)}
+              {formatMoney(Number(remainingAmount), currency)}
             </div>
             <p className="text-xs text-muted-foreground">Pending payment</p>
           </CardContent>
@@ -194,6 +197,79 @@ export default async function StudentFeesPage() {
               <div className="text-sm text-gray-700">Total</div>
               <div className="text-xs text-gray-600 mt-1">All invoices</div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Payment Summary</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span>Total Invoices:</span>
+                  <span className="font-medium">{totalInvoices}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Total Amount:</span>
+                  <span className="font-medium">
+                    {formatMoney(totalAmount, currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Total Paid:</span>
+                  <span className="font-medium text-green-600">
+                    {formatMoney(paidAmount, currency)}
+                  </span>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <span>Unpaid Amount:</span>
+                  <span className="font-medium text-red-600">
+                    {formatMoney(remainingAmount, currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Payment Rate:</span>
+                  <span className="font-medium">
+                    {totalAmount > 0
+                      ? Math.round((paidAmount / totalAmount) * 100)
+                      : 0}
+                    %
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Overdue Invoices:</span>
+                  <span className="font-medium text-red-600">
+                    {
+                      invoices.filter(
+                        (inv) =>
+                          inv.status !== "PAID" && isOverdue(inv.dueDate),
+                      ).length
+                    }
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Overall Progress */}
+            {totalAmount > 0 && (
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Overall Payment Progress</span>
+                  <span>{Math.round((paidAmount / totalAmount) * 100)}%</span>
+                </div>
+                <Progress
+                  value={(paidAmount / totalAmount) * 100}
+                  className="h-3"
+                />
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -263,37 +339,42 @@ export default async function StudentFeesPage() {
                         <div className="flex justify-between">
                           <span className="text-sm">Original Amount:</span>
                           <span className="font-medium">
-                            ${Number(invoice.originalAmount).toFixed(2)}
+                            {formatMoney(
+                              Number(invoice.originalAmount),
+                              currency,
+                            )}
                           </span>
                         </div>
                         {Number(invoice.discount) > 0 && (
                           <div className="flex justify-between">
                             <span className="text-sm">Discount:</span>
                             <span className="font-medium text-green-600">
-                              -${Number(invoice.discount).toFixed(2)}
+                              -{formatMoney(Number(invoice.discount), currency)}
                             </span>
                           </div>
                         )}
                         <div className="flex justify-between font-semibold">
                           <span className="text-sm">Final Amount:</span>
-                          <span>${Number(invoice.finalAmount).toFixed(2)}</span>
+                          <span>
+                            {formatMoney(Number(invoice.finalAmount), currency)}
+                          </span>
                         </div>
                       </div>
                       <div className="space-y-2">
                         <div className="flex justify-between">
                           <span className="text-sm">Amount Paid:</span>
                           <span className="font-medium text-green-600">
-                            ${Number(invoice.paidAmount).toFixed(2)}
+                            {formatMoney(Number(invoice.paidAmount), currency)}
                           </span>
                         </div>
                         <div className="flex justify-between font-semibold">
                           <span className="text-sm">Remaining:</span>
                           <span className="text-red-600">
-                            $
-                            {(
+                            {formatMoney(
                               Number(invoice.finalAmount) -
-                              Number(invoice.paidAmount)
-                            ).toFixed(2)}
+                                Number(invoice.paidAmount),
+                              currency,
+                            )}
                           </span>
                         </div>
                       </div>
@@ -322,7 +403,10 @@ export default async function StudentFeesPage() {
                             >
                               <div>
                                 <span className="font-medium">
-                                  ${Number(payment.amount).toFixed(2)}
+                                  {formatMoney(
+                                    Number(payment.amount),
+                                    currency,
+                                  )}
                                 </span>
                                 <span className="text-muted-foreground ml-2">
                                   via {payment.method}
@@ -359,77 +443,6 @@ export default async function StudentFeesPage() {
               })}
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Payment Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Payment Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span>Total Invoices:</span>
-                  <span className="font-medium">{totalInvoices}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Total Amount:</span>
-                  <span className="font-medium">${totalAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Total Paid:</span>
-                  <span className="font-medium text-green-600">
-                    ${paidAmount.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span>Unpaid Amount:</span>
-                  <span className="font-medium text-red-600">
-                    ${remainingAmount.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Payment Rate:</span>
-                  <span className="font-medium">
-                    {totalAmount > 0
-                      ? Math.round((paidAmount / totalAmount) * 100)
-                      : 0}
-                    %
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Overdue Invoices:</span>
-                  <span className="font-medium text-red-600">
-                    {
-                      invoices.filter(
-                        (inv) =>
-                          inv.status !== "PAID" && isOverdue(inv.dueDate),
-                      ).length
-                    }
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Overall Progress */}
-            {totalAmount > 0 && (
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Overall Payment Progress</span>
-                  <span>{Math.round((paidAmount / totalAmount) * 100)}%</span>
-                </div>
-                <Progress
-                  value={(paidAmount / totalAmount) * 100}
-                  className="h-3"
-                />
-              </div>
-            )}
-          </div>
         </CardContent>
       </Card>
     </div>

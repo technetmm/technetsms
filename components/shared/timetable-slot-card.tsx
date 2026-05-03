@@ -59,7 +59,7 @@ export function TimetableSlotCard({
     <Link
       href={`${pathname}/sections/${slot.section.id}`}
       className={cn(
-        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
       )}
     >

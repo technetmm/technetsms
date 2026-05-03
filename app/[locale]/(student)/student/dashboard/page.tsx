@@ -10,7 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getStudentDashboard } from "@/app/[locale]/(student)/student/actions";
-import { formatTime, isCurrentTimeInRange } from "@/lib/timezone";
+import { formatDate, formatTime, isCurrentTimeInRange } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { formatMoney } from "@/lib/formatter";
@@ -83,7 +83,7 @@ export default async function StudentDashboardPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -122,21 +122,9 @@ export default async function StudentDashboardPage() {
             <p className="text-xs text-muted-foreground">Unpaid invoices</p>
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Notifications</CardTitle>
-            <Bell className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{notifications.length}</div>
-            <p className="text-xs text-muted-foreground">Recent updates</p>
-          </CardContent>
-        </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Today's Timetable */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -151,44 +139,43 @@ export default async function StudentDashboardPage() {
               </p>
             ) : (
               <div className="space-y-3">
-                {todayTimetable.map((timetable) => {
+                {todayTimetable.map((slot) => {
                   const isCurrent = isCurrentTimeInRange(
-                    timetable.startTime,
-                    timetable.endTime,
-                    timeZone,
+                    slot.startTime,
+                    slot.endTime,
+                    session?.user.timeZone,
                   );
                   return (
-                    <div
-                      key={timetable.id}
+                    <Link
+                      key={slot.id}
+                      href={`/teacher/sections/${slot.section.id}`}
                       className={cn(
-                        "flex items-center justify-between p-3 rounded-lg border",
+                        "flex items-center justify-between rounded-lg border p-3 cursor-pointer hover:bg-muted",
                         isCurrent && getTimetableSlotBackgroundClass("active"),
                       )}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="text-sm">
-                          <div className="font-medium">
-                            {timetable.section.class.name}
-                          </div>
-                          <div className="text-muted-foreground">
-                            {timetable.staff.name}
-                          </div>
+                      <div>
+                        <div className="font-medium">
+                          {slot.section.class.name}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {slot.section.name}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={isCurrent ? "default" : "outline"}>
                           {formatTime(
-                            new Date(`2024-01-01T${timetable.startTime}`),
-                            timeZone,
+                            new Date(`2024-01-01T${slot.startTime}`),
+                            session?.user.timeZone,
                           )}
                         </Badge>
-                        {timetable.room && (
+                        {slot.room ? (
                           <span className="text-sm text-muted-foreground">
-                            Room {timetable.room}
+                            Room {slot.room}
                           </span>
-                        )}
+                        ) : null}
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
               </div>
@@ -196,7 +183,6 @@ export default async function StudentDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Next Class */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -206,34 +192,24 @@ export default async function StudentDashboardPage() {
           </CardHeader>
           <CardContent>
             {nextClass ? (
-              <div className="space-y-3">
-                <div>
-                  <div className="font-medium">
-                    {nextClass.section.class.name}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    {nextClass.staff.name}
-                  </div>
+              <Link
+                href={
+                  nextClass.section.meetingLink ||
+                  `/teacher/sections/${nextClass.section.id}`
+                }
+                className={
+                  "flex flex-col rounded-lg border p-3 cursor-pointer hover:bg-muted"
+                }
+                title="Click to join the meeting when the class has meeting link. If not available, click to view the class details."
+              >
+                <div className="font-bold">{nextClass.section.name}</div>
+                <div className="text-sm text-muted-foreground">
+                  {nextClass.section.class.name}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge>
-                    {formatTime(
-                      new Date(`2024-01-01T${nextClass.startTime}`),
-                      timeZone,
-                    )}{" "}
-                    -
-                    {formatTime(
-                      new Date(`2024-01-01T${nextClass.endTime}`),
-                      timeZone,
-                    )}
-                  </Badge>
+                <div className="text-sm text-muted-foreground">
+                  {nextClass.room || "No room assigned"}
                 </div>
-                {nextClass.room && (
-                  <p className="text-sm text-muted-foreground">
-                    Room {nextClass.room}
-                  </p>
-                )}
-              </div>
+              </Link>
             ) : (
               <p className="text-muted-foreground">No more classes today</p>
             )}
@@ -259,15 +235,15 @@ export default async function StudentDashboardPage() {
                 >
                   <div>
                     <div className="font-medium">
-                      {/* TODO: Add enrollment name */}
+                      {invoice.enrollment?.section?.class?.name || "Course"}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Due: {invoice.dueDate.toLocaleDateString()}
+                      Due: {formatDate(invoice.dueDate, timeZone)}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="font-medium">
-                      ${formatMoney(Number(invoice.finalAmount), currency)}
+                      {formatMoney(Number(invoice.finalAmount), currency)}
                     </div>
                     <Badge
                       variant={
@@ -309,7 +285,7 @@ export default async function StudentDashboardPage() {
                     {notification.message}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    {notification.createdAt.toLocaleDateString()}
+                    {formatDate(notification.createdAt, timeZone)}
                   </div>
                 </div>
               ))}

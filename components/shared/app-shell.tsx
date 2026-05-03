@@ -57,7 +57,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         schoolId={verifiedSessionUser.schoolId ?? null}
         schoolName={currentUser.school?.name ?? null}
       />
-      <SidebarInset className="min-w-0 overflow-x-hidden">
+      <SidebarInset className="min-w-0">
         <TimeZoneSyncListener />
         <PushSubscriptionListener role={String(verifiedSessionUser.role)} />
         <ReminderListener

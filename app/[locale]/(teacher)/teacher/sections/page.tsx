@@ -2,7 +2,7 @@ import { Link } from "@/i18n/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Info } from "lucide-react";
 import { TeacherAccessFallback } from "@/components/teacher/teacher-access-fallback";
 import {
   getTeacherSections,
@@ -29,17 +29,13 @@ export default async function TeacherSectionsPage() {
         {sections.map((section) => (
           <Card
             key={section.id}
-            className="transition-colors hover:bg-muted/20"
+            className="transition-colors hover:bg-muted/60"
           >
             <CardHeader>
               <CardTitle className="text-base">
                 <div className="flex items-center gap-2">
-                  <Link
-                    href={`/teacher/sections/${section.id}`}
-                    className="hover:underline"
-                  >
-                    {section.name}
-                  </Link>
+                  <p>{section.name}</p>
+
                   {section.isActiveNow ? (
                     <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
                       <span
@@ -68,15 +64,18 @@ export default async function TeacherSectionsPage() {
                     : t("labels.roomNotSet")}
                 </Badge>
               </div>
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center justify-start pt-1 gap-2">
                 <Link
                   href={`/teacher/sections/${section.id}`}
-                  className="text-sm text-primary hover:underline"
+                  aria-label={t("actions.viewDetails")}
+                  title={t("actions.viewDetails")}
+                  className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
                 >
-                  {t("actions.viewDetails")}
+                  <Info className="size-4" />
+                  <span className="sr-only">{t("actions.viewDetails")}</span>
                 </Link>
                 {section.meetingLink ? (
-                  <a
+                  <Link
                     href={section.meetingLink}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -85,7 +84,8 @@ export default async function TeacherSectionsPage() {
                     className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
                   >
                     <ExternalLink className="size-4" />
-                  </a>
+                    <span className="sr-only">{t("actions.openMeeting")}</span>
+                  </Link>
                 ) : null}
               </div>
             </CardContent>

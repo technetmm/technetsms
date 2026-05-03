@@ -1,6 +1,6 @@
 "use client";
 
-import { DayOfWeek } from "@/app/generated/prisma/enums";
+import { DayOfWeek, Gender } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { TimetableSlotCard } from "./timetable-slot-card";
 import { formatTimetableTime } from "@/lib/formatter";
 
-type TimetableSlot = {
+export type TimetableSlot = {
   id: string;
   dayOfWeek: DayOfWeek;
   startTime: string;
@@ -20,6 +20,10 @@ type TimetableSlot = {
     id: string;
     name: string;
     class: { name: string };
+  };
+  staff?: {
+    name: string;
+    gender: Gender;
   };
 };
 

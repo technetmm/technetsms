@@ -111,11 +111,6 @@ export function AppSidebar({
           url: "/school/accounts",
           icon: <ShieldCheckIcon />,
         },
-        // {
-        //   title: t("items.hourlyRates"),
-        //   url: "/school/staff/hourly-rates",
-        //   icon: <CreditCardIcon />,
-        // },
       ],
     },
     {
@@ -225,8 +220,13 @@ export function AppSidebar({
           icon: <CalendarClockIcon />,
         },
         {
-          title: t("items.studentAttendance"),
+          title: t("items.attendance"),
           url: "/teacher/attendance",
+          icon: <CalendarDaysIcon />,
+        },
+        {
+          title: t("items.studentAttendance"),
+          url: "/teacher/student-attendance",
           icon: <CalendarDaysIcon />,
         },
       ],

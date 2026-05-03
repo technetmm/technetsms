@@ -10,7 +10,7 @@ type TimetableSlotLike = {
 
 type TimetableSlotState = "active" | "upcoming" | "past" | "default";
 
-const JS_DAY_TO_TIMETABLE_DAY: Record<number, DayOfWeek> = {
+export const JS_DAY_TO_TIMETABLE_DAY: Record<number, DayOfWeek> = {
   0: DayOfWeek.SUN,
   1: DayOfWeek.MON,
   2: DayOfWeek.TUE,
@@ -20,7 +20,7 @@ const JS_DAY_TO_TIMETABLE_DAY: Record<number, DayOfWeek> = {
   6: DayOfWeek.SAT,
 };
 
-const WEEKDAY_SHORT_TO_TIMETABLE_DAY: Record<string, DayOfWeek> = {
+export const WEEKDAY_SHORT_TO_TIMETABLE_DAY: Record<string, DayOfWeek> = {
   Sun: DayOfWeek.SUN,
   Mon: DayOfWeek.MON,
   Tue: DayOfWeek.TUE,
@@ -30,9 +30,19 @@ const WEEKDAY_SHORT_TO_TIMETABLE_DAY: Record<string, DayOfWeek> = {
   Sat: DayOfWeek.SAT,
 };
 
+export const DAYS_OF_WEEK = [
+  { key: "MON", label: "Monday" },
+  { key: "TUE", label: "Tuesday" },
+  { key: "WED", label: "Wednesday" },
+  { key: "THU", label: "Thursday" },
+  { key: "FRI", label: "Friday" },
+  { key: "SAT", label: "Saturday" },
+] as const;
+
 export type TimetableNowContext = {
   dayOfWeek: DayOfWeek;
   nowMinutes: number;
+  dayIndex: number;
 };
 
 export function createTimetableNowContext(
@@ -63,6 +73,7 @@ export function createTimetableNowContext(
         return {
           dayOfWeek: WEEKDAY_SHORT_TO_TIMETABLE_DAY[weekday],
           nowMinutes: hour * 60 + minute,
+          dayIndex: now.getDay(),
         };
       }
     } catch {
@@ -73,6 +84,7 @@ export function createTimetableNowContext(
   return {
     dayOfWeek: JS_DAY_TO_TIMETABLE_DAY[now.getDay()] ?? DayOfWeek.SUN,
     nowMinutes: now.getHours() * 60 + now.getMinutes(),
+    dayIndex: now.getDay(),
   };
 }
 

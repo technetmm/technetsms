@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
-import { getTimetable } from "@/app/(school)/school/timetable/actions";
+import {
+  exportStaffTimetableToExcel,
+  exportStaffTimetableToPdf,
+  getTimetable,
+} from "@/app/(school)/school/timetable/actions";
 import { TimetableFilters } from "@/components/timetable/timetable-filters";
 import { TimetableTable } from "@/components/timetable/timetable-table";
 import { DragDropWeekTimetable } from "@/components/timetable/drag-drop-week";
@@ -16,6 +20,7 @@ import { getTranslations } from "next-intl/server";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { BackButton } from "@/components/shared/back-button";
+import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 
 export default async function StaffWeeklyTimetablePage({
   params,
@@ -72,6 +77,10 @@ export default async function StaffWeeklyTimetablePage({
         actions={
           <div className="flex gap-2">
             <BackButton variant="outline" />
+            <TimetableExportMenu
+              exportExcel={exportStaffTimetableToExcel.bind(null, staff.id)}
+              exportPdf={exportStaffTimetableToPdf.bind(null, staff.id)}
+            />
 
             <Button asChild>
               <Link href="/school/timetable/create">{t("new")}</Link>
