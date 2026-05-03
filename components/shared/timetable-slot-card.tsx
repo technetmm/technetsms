@@ -59,11 +59,11 @@ export function TimetableSlotCard({
     <Link
       href={`${pathname}/sections/${slot.section.id}`}
       className={cn(
-        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
       )}
     >
-      <div className="font-medium">
+      <div className="font-bold">
         {(() => {
           const displaySlot =
             timeZone && timeZone !== APP_TIME_ZONE
@@ -86,9 +86,11 @@ export function TimetableSlotCard({
           );
         })()}
       </div>
-      <div className="mt-1 text-muted-foreground">{slot.section.name}</div>
+      <div className="mt-1 font-medium text-foreground">
+        {slot.section.name}
+      </div>
       {slot.staff && (
-        <div className="mt-1 text-muted-foreground">
+        <div className="mt-1 text-muted-foreground font-semibold">
           {slot.staff.gender === Gender.MALE ? "Sir. " : "Tr. "}
           {slot.staff.name}
         </div>

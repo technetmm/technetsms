@@ -1,13 +1,15 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma/client";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { ClassForm } from "@/components/classes/class-form";
-import { getClassById, updateClass } from "@/app/(school)/school/classes/actions";
+import {
+  getClassById,
+  updateClass,
+} from "@/app/(school)/school/classes/actions";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function EditClassPage({
   params,
@@ -37,11 +39,7 @@ export default async function EditClassPage({
       <PageHeader
         title={t("edit.title")}
         description={t("edit.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/classes">{t("edit.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <ClassForm
         mode="edit"

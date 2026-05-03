@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { DayOfWeek } from "@/app/generated/prisma/enums";
+import { DayOfWeek, Gender } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma/client";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
@@ -9,12 +9,34 @@ import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { timetableSlotSchema } from "@/lib/validators";
 import { rangesOverlap } from "@/lib/time";
 import { containsInsensitive } from "@/lib/table-filters";
+import { buildExcelBuffer } from "@/lib/export/excel";
+import { buildSimpleTablePdfBuffer } from "@/lib/export/pdf";
+import {
+  buildTimetableGridRows,
+  timetableExcelRows,
+  timetableHeaders,
+  timetablePdfRows,
+} from "@/lib/export/timetable";
+import { getLocale } from "next-intl/server";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   msgID?: number;
 };
+
+type ExportState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  url?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
+};
+
+function exportStamp(prefix: string) {
+  return `${prefix}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+}
 
 export type TimetableTableFilters = {
   q?: string;
@@ -553,4 +575,107 @@ export async function getSectionsByStaffId(staffId: string) {
   });
 
   return sections;
+}
+
+export async function exportStaffTimetableToExcel(
+  staffId: string,
+): Promise<ExportState> {
+  await requireSchoolAdminAccess();
+  const locale = await getLocale();
+  const schoolId = await requireTenant();
+  if (!staffId) return { status: "error", message: "Staff id is required." };
+
+  const [staff, slots] = await Promise.all([
+    prisma.staff.findFirst({
+      where: { id: staffId, schoolId },
+      select: { name: true },
+    }),
+    prisma.timetable.findMany({
+      where: { schoolId, staffId },
+      orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+      select: {
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        section: {
+          select: {
+            name: true,
+            class: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  if (!staff) return { status: "error", message: "Staff not found." };
+
+  const gridRows = buildTimetableGridRows(slots);
+  const buffer = await buildExcelBuffer({
+    sheetName: "Timetable",
+    headers: timetableHeaders(),
+    rows: timetableExcelRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`timetable-${staffId}`)}.xlsx`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    base64,
+  };
+}
+
+export async function exportStaffTimetableToPdf(
+  staffId: string,
+): Promise<ExportState> {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  const locale = await getLocale();
+  if (!staffId) return { status: "error", message: "Staff id is required." };
+
+  const [staff, slots] = await Promise.all([
+    prisma.staff.findFirst({
+      where: { id: staffId, schoolId },
+      select: { name: true, gender: true },
+    }),
+    prisma.timetable.findMany({
+      where: { schoolId, staffId },
+      orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+      select: {
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        section: {
+          select: {
+            name: true,
+            class: { select: { name: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  if (!staff) return { status: "error", message: "Staff not found." };
+
+  const gridRows = buildTimetableGridRows(slots);
+  const buffer = await buildSimpleTablePdfBuffer({
+    title: `Timetable - ${staff.gender === Gender.MALE ? "Sir." : "Tr."} ${staff.name}`,
+    subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date())}`,
+    headers: timetableHeaders(),
+    rows: timetablePdfRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`timetable-${staffId}`)}.pdf`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType: "application/pdf",
+    base64,
+  };
 }

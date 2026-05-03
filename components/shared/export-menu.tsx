@@ -16,6 +16,9 @@ type ExportAction = () => Promise<{
   status: "success" | "error" | "idle";
   url?: string;
   message?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
 }>;
 
 export function ExportMenu({
@@ -38,6 +41,22 @@ export function ExportMenu({
       }
       if (result.url) {
         window.open(result.url, "_blank", "noopener,noreferrer");
+      }
+      if (result.base64 && result.fileName && result.mimeType) {
+        const binary = atob(result.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: result.mimeType });
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = result.fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(objectUrl);
       }
       toast.success("Export completed");
     });

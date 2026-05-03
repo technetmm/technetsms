@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { getStudentById } from "@/app/(school)/school/students/actions";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { StudentForm } from "@/components/students/student-form";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 function toDateInput(value: Date | null) {
   if (!value) return "";
@@ -36,11 +35,7 @@ export default async function EditStudentPage({
       <PageHeader
         title={t("edit.title")}
         description={t("edit.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/students">{t("edit.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <StudentForm
         mode="edit"

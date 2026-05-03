@@ -5,6 +5,14 @@ import { prisma } from "@/lib/prisma/client";
 import { requireRole } from "@/lib/permissions";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { buildExcelBuffer } from "@/lib/export/excel";
+import { buildSimpleTablePdfBuffer } from "@/lib/export/pdf";
+import {
+  buildTimetableGridRows,
+  timetableExcelRows,
+  timetableHeaders,
+  timetablePdfRows,
+} from "@/lib/export/timetable";
 
 type StudentScope = {
   schoolId: string;
@@ -13,6 +21,19 @@ type StudentScope = {
   studentName: string | null;
   timeZone: string;
 };
+
+type ExportState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  url?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
+};
+
+function exportStamp(prefix: string) {
+  return `${prefix}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+}
 
 async function getStudentScope(): Promise<StudentScope> {
   const session = await requireRole([UserRole.STUDENT]);
@@ -111,6 +132,17 @@ export async function getStudentDashboard() {
         },
         orderBy: { dueDate: "asc" },
         take: 5,
+        include: {
+          enrollment: {
+            include: {
+              section: {
+                include: {
+                  class: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
       }),
 
       // Get recent notifications
@@ -191,7 +223,7 @@ export async function getStudentTimetable() {
     include: {
       section: {
         include: {
-          class: true,
+          class: { select: { name: true } },
         },
       },
       staff: {
@@ -202,6 +234,121 @@ export async function getStudentTimetable() {
   });
 
   return { timetables, timeZone: scope.timeZone };
+}
+
+export async function exportStudentTimetableToExcel(): Promise<ExportState> {
+  const scope = await getStudentScope();
+  const locale = await getLocale();
+  if (!scope.studentId) {
+    return { status: "error", message: "Student profile is not linked yet." };
+  }
+
+  const timetables = await prisma.timetable.findMany({
+    where: {
+      section: {
+        enrollments: {
+          some: {
+            studentId: scope.studentId,
+            schoolId: scope.schoolId,
+          },
+        },
+      },
+      schoolId: scope.schoolId,
+    },
+    select: {
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      section: {
+        select: {
+          name: true,
+          class: { select: { name: true } },
+        },
+      },
+      staff: {
+        select: { name: true },
+      },
+    },
+    orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+  });
+
+  const gridRows = buildTimetableGridRows(timetables, {
+    includeStaffName: true,
+  });
+  const buffer = await buildExcelBuffer({
+    sheetName: "Timetable",
+    headers: timetableHeaders(),
+    rows: timetableExcelRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`student-timetable-${scope.studentId}`)}.xlsx`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    base64,
+  };
+}
+
+export async function exportStudentTimetableToPdf(): Promise<ExportState> {
+  const scope = await getStudentScope();
+  const locale = await getLocale();
+  if (!scope.studentId) {
+    return { status: "error", message: "Student profile is not linked yet." };
+  }
+
+  const timetables = await prisma.timetable.findMany({
+    where: {
+      section: {
+        enrollments: {
+          some: {
+            studentId: scope.studentId,
+            schoolId: scope.schoolId,
+          },
+        },
+      },
+      schoolId: scope.schoolId,
+    },
+    select: {
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      section: {
+        select: {
+          name: true,
+          class: { select: { name: true } },
+        },
+      },
+      staff: {
+        select: { name: true },
+      },
+    },
+    orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+  });
+
+  const gridRows = buildTimetableGridRows(timetables, {
+    includeStaffName: true,
+  });
+  const buffer = await buildSimpleTablePdfBuffer({
+    title: `Timetable - ${scope.studentName ?? "Student"}`,
+    subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date())}`,
+    headers: timetableHeaders(),
+    rows: timetablePdfRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`student-timetable-${scope.studentId}`)}.pdf`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType: "application/pdf",
+    base64,
+  };
 }
 
 // Attendance Actions
@@ -337,27 +484,41 @@ export async function getStudentFees() {
   const scope = await getStudentScope();
   if (!scope.studentId) return null;
 
-  const invoices = await prisma.invoice.findMany({
-    where: {
-      studentId: scope.studentId,
-      schoolId: scope.schoolId,
-    },
-    include: {
-      enrollment: {
-        include: {
-          section: {
-            include: {
-              class: true,
+  const [invoices, technet] = await Promise.all([
+    prisma.invoice.findMany({
+      where: {
+        studentId: scope.studentId,
+        schoolId: scope.schoolId,
+      },
+      include: {
+        enrollment: {
+          include: {
+            section: {
+              include: {
+                class: true,
+              },
             },
           },
         },
+        payments: true,
       },
-      payments: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.tenant.findUnique({
+      where: {
+        id: scope.schoolId,
+      },
+      select: {
+        currency: true,
+      },
+    }),
+  ]);
 
-  return { invoices, timeZone: scope.timeZone };
+  return {
+    invoices,
+    timeZone: scope.timeZone,
+    currency: technet?.currency || "MMK",
+  };
 }
 
 // Notifications Actions
@@ -404,6 +565,7 @@ export async function getStudentProfile() {
 }
 
 import { z } from "zod";
+import { getLocale } from "next-intl/server";
 
 const profileUpdateSchema = z.object({
   name: z.string().min(1, "Name is required"),

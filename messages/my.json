@@ -697,6 +697,13 @@
           "room": "အခန်း"
         },
         "days": {
+          "mon": "တနင်္လာ",
+          "tue": "အင်္ဂါ",
+          "wed": "ဗုဒ္ဓဟူး",
+          "thu": "ကြာသပတေး",
+          "fri": "သောကြာ",
+          "sat": "စနေ",
+          "sun": "တနင်္ဂလာ",
           "monday": "တနင်္လာ",
           "tuesday": "အင်္ဂါ",
           "wednesday": "ဗုဒ္ဓဟူး",
@@ -1549,7 +1556,9 @@
           "pasteInto": "{day} ထဲသို့ paste",
           "editSlot": "Slot ကို ပြင်မည်",
           "deleteSlot": "Slot ဖျက်မည်",
-          "pasteCopiedHere": "ကူးယူထားသော slot ကို ဤနေရာတွင် paste မည်"
+          "pasteCopiedHere": "ကူးယူထားသော slot ကို ဤနေရာတွင် paste မည်",
+          "viewSection": "Section အားကြည့်မည်",
+          "createSlot": "Slot ဖန်တီးမည်"
         },
         "messages": {
           "unableToMove": "Slot ကို မရွှေ့နိုင်ပါ",

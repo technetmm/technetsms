@@ -14,21 +14,26 @@ export async function buildExcelBuffer({
 
   worksheet.addRow(headers);
   const headerRow = worksheet.getRow(1);
-  headerRow.font = { bold: true };
-  headerRow.alignment = { vertical: "middle", horizontal: "center" };
+  headerRow.font = { bold: true, size: 12 };
+  headerRow.alignment = {
+    vertical: "middle",
+    horizontal: "center",
+  };
 
   for (const row of rows) {
     worksheet.addRow(row);
   }
 
-  worksheet.columns = headers.map((header, index) => ({
+  worksheet.columns = headers.map((header) => ({
     header,
     key: header,
     width: Math.max(16, header.length + 4),
-    style:
-      index === 0
-        ? { alignment: { horizontal: "left" as const } }
-        : { alignment: { horizontal: "left" as const } },
+    style: {
+      alignment: {
+        horizontal: "center",
+        vertical: "middle",
+      },
+    },
   }));
 
   worksheet.eachRow((row, rowNumber) => {
@@ -38,6 +43,14 @@ export async function buildExcelBuffer({
         left: { style: "thin" },
         bottom: { style: "thin" },
         right: { style: "thin" },
+      };
+      cell.alignment = {
+        horizontal: "center",
+        vertical: "middle",
+        wrapText: true,
+      };
+      cell.font = {
+        size: 12,
       };
       if (rowNumber > 1 && cell.value instanceof Date) {
         cell.numFmt = "yyyy-mm-dd";

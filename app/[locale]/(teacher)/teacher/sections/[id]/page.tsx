@@ -1,4 +1,3 @@
-import { Link } from "@/i18n/navigation";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +18,7 @@ import {
 } from "@/app/(teacher)/teacher/actions";
 import { formatTimetableTimeRange } from "@/lib/formatter";
 import { getLocale, getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function TeacherSectionDetailPage({
   params,
@@ -58,11 +58,7 @@ export default async function TeacherSectionDetailPage({
       <PageHeader
         title={section.name}
         description={t("description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/teacher/sections">{t("back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

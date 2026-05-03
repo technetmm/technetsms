@@ -1,7 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, Calendar, Clock, MapPin, User } from "lucide-react";
+import {
+  BookOpen,
+  Users,
+  Calendar,
+  Clock,
+  MapPin,
+  User,
+  Eye,
+  TrendingUp,
+} from "lucide-react";
 import { getStudentEnrollments } from "@/app/[locale]/(student)/student/actions";
 import { formatDate } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
@@ -37,9 +46,6 @@ export default async function StudentCoursesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <div className="text-sm text-muted-foreground">
-          Timezone: {timeZone}
-        </div>
       </div>
 
       {/* Stats Cards */}
@@ -141,19 +147,26 @@ export default async function StudentCoursesPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>Room: {enrollment.section.room || "TBA"}</span>
+                      <span>Room: {enrollment.section.room || "-"}</span>
                     </div>
                   </div>
 
                   <div className="flex gap-2">
+                    <Link href={`/student/sections/${enrollment.sectionId}`}>
+                      <Button variant="outline" size="sm">
+                        <Eye className="h-4 w-4 mr-1" />
+                        View Details
+                      </Button>
+                    </Link>
                     <Link href={`/student/timetable`}>
                       <Button variant="outline" size="sm">
-                        <Clock className="h-4 w-4 mr-2" />
+                        <Clock className="h-4 w-4 mr-1" />
                         View Schedule
                       </Button>
                     </Link>
                     <Link href={`/student/results`}>
                       <Button variant="outline" size="sm">
+                        <TrendingUp className="h-4 w-4 mr-1" />
                         View Progress
                       </Button>
                     </Link>
@@ -257,7 +270,7 @@ export default async function StudentCoursesPage() {
       )}
 
       {/* Course Summary */}
-      <Card>
+      <Card id="course-summary">
         <CardHeader>
           <CardTitle>Course Summary</CardTitle>
         </CardHeader>

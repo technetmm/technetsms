@@ -34,33 +34,28 @@ export async function buildSimpleTablePdfBuffer({
   }
   doc.moveDown(1);
 
-  const startX = doc.x;
-  let y = doc.y;
-  const columnWidth = 500 / Math.max(1, headers.length);
+  const tableCapableDoc = doc as typeof doc & {
+    table?: (options: {
+      data: string[][];
+      defaultStyle?: { border?: number | boolean };
+      columnStyles?: Array<number | "*">;
+      rowStyles?:
+        | { border?: number | boolean }
+        | ((rowIndex: number) => { border?: number | boolean });
+    }) => unknown;
+  };
 
-  headers.forEach((header, index) => {
-    doc.fontSize(10).text(header, startX + index * columnWidth, y, {
-      width: columnWidth,
-    });
-  });
-
-  y += 18;
-  doc.moveTo(startX, y).lineTo(startX + headers.length * columnWidth, y).strokeColor("#ccc").stroke();
-  y += 8;
-
-  for (const row of rows) {
-    row.forEach((cell, index) => {
-      doc.fontSize(9).fillColor("#111").text(cell, startX + index * columnWidth, y, {
-        width: columnWidth,
-      });
-    });
-    y += 16;
-
-    if (y > 760) {
-      doc.addPage();
-      y = 40;
-    }
+  if (typeof tableCapableDoc.table !== "function") {
+    throw new Error("doc.table is not available in the current PDF runtime.");
   }
+
+  const data = [headers, ...rows];
+  tableCapableDoc.table({
+    data,
+    defaultStyle: { border: 1, align: "center" },
+    columnStyles: Array.from({ length: headers.length }, () => "*"),
+    rowStyles: (rowIndex) => (rowIndex === 0 ? { border: 1 } : { border: 1 }),
+  });
 
   doc.end();
   return bufferPromise;

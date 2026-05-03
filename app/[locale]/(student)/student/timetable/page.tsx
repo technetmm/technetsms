@@ -1,21 +1,18 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, Users } from "lucide-react";
-import { getStudentTimetable } from "@/app/[locale]/(student)/student/actions";
-import { formatTime, isCurrentTimeInRange } from "@/lib/timezone";
+import {
+  exportStudentTimetableToExcel,
+  exportStudentTimetableToPdf,
+  getStudentTimetable,
+} from "@/app/[locale]/(student)/student/actions";
 import { getTranslations } from "next-intl/server";
 import { TimetableGrid } from "@/components/shared/TimetableGrid";
-import { cn } from "@/lib/utils";
-import { getTimetableSlotBackgroundClass } from "@/lib/timetable-highlight";
-
-const DAYS_OF_WEEK = [
-  { key: "MON", label: "Monday" },
-  { key: "TUE", label: "Tuesday" },
-  { key: "WED", label: "Wednesday" },
-  { key: "THU", label: "Thursday" },
-  { key: "FRI", label: "Friday" },
-  { key: "SAT", label: "Saturday" },
-];
+import { TodaySchedule } from "@/components/shared/today-schedule";
+import {
+  DAYS_OF_WEEK,
+  JS_DAY_TO_TIMETABLE_DAY,
+} from "@/lib/timetable-highlight";
+import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 
 export default async function StudentTimetablePage() {
   const t = await getTranslations("StudentTimetable");
@@ -41,86 +38,27 @@ export default async function StudentTimetablePage() {
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
 
   return (
-    <div id="student-timetable" className="space-y-6">
+    <div id="student-timetable" className="min-w-0 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <div className="flex items-center gap-2"></div>
+        <div className="flex items-center gap-2">
+          <TimetableExportMenu
+            exportExcel={exportStudentTimetableToExcel}
+            exportPdf={exportStudentTimetableToPdf}
+          />
+        </div>
       </div>
 
       {/* Weekly Grid View */}
       <TimetableGrid timeZone={timeZone} slots={timetables} />
 
       {/* Today's Schedule Detail */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Today&apos;s Schedule
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {timetables.filter(
-            (t) => t.dayOfWeek === DAYS_OF_WEEK[todayIndex]?.key,
-          ).length === 0 ? (
-            <p className="text-muted-foreground">
-              No classes scheduled for today
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {timetables
-                .filter((t) => t.dayOfWeek === DAYS_OF_WEEK[todayIndex]?.key)
-                .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                .map((timetable) => {
-                  const isCurrent = isCurrentTimeInRange(
-                    timetable.startTime,
-                    timetable.endTime,
-                    timeZone,
-                  );
-
-                  return (
-                    <div
-                      key={timetable.id}
-                      className={cn(
-                        "flex items-center justify-between p-4 rounded-lg border",
-                        isCurrent && getTimetableSlotBackgroundClass("active"),
-                      )}
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="text-center">
-                          <div className="text-lg font-medium">
-                            {formatTime(
-                              new Date(`2024-01-01T${timetable.startTime}`),
-                              timeZone,
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="font-medium">
-                            {timetable.section.class.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {timetable.staff.name}
-                          </div>
-                          {timetable.room && (
-                            <div className="text-sm text-muted-foreground">
-                              Room {timetable.room}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {isCurrent && <Badge variant="default">Now</Badge>}
-                        <Badge variant="outline">
-                          {timetable.section.name}
-                        </Badge>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <TodaySchedule
+        timetableSlots={timetables.filter(
+          (t) => t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today],
+        )}
+        timeZone={timeZone}
+      />
 
       {/* Weekly Summary */}
       <div className="grid gap-4 md:grid-cols-3">

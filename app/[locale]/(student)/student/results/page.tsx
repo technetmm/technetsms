@@ -83,9 +83,6 @@ export default async function StudentResultsPage() {
             <Download className="h-4 w-4 mr-2" />
             Download Report
           </Button>
-          <div className="text-sm text-muted-foreground">
-            Timezone: {timeZone}
-          </div>
         </div>
       </div>
 

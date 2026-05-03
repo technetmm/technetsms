@@ -13,6 +13,7 @@ import {
 import { formatMoney } from "@/lib/formatter";
 import { InvoicePaymentForm } from "@/components/invoices/invoice-payment-form";
 import { InvoiceRefundForm } from "@/components/invoices/invoice-refund-form";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function InvoiceDetailPage({
   params,
@@ -38,9 +39,7 @@ export default async function InvoiceDetailPage({
         description="Billing breakdown, payment history, refunds, and PDF export."
         actions={
           <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/school/invoices">Back</Link>
-            </Button>
+            <BackButton variant="outline" />
             <Button asChild>
               <Link href={`/school/invoices/${invoice.id}/pdf`}>
                 Download Invoice

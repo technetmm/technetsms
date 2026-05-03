@@ -13,6 +13,7 @@ import {
 } from "@/lib/enum-labels";
 import { dateFormatter } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function StudentDetailPage({
   params,
@@ -40,9 +41,7 @@ export default async function StudentDetailPage({
         description="Student profile information."
         actions={
           <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href="/school/students">Back</Link>
-            </Button>
+            <BackButton variant="outline" />
             <Button asChild>
               <Link href={`/school/students/${student.id}/edit`}>Edit</Link>
             </Button>

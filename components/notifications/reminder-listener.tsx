@@ -23,10 +23,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ExternalLinkIcon, ClockIcon } from "lucide-react";
+import { UserRole } from "@/app/generated/prisma/enums";
 
 type ReminderSlot = RealtimeReminderSlot;
 
-const REMINDER_STORAGE_KEY = "teacher_reminder_notified_keys_v1";
+const REMINDER_STORAGE_KEY = "reminder_notified_keys_v1";
 
 function playReminderSound() {
   if (typeof window === "undefined") {
@@ -115,13 +116,14 @@ function writeStoredReminderKeys(keys: Set<string>) {
   }
 }
 
-export function TeacherReminderListener({
+export function ReminderListener({
   role,
   timeZone,
 }: {
   role: string;
   timeZone?: string;
 }) {
+  const supportsReminderRole = role === "TEACHER" || role === "STUDENT";
   const [slots, setSlots] = useState<ReminderSlot[]>([]);
   const [dialogSlot, setDialogSlot] = useState<ReminderSlot | null>(null);
   const nowContext = useTimetableNowContext(timeZone);
@@ -129,7 +131,7 @@ export function TeacherReminderListener({
   const notifiedSlotKeysRef = useRef(new Set<string>());
 
   useEffect(() => {
-    if (role !== "TEACHER" || typeof window === "undefined") {
+    if (!supportsReminderRole || typeof window === "undefined") {
       return;
     }
 
@@ -141,7 +143,7 @@ export function TeacherReminderListener({
 
     const fetchSlots = async () => {
       try {
-        const response = await fetch("/api/teacher/reminder-slots", {
+        const response = await fetch("/api/reminder-slots", {
           cache: "no-store",
         });
         if (!response.ok) {
@@ -171,10 +173,10 @@ export function TeacherReminderListener({
       window.removeEventListener("focus", onVisibilityOrFocus);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };
-  }, [role]);
+  }, [role, supportsReminderRole]);
 
   useEffect(() => {
-    if (role !== "TEACHER" || !nowContext || typeof window === "undefined") {
+    if (!supportsReminderRole || !nowContext || typeof window === "undefined") {
       return;
     }
 
@@ -251,7 +253,7 @@ export function TeacherReminderListener({
       persistedKeys.add(reminderKey);
     }
     writeStoredReminderKeys(persistedKeys);
-  }, [nowContext, role, slots, t]);
+  }, [nowContext, role, slots, supportsReminderRole, t]);
 
   return (
     <AlertDialog
@@ -322,6 +324,11 @@ export function TeacherReminderListener({
                           : `Started ${Math.abs(startsInMinutes)} minute${Math.abs(startsInMinutes) !== 1 ? "s" : ""} ago`}
                   </p>
                   <p>Room: {dialogSlot.room || "Not specified"}</p>
+                  {role === UserRole.STUDENT ? (
+                    <p>
+                      Instructor(s): {dialogSlot.staff?.name || "Not specified"}
+                    </p>
+                  ) : null}
                 </div>
               );
             })()}
@@ -333,7 +340,7 @@ export function TeacherReminderListener({
                 href={dialogSlot.section.meetingLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 py-2"
               >
                 <ExternalLinkIcon className="h-4 w-4" />
                 Join Meeting
@@ -342,12 +349,12 @@ export function TeacherReminderListener({
           ) : (
             <AlertDialogAction
               onClick={() => setDialogSlot(null)}
-              className="flex-1"
+              className="flex-1 py-2"
             >
               Got it
             </AlertDialogAction>
           )}
-          <AlertDialogCancel className="flex-1" variant={"destructive"}>
+          <AlertDialogCancel className="flex-1 py-2" variant={"destructive"}>
             Dismiss
           </AlertDialogCancel>
         </AlertDialogFooter>
