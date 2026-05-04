@@ -90,6 +90,7 @@ export default async function SchoolAccountsPage({
       <AccountTable
         users={usersResult.items}
         roleLabelByRole={roleLabelByRole}
+        actorRole={session?.user?.role}
         timeZone={timeZone}
         pagination={{
           page: usersResult.page,
