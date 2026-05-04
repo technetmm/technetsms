@@ -1,24 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Calendar,
-  Clock,
-  DollarSign,
-  Bell,
-  BookOpen,
-  TrendingUp,
-} from "lucide-react";
+import { Clock, DollarSign, Bell, BookOpen, TrendingUp } from "lucide-react";
 import { getStudentDashboard } from "@/app/[locale]/(student)/student/actions";
-import { formatDate, formatTime, isCurrentTimeInRange } from "@/lib/timezone";
+import { formatDate } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { formatMoney } from "@/lib/formatter";
 import { prisma } from "@/lib/prisma";
 import { getServerAuth } from "@/auth";
 import { Currency as CurrencyEnum } from "@/app/generated/prisma/enums";
-import { cn } from "@/lib/utils";
-import { getTimetableSlotBackgroundClass } from "@/lib/timetable-highlight";
+import { TodayTimetable } from "@/components/shared/today-timetable";
 
 export default async function StudentDashboardPage() {
   const t = await getTranslations("StudentDashboard");
@@ -125,63 +117,7 @@ export default async function StudentDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Today&apos;s Timetable
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {todayTimetable.length === 0 ? (
-              <p className="text-muted-foreground">
-                No classes scheduled for today
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {todayTimetable.map((slot) => {
-                  const isCurrent = isCurrentTimeInRange(
-                    slot.startTime,
-                    slot.endTime,
-                    session?.user.timeZone,
-                  );
-                  return (
-                    <Link
-                      key={slot.id}
-                      href={`/teacher/sections/${slot.section.id}`}
-                      className={cn(
-                        "flex items-center justify-between rounded-lg border p-3 cursor-pointer hover:bg-muted",
-                        isCurrent && getTimetableSlotBackgroundClass("active"),
-                      )}
-                    >
-                      <div>
-                        <div className="font-medium">
-                          {slot.section.class.name}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {slot.section.name}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={isCurrent ? "default" : "outline"}>
-                          {formatTime(
-                            new Date(`2024-01-01T${slot.startTime}`),
-                            session?.user.timeZone,
-                          )}
-                        </Badge>
-                        {slot.room ? (
-                          <span className="text-sm text-muted-foreground">
-                            Room {slot.room}
-                          </span>
-                        ) : null}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <TodayTimetable timetableSlots={todayTimetable} timeZone={timeZone} />
 
         <Card>
           <CardHeader>

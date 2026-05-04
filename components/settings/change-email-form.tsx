@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useRouter } from "next/navigation";
 
 const initialState = { status: "idle" as const };
@@ -101,10 +102,9 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
             <Label htmlFor="email-password">
               {t("fields.confirmPassword")}
             </Label>
-            <Input
+            <PasswordInput
               id="email-password"
               name="password"
-              type="password"
               required
             />
           </div>

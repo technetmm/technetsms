@@ -21,6 +21,8 @@ export type TimetableSlot = {
     name: string;
     meetingLink?: string | null;
     class: { name: string };
+    enrollments: { student: { name: string } }[];
+    staffMappings: { staff: { name: string; gender: Gender } }[];
   };
   staff?: {
     name: string;

@@ -26,8 +26,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 const initialState: StaffActionState = { status: "idle" };
 
@@ -189,10 +189,9 @@ export function StaffRowActionsMenu({
               <Label htmlFor={`new-password-${targetUserId}`}>
                 {securityT("dialog.newPassword")}
               </Label>
-              <Input
+              <PasswordInput
                 id={`new-password-${targetUserId}`}
                 name="newPassword"
-                type="password"
                 minLength={8}
                 required
               />
@@ -202,10 +201,9 @@ export function StaffRowActionsMenu({
               <Label htmlFor={`confirm-password-${targetUserId}`}>
                 {securityT("dialog.confirmPassword")}
               </Label>
-              <Input
+              <PasswordInput
                 id={`confirm-password-${targetUserId}`}
                 name="confirmPassword"
-                type="password"
                 minLength={8}
                 required
               />

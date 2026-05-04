@@ -17,8 +17,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 const initialState: StaffActionState = { status: "idle" };
 
@@ -95,10 +95,9 @@ export function StaffSecurityActions({
               <Label htmlFor={`new-password-${targetUserId}`}>
                 {t("dialog.newPassword")}
               </Label>
-              <Input
+              <PasswordInput
                 id={`new-password-${targetUserId}`}
                 name="newPassword"
-                type="password"
                 minLength={8}
                 required
               />
@@ -108,10 +107,9 @@ export function StaffSecurityActions({
               <Label htmlFor={`confirm-password-${targetUserId}`}>
                 {t("dialog.confirmPassword")}
               </Label>
-              <Input
+              <PasswordInput
                 id={`confirm-password-${targetUserId}`}
                 name="confirmPassword"
-                type="password"
                 minLength={8}
                 required
               />

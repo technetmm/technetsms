@@ -80,16 +80,6 @@ export async function getStudentDashboard() {
   if (!scope.studentId) return null;
 
   const today = new Date();
-  const todayStart = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  );
-  const todayEnd = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() + 1,
-  );
 
   const [enrollments, attendanceStats, invoices, notifications, timetables] =
     await Promise.all([
@@ -178,10 +168,15 @@ export async function getStudentDashboard() {
         include: {
           section: {
             include: {
-              class: true,
+              class: { select: { name: true } },
+              enrollments: { select: { student: { select: { name: true } } } },
+              staffMappings: {
+                include: {
+                  staff: { select: { name: true, gender: true } },
+                },
+              },
             },
           },
-          staff: true,
         },
         orderBy: { startTime: "asc" },
       }),
@@ -226,10 +221,13 @@ export async function getStudentTimetable() {
       section: {
         include: {
           class: { select: { name: true } },
+          enrollments: { select: { student: { select: { name: true } } } },
+          staffMappings: {
+            select: {
+              staff: { select: { name: true, gender: true } },
+            },
+          },
         },
-      },
-      staff: {
-        select: { name: true, gender: true },
       },
     },
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
@@ -588,22 +586,5 @@ export async function updateStudentProfile(
     data: validatedData,
   });
 
-  return { success: true };
-}
-
-const passwordChangeSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-export async function changeStudentPassword(
-  data: z.infer<typeof passwordChangeSchema>,
-) {
-  const scope = await getStudentScope();
-
-  const validatedData = passwordChangeSchema.parse(data);
-
-  // This would need to be implemented with your password hashing logic
-  // For now, just return success
   return { success: true };
 }

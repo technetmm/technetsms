@@ -6,8 +6,14 @@ import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { changePasswordAction } from "@/app/(school)/school/settings/actions";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
@@ -26,7 +32,10 @@ function SubmitButton() {
 export function ChangePasswordForm() {
   const t = useTranslations("SettingsChangePasswordForm");
   const formRef = useRef<HTMLFormElement | null>(null);
-  const [state, formAction] = useActionState(changePasswordAction, initialState);
+  const [state, formAction] = useActionState(
+    changePasswordAction,
+    initialState,
+  );
 
   useEffect(() => {
     if (state.status === "success") {
@@ -47,23 +56,36 @@ export function ChangePasswordForm() {
       <CardContent>
         <form ref={formRef} action={formAction} className="space-y-4">
           <div className="grid gap-2">
-            <Label htmlFor="current-password">{t("fields.currentPassword")}</Label>
-            <Input id="current-password" name="currentPassword" type="password" required />
+            <Label htmlFor="current-password">
+              {t("fields.currentPassword")}
+            </Label>
+            <PasswordInput
+              id="current-password"
+              name="currentPassword"
+              required
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="new-password">{t("fields.newPassword")}</Label>
-            <Input id="new-password" name="newPassword" type="password" required />
+            <PasswordInput
+              id="new-password"
+              name="newPassword"
+              required
+            />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="confirm-password">{t("fields.confirmPassword")}</Label>
-            <Input id="confirm-password" name="confirmPassword" type="password" required />
+            <Label htmlFor="confirm-password">
+              {t("fields.confirmPassword")}
+            </Label>
+            <PasswordInput
+              id="confirm-password"
+              name="confirmPassword"
+              required
+            />
           </div>
-          <SubmitButton />
-          {state.status === "error" ? (
-            <p className="text-sm text-destructive" role="status">
-              {state.message}
-            </p>
-          ) : null}
+          <div className="flex justify-end">
+            <SubmitButton />
+          </div>
         </form>
       </CardContent>
     </Card>
