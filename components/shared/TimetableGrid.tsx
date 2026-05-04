@@ -19,6 +19,7 @@ export type TimetableSlot = {
   section: {
     id: string;
     name: string;
+    meetingLink?: string | null;
     class: { name: string };
   };
   staff?: {

@@ -14,6 +14,14 @@ import { getStudentFees } from "@/app/[locale]/(student)/student/actions";
 import { formatDate } from "@/lib/timezone";
 import { getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/formatter";
+import Link from "next/link";
+import { ScrollToTopButton } from "@/components/shared/scroll-to-top";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default async function StudentFeesPage() {
   const t = await getTranslations("StudentFees");
@@ -426,10 +434,29 @@ export default async function StudentFeesPage() {
                         Created: {formatDate(invoice.createdAt, timeZone)}
                       </div>
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm">
-                          <Download className="h-4 w-4 mr-2" />
-                          Download PDF
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant={"outline"}>
+                              Download Receipt
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/en/student/invoices/${invoice.id}/pdf?receipt=1`}
+                              >
+                                English (en)
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/my/student/invoices/${invoice.id}/pdf?receipt=1`}
+                              >
+                                Myanmar (my)
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                         {invoice.status !== "PAID" && (
                           <Button size="sm">
                             <CreditCard className="h-4 w-4 mr-2" />
@@ -445,6 +472,8 @@ export default async function StudentFeesPage() {
           )}
         </CardContent>
       </Card>
+
+      <ScrollToTopButton />
     </div>
   );
 }

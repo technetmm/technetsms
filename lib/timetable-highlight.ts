@@ -171,11 +171,11 @@ export function isTimetableSlotStartingSoon(
 
 export function getTimetableSlotBackgroundClass(state: TimetableSlotState) {
   if (state === "active") {
-    return "border-emerald-300 bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/40";
+    return "border-emerald-300 bg-emerald-100/70 dark:border-emerald-800 dark:bg-emerald-950/40 hover:bg-emerald-100/40";
   }
 
   if (state === "upcoming") {
-    return "border-sky-300 bg-sky-100/60 dark:border-sky-800 dark:bg-sky-950/40";
+    return "border-sky-300 bg-sky-100/60 dark:border-sky-800 dark:bg-sky-950/40 hover:bg-sky-100/40";
   }
 
   if (state === "past") {

@@ -32,7 +32,6 @@ import {
   ShieldCheckIcon,
   TvMinimalIcon,
   DollarSignIcon,
-  DownloadIcon,
   AwardIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
@@ -276,16 +275,6 @@ export function AppSidebar({
           title: t("items.fees"),
           url: "/student/fees",
           icon: <DollarSignIcon />,
-        },
-      ],
-    },
-    {
-      label: t("groups.tools"),
-      items: [
-        {
-          title: t("items.downloads"),
-          url: "/student/downloads",
-          icon: <DownloadIcon />,
         },
       ],
     },

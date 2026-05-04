@@ -1,16 +1,17 @@
 import { prisma } from "@/lib/prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, Bell, BookOpen, TrendingUp } from "lucide-react";
+import { Calendar, Bell, BookOpen, TrendingUp } from "lucide-react";
 import { requireTeacherAccess } from "@/app/(teacher)/teacher/actions";
-import { formatDate, formatTime, isCurrentTimeInRange } from "@/lib/timezone";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { getTimetableSlotBackgroundClass } from "@/lib/timetable-highlight";
+import { TodayTimetable } from "@/components/shared/today-timetable";
+import { dateFormatter } from "@/lib/formatter";
+import { getLocale } from "next-intl/server";
+import NextClass from "@/components/shared/next-class";
 
 export default async function TeacherDashboardPage() {
   const scope = await requireTeacherAccess();
+  const locale = await getLocale();
 
   if (!scope.schoolId || !scope.staffId) {
     return (
@@ -67,7 +68,7 @@ export default async function TeacherDashboardPage() {
         include: {
           section: {
             include: {
-              class: true,
+              class: { select: { name: true } },
             },
           },
           staff: {
@@ -101,14 +102,6 @@ export default async function TeacherDashboardPage() {
   const totalClasses = totalPresent + totalAbsent + totalLate + totalLeave;
   const attendanceRate =
     totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
-
-  const now = new Date();
-  const nextClass = todayTimetable.find((slot) => {
-    const [hour, minute] = slot.startTime.split(":").map(Number);
-    const slotTime = new Date();
-    slotTime.setHours(hour, minute, 0, 0);
-    return slotTime > now;
-  });
 
   return (
     <div className="space-y-6">
@@ -163,96 +156,12 @@ export default async function TeacherDashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Today&apos;s Timetable
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {todayTimetable.length === 0 ? (
-              <p className="text-muted-foreground">
-                No classes scheduled for today
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {todayTimetable.map((slot) => {
-                  const isCurrent = isCurrentTimeInRange(
-                    slot.startTime,
-                    slot.endTime,
-                    scope.timeZone,
-                  );
-                  return (
-                    <Link
-                      key={slot.id}
-                      href={`/teacher/sections/${slot.section.id}`}
-                      className={cn(
-                        "flex items-center justify-between rounded-lg border p-3 cursor-pointer hover:bg-muted",
-                        isCurrent && getTimetableSlotBackgroundClass("active"),
-                      )}
-                    >
-                      <div>
-                        <div className="font-medium">
-                          {slot.section.class.name}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          {slot.section.name}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant={isCurrent ? "default" : "outline"}>
-                          {formatTime(
-                            new Date(`2024-01-01T${slot.startTime}`),
-                            scope.timeZone,
-                          )}
-                        </Badge>
-                        {slot.room ? (
-                          <span className="text-sm text-muted-foreground">
-                            Room {slot.room}
-                          </span>
-                        ) : null}
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <TodayTimetable
+          timetableSlots={todayTimetable}
+          timeZone={scope.timeZone}
+        />
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5" />
-              Next Class
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {nextClass ? (
-              <Link
-                href={
-                  nextClass.section.meetingLink ||
-                  `/teacher/sections/${nextClass.section.id}`
-                }
-                className={
-                  "flex flex-col rounded-lg border p-3 cursor-pointer hover:bg-muted"
-                }
-                title="Click to join the meeting when the class has meeting link. If not available, click to view the class details."
-              >
-                <div className="font-bold">{nextClass.section.name}</div>
-                <div className="text-sm text-muted-foreground">
-                  {nextClass.section.class.name}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {nextClass.room || "No room assigned"}
-                </div>
-              </Link>
-            ) : (
-              <p className="text-muted-foreground">No more classes today</p>
-            )}
-          </CardContent>
-        </Card>
+        <NextClass timetableSlots={todayTimetable} timeZone={scope.timeZone} />
       </div>
 
       {notifications.length > 0 ? (
@@ -275,7 +184,7 @@ export default async function TeacherDashboardPage() {
                     {notification.message}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {formatDate(notification.createdAt, scope.timeZone)}
+                    {dateFormatter(locale).format(notification.createdAt)}
                   </div>
                 </div>
               ))}
