@@ -1,5 +1,6 @@
 import puppeteer from "puppeteer";
 import { getPdfFontPath } from "@/lib/export/pdf-font";
+import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
 
 function escapeHtml(value: string) {
   return value
@@ -116,13 +117,7 @@ export async function buildSimpleTablePdfBuffer({
   locale?: string;
 }) {
   const html = buildSimpleTableHtml({ title, subtitle, headers, rows, locale });
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
-
-  const browser = await puppeteer.launch({
-    headless: true,
-    ...(executablePath ? { executablePath } : { channel: "chrome" }),
-    args: ["--allow-file-access-from-files", "--no-sandbox"],
-  });
+  const browser = await puppeteer.launch(await getPuppeteerLaunchOptions());
 
   try {
     const page = await browser.newPage();

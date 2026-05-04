@@ -1,6 +1,7 @@
 import puppeteer from "puppeteer";
 import { Currency, PaymentStatus } from "@/app/generated/prisma/enums";
 import { getPdfFontPath } from "@/lib/export/pdf-font";
+import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
 import { enumLabel, PAYMENT_STATUS_LABELS } from "../enum-labels";
 import { dateFormatter } from "../formatter";
 import { Decimal } from "@prisma/client/runtime/client";
@@ -396,13 +397,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
 
 export async function buildInvoicePdfBuffer(input: InvoicePdfInput) {
   const html = buildInvoiceHtml(input);
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
-
-  const browser = await puppeteer.launch({
-    headless: true,
-    ...(executablePath ? { executablePath } : { channel: "chrome" }),
-    args: ["--allow-file-access-from-files", "--no-sandbox"],
-  });
+  const browser = await puppeteer.launch(await getPuppeteerLaunchOptions());
 
   try {
     const page = await browser.newPage();
