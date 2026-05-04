@@ -19,9 +19,35 @@ function normalizeVercelLambdaRuntimeEnv() {
   }
 }
 
+function ensureLambdaLibraryPath() {
+  if (!process.env.VERCEL) return;
+
+  const existing = process.env.LD_LIBRARY_PATH ?? "";
+  const parts = existing
+    .split(":")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  const required = [
+    "/tmp/al2023/lib",
+    "/tmp/aws/lib",
+    "/var/task/lib",
+    "/var/lang/lib",
+    "/lib64",
+    "/usr/lib64",
+  ];
+
+  for (const path of required) {
+    if (!parts.includes(path)) parts.unshift(path);
+  }
+
+  process.env.LD_LIBRARY_PATH = parts.join(":");
+}
+
 export async function getPuppeteerLaunchOptions(): Promise<LaunchOptions> {
   if (process.env.VERCEL) {
     normalizeVercelLambdaRuntimeEnv();
+    ensureLambdaLibraryPath();
     const chromiumModule = await import("@sparticuz/chromium");
     const chromium = chromiumModule.default ?? chromiumModule;
     return {
