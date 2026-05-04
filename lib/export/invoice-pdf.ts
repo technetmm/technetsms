@@ -95,7 +95,7 @@ const MY_LABELS: InvoicePdfLabels = {
   invoiceNo: "ပြေစာအမှတ်",
   studentId: "ကျောင်းသားအမှတ်",
   issueDate: "ပြေစာထုတ်သည့်ရက်စွဲ",
-  dueDate: "နောက်ဆုံးပေးချေရမည်ရက်စွဲ",
+  dueDate: "နောက်ဆုံးပေးချေရမည့်ရက်စွဲ",
   date: "ရက်စွဲ",
   billedTo: "အမည်",
   contactInfoUnavailable: "ဆက်သွယ်ရန်အချက်အလက် မရရှိပါ",
@@ -342,10 +342,10 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
 
       <table>
         <tbody>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.invoiceNo)}:</span></td><td style="border: none;">${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.studentId)}:</span></td><td style="border: none;">${escapeHtml(input.studentId.slice(0, 8).toUpperCase())}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.billedTo)}:</span></td><td style="border: none;">${escapeHtml(input.studentName)}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.issueDate)}:</span></td><td style="border: none;">${escapeHtml(issueDate)}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.invoiceNo)}:</span></td><td style="border: none;">${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.studentId)}:</span></td><td style="border: none;">${escapeHtml(input.studentId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.billedTo)}:</span></td><td style="border: none;">${escapeHtml(input.studentName)}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.issueDate)}:</span></td><td style="border: none;">${escapeHtml(issueDate)}</td></tr>
           ${!input.receipt ? `<tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.dueDate)}:</span></td><td style="border: none;">${escapeHtml(dueDate)}</td></tr>` : ""}
         </tbody>
       </table>
