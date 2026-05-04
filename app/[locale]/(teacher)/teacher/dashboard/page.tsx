@@ -69,12 +69,12 @@ export default async function TeacherDashboardPage() {
           section: {
             include: {
               class: { select: { name: true } },
-            },
-          },
-          staff: {
-            select: {
-              name: true,
-              gender: true,
+              enrollments: { select: { student: { select: { name: true } } } },
+              staffMappings: {
+                select: {
+                  staff: { select: { name: true, gender: true } },
+                },
+              },
             },
           },
         },

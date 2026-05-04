@@ -11,6 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -204,7 +205,7 @@ export function StaffForm() {
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor="password">Account password</Label>
-            <Input id="password" name="password" type="password" />
+            <PasswordInput id="password" name="password" />
           </div>
         </CardContent>
       </Card>

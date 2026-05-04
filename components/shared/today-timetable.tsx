@@ -9,12 +9,13 @@ import {
 } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { TimetableSlot } from "./TimetableGrid";
-import { Gender } from "@/app/generated/prisma/enums";
+import { UserRole } from "@/app/generated/prisma/enums";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { formatTimetableTime } from "@/lib/formatter";
 import { useLocale } from "next-intl";
 import Link from "next/link";
 import { Button } from "../ui/button";
+import { useSession } from "next-auth/react";
 
 export function TodayTimetable({
   timetableSlots,
@@ -25,6 +26,11 @@ export function TodayTimetable({
 }) {
   const nowContext = useTimetableNowContext(timeZone);
   const locale = useLocale();
+  const { data: session } = useSession();
+
+  if (!session) {
+    return null;
+  }
 
   return (
     <Card className="lg:col-span-2">
@@ -64,7 +70,9 @@ export function TodayTimetable({
                         {timetable.section.name}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {`${timetable.staff?.gender === Gender.MALE ? "Sir. " : "Tr."} ${timetable.staff?.name}`}
+                        {session?.user.role === UserRole.STUDENT
+                          ? `${timetable.section.staffMappings.map((s) => (s.staff.gender === "MALE" ? "Sir. " + s.staff.name : "Tr. " + s.staff.name)).join(", ")}`
+                          : `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`}
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">
@@ -73,26 +81,9 @@ export function TodayTimetable({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {slotState === "active" && (
-                      <Badge variant="default" color="blue">
-                        Now
-                      </Badge>
-                    )}
-                    {slotState === "upcoming" && (
-                      <Badge variant="default" color="green">
-                        Upcoming
-                      </Badge>
-                    )}
-                    {slotState === "past" && (
-                      <Badge variant="default" color="gray">
-                        Finished
-                      </Badge>
-                    )}
-                    <Badge variant="outline">
-                      {formatTimetableTime(timetable.startTime, locale)}
-                    </Badge>
-                  </div>
+                  <Badge variant="outline">
+                    {formatTimetableTime(timetable.startTime, locale)}
+                  </Badge>
                 </Link>
               );
             })}

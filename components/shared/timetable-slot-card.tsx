@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   convertTimetableSlotToTimeZone,
   formatTimetableTimeRange,
-  formatTimetableTimeWithTimeZone,
 } from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
@@ -70,17 +69,9 @@ export function TimetableSlotCard({
               ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone)
               : slot;
 
-          if (session?.user.role === UserRole.TEACHER) {
-            return formatTimetableTimeRange(
-              displaySlot.startTime,
-              displaySlot.endTime,
-              locale,
-              timeZone,
-            );
-          }
-
-          return formatTimetableTimeWithTimeZone(
+          return formatTimetableTimeRange(
             displaySlot.startTime,
+            displaySlot.endTime,
             locale,
             timeZone,
           );

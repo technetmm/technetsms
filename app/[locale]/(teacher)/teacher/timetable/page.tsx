@@ -39,37 +39,20 @@ export default async function TeacherTimetablePage() {
       endTime: true,
       room: true,
       section: {
-        select: {
-          id: true,
-          name: true,
+        include: {
           class: { select: { name: true } },
-        },
-      },
-      staff: {
-        select: {
-          name: true,
-          gender: true,
+          enrollments: { select: { student: { select: { name: true } } } },
+          staffMappings: {
+            include: {
+              staff: { select: { name: true, gender: true } },
+            },
+          },
         },
       },
     },
   });
 
-  const timetables = timetableSlots.map((item) => ({
-    id: item.id,
-    dayOfWeek: item.dayOfWeek,
-    startTime: item.startTime,
-    endTime: item.endTime,
-    room: item.room,
-    section: {
-      id: item.section.id,
-      name: item.section.name,
-      class: { name: item.section.class.name },
-    },
-    staff: {
-      name: item.staff.name || "Teacher",
-      gender: item.staff.gender || "Male",
-    },
-  }));
+  const timetables = timetableSlots;
 
   return (
     <div id="teacher-timetable" className="space-y-6">
