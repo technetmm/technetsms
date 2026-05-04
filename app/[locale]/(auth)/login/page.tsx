@@ -50,6 +50,7 @@ export default function LoginPage() {
   const [resolvedApprovalToken, setResolvedApprovalToken] = useState<
     string | null
   >(null);
+  const isApprovalCheckInFlightRef = useRef(false);
   const lastCredentialsRef = useRef<{
     email: string;
     password: string;
@@ -98,7 +99,7 @@ export default function LoginPage() {
         clearPendingLoginCredentials();
         const normalizedEmail = email.trim().toLowerCase();
         router.push(
-          `/verify-email?email=${encodeURIComponent(normalizedEmail)}`,
+          `/verify-email?email=${encodeURIComponent(normalizedEmail)}&type=sign_up`,
         );
         return;
       }
@@ -185,21 +186,33 @@ export default function LoginPage() {
 
     let active = true;
     const checkApproval = async () => {
+      if (isApprovalCheckInFlightRef.current) return;
+      isApprovalCheckInFlightRef.current = true;
+
       const credentials = lastCredentialsRef.current;
-      if (!credentials || !active) return;
+      if (!credentials || !active) {
+        isApprovalCheckInFlightRef.current = false;
+        return;
+      }
 
       const response = await fetch(
         `/api/auth/device-approvals/status?token=${encodeURIComponent(approvalToken)}`,
         { cache: "no-store" },
       ).catch(() => null);
 
-      if (!response || !active) return;
+      if (!response || !active) {
+        isApprovalCheckInFlightRef.current = false;
+        return;
+      }
       const data = (await response.json().catch(() => null)) as {
         status?: string;
       } | null;
       const status = data?.status;
 
-      if (status === "PENDING") return;
+      if (status === "PENDING") {
+        isApprovalCheckInFlightRef.current = false;
+        return;
+      }
 
       if (status === "APPROVED") {
         const result = await attemptSignIn(
@@ -223,6 +236,7 @@ export default function LoginPage() {
             router.push(
               `/login/2fa?approvalToken=${encodeURIComponent(approvalToken)}`,
             );
+            isApprovalCheckInFlightRef.current = false;
             return;
           }
 
@@ -240,6 +254,7 @@ export default function LoginPage() {
             router.push(
               `/login/2fa?approvalToken=${encodeURIComponent(approvalToken)}`,
             );
+            isApprovalCheckInFlightRef.current = false;
             return;
           }
 
@@ -256,6 +271,7 @@ export default function LoginPage() {
           setApprovalToken(null);
           setResolvedApprovalToken(null);
           clearPendingLoginCredentials();
+          isApprovalCheckInFlightRef.current = false;
           return;
         }
 
@@ -264,6 +280,7 @@ export default function LoginPage() {
         setApprovalToken(null);
         setResolvedApprovalToken(null);
         router.push("/");
+        isApprovalCheckInFlightRef.current = false;
         return;
       }
 
@@ -280,6 +297,7 @@ export default function LoginPage() {
       setApprovalToken(null);
       setResolvedApprovalToken(null);
       clearPendingLoginCredentials();
+      isApprovalCheckInFlightRef.current = false;
     };
 
     const intervalId = window.setInterval(() => {
@@ -291,6 +309,7 @@ export default function LoginPage() {
     return () => {
       active = false;
       window.clearInterval(intervalId);
+      isApprovalCheckInFlightRef.current = false;
     };
   }, [approvalToken, router, t]);
 

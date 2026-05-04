@@ -1014,31 +1014,44 @@ export async function resendEmailChangeCodeAction(
 }
 
 export async function checkEmailVerified({ email, type }: CheckEmailVerified) {
-  const session = await getServerAuth();
-  if (!session?.user.id) {
-    return unauthorized();
-  }
-
   if (!email || !type || (type !== "change_email" && type !== "sign_up")) {
     return forbidden();
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { email: true },
-  });
+  if (type === "change_email") {
+    const session = await getServerAuth();
+    if (!session?.user.id) {
+      return unauthorized();
+    }
 
-  const normalizedEmail = normalizeEmail(email);
-  if (user?.email === normalizedEmail) {
-    return redirect("..");
+    const user = await prisma.user.findUnique({
+      where: { id: session?.user.id },
+      select: { email: true },
+    });
+
+    const normalizedEmail = normalizeEmail(email);
+    if (user?.email === normalizedEmail) {
+      return redirect("..");
+    }
+
+    const newEmailAccount = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { emailVerifiedAt: true },
+    });
+
+    if (Boolean(newEmailAccount?.emailVerifiedAt)) {
+      return redirect("..");
+    }
+  } else if (type === "sign_up") {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { emailVerifiedAt: true },
+    });
+
+    if (Boolean(user?.emailVerifiedAt)) {
+      return redirect("..");
+    }
   }
 
-  const newEmailAccount = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-    select: { emailVerifiedAt: true },
-  });
-
-  if (Boolean(newEmailAccount?.emailVerifiedAt)) {
-    redirect("..");
-  }
+  return null;
 }
