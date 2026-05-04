@@ -5,7 +5,6 @@ import { Progress } from "@/components/ui/progress";
 import {
   DollarSign,
   Calendar,
-  Download,
   CreditCard,
   AlertCircle,
   CheckCircle,
