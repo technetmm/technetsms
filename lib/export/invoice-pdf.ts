@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer";
 import { Currency, PaymentStatus } from "@/app/generated/prisma/enums";
-import { getPdfFontPath } from "@/lib/export/pdf-font";
+import { getPdfFontDataUri } from "@/lib/export/pdf-font";
 import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
 import { enumLabel, PAYMENT_STATUS_LABELS } from "../enum-labels";
 import { dateFormatter } from "../formatter";
@@ -154,10 +154,15 @@ function escapeHtml(value: string) {
 
 function buildInvoiceHtml(input: InvoicePdfInput) {
   const labels = resolveLocaleLabels(input.locale);
-  const fontPath = getPdfFontPath(input.locale);
-  if (!fontPath) {
-    throw new Error("Unable to resolve bundled TTF font for PDF rendering.");
-  }
+  const fontDataUri = getPdfFontDataUri(input.locale);
+  const fontFaceCss = fontDataUri
+    ? `@font-face {
+        font-family: "InvoiceFont";
+        src: url("${fontDataUri}") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+      }`
+    : "";
 
   const remaining = Math.max(0, input.finalAmount - input.paidAmount);
   const issueDate = dateFormatter(input.locale, {
@@ -181,12 +186,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
   <head>
     <meta charset="utf-8" />
     <style>
-      @font-face {
-        font-family: "InvoiceFont";
-        src: url("file://${fontPath}") format("truetype");
-        font-weight: 100 900;
-        font-style: normal;
-      }
+      ${fontFaceCss}
       * {
         box-sizing: border-box;
       }

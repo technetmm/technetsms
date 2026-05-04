@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer";
-import { getPdfFontPath } from "@/lib/export/pdf-font";
+import { getPdfFontDataUri } from "@/lib/export/pdf-font";
 import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
 
 function escapeHtml(value: string) {
@@ -24,10 +24,15 @@ function buildSimpleTableHtml({
   rows: string[][];
   locale: string;
 }) {
-  const fontPath = getPdfFontPath(locale);
-  if (!fontPath) {
-    throw new Error("Unable to resolve bundled TTF font for PDF rendering.");
-  }
+  const fontDataUri = getPdfFontDataUri(locale);
+  const fontFaceCss = fontDataUri
+    ? `@font-face {
+        font-family: "PdfExportFont";
+        src: url("${fontDataUri}") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+      }`
+    : "";
 
   const headHtml = headers
     .map((header) => `<th>${escapeHtml(header)}</th>`)
@@ -44,12 +49,7 @@ function buildSimpleTableHtml({
   <head>
     <meta charset="utf-8" />
     <style>
-      @font-face {
-        font-family: "PdfExportFont";
-        src: url("file://${fontPath}") format("truetype");
-        font-weight: 100 900;
-        font-style: normal;
-      }
+      ${fontFaceCss}
       * { box-sizing: border-box; }
       body {
         margin: 0;

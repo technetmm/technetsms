@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 
 let cachedFontPath: string | null | undefined;
 const localeFontCache = new Map<string, string | null>();
+const fontDataUriCache = new Map<string, string>();
 
 function resolveDefaultPdfFontPath() {
   if (cachedFontPath !== undefined) {
@@ -74,4 +75,17 @@ export function getPdfFontPath(locale?: string) {
   const myanmarFont = resolveMyanmarPdfFontPath();
   localeFontCache.set("my", myanmarFont);
   return myanmarFont ?? resolveDefaultPdfFontPath();
+}
+
+export function getPdfFontDataUri(locale?: string) {
+  const fontPath = getPdfFontPath(locale);
+  if (!fontPath) return null;
+
+  const cached = fontDataUriCache.get(fontPath);
+  if (cached) return cached;
+
+  const fontBuffer = readFileSync(fontPath);
+  const dataUri = `data:font/ttf;base64,${fontBuffer.toString("base64")}`;
+  fontDataUriCache.set(fontPath, dataUri);
+  return dataUri;
 }
