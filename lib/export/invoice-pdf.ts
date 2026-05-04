@@ -1,9 +1,9 @@
 import puppeteer from "puppeteer";
 import { Currency, PaymentStatus } from "@/app/generated/prisma/enums";
-import { getPdfFontPath } from "@/lib/export/pdf-font";
+import { getPdfFontDataUri } from "@/lib/export/pdf-font";
 import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
 import { enumLabel, PAYMENT_STATUS_LABELS } from "../enum-labels";
-import { dateFormatter } from "../formatter";
+import { dateFormatter, formatMoney } from "../formatter";
 import { Decimal } from "@prisma/client/runtime/client";
 import { Prisma } from "@/app/generated/prisma/client";
 
@@ -95,7 +95,7 @@ const MY_LABELS: InvoicePdfLabels = {
   invoiceNo: "ပြေစာအမှတ်",
   studentId: "ကျောင်းသားအမှတ်",
   issueDate: "ပြေစာထုတ်သည့်ရက်စွဲ",
-  dueDate: "နောက်ဆုံးပေးချေရမည်ရက်စွဲ",
+  dueDate: "နောက်ဆုံးပေးချေရမည့်ရက်စွဲ",
   date: "ရက်စွဲ",
   billedTo: "အမည်",
   contactInfoUnavailable: "ဆက်သွယ်ရန်အချက်အလက် မရရှိပါ",
@@ -128,14 +128,6 @@ function resolveLocaleLabels(locale: string) {
   return locale.startsWith("my") ? MY_LABELS : EN_LABELS;
 }
 
-function formatCurrency(amount: number, currency: Currency, locale: string) {
-  return new Intl.NumberFormat(locale || "en", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
-
 function formatStatus(value: string, locale: string) {
   const normalizedLocale = locale.split("-")[0];
   const localized = STATUS_LABELS_BY_LOCALE[normalizedLocale]?.[value];
@@ -154,10 +146,15 @@ function escapeHtml(value: string) {
 
 function buildInvoiceHtml(input: InvoicePdfInput) {
   const labels = resolveLocaleLabels(input.locale);
-  const fontPath = getPdfFontPath(input.locale);
-  if (!fontPath) {
-    throw new Error("Unable to resolve bundled TTF font for PDF rendering.");
-  }
+  const fontDataUri = getPdfFontDataUri(input.locale);
+  const fontFaceCss = fontDataUri
+    ? `@font-face {
+        font-family: "InvoiceFont";
+        src: url("${fontDataUri}") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+      }`
+    : "";
 
   const remaining = Math.max(0, input.finalAmount - input.paidAmount);
   const issueDate = dateFormatter(input.locale, {
@@ -181,12 +178,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
   <head>
     <meta charset="utf-8" />
     <style>
-      @font-face {
-        font-family: "InvoiceFont";
-        src: url("file://${fontPath}") format("truetype");
-        font-weight: 100 900;
-        font-style: normal;
-      }
+      ${fontFaceCss}
       * {
         box-sizing: border-box;
       }
@@ -208,7 +200,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       }
       .top-left {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         gap: 4mm;
       }
       .accent {
@@ -221,13 +213,14 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
         font-size: 20mm;
         line-height: 0.9;
         letter-spacing: 0.5px;
+        margin-top: ${input.locale === "my" ? 18 : 0}px;
       }
       .top-right {
         text-align: right;
         font-size: 10px;
       }
       .school {
-        font-size: 18px;
+        font-size: 22px;
         font-weight: 700;
         margin-bottom: 4px;
       }
@@ -342,10 +335,10 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
 
       <table>
         <tbody>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.invoiceNo)}:</span></td><td style="border: none;">${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.studentId)}:</span></td><td style="border: none;">${escapeHtml(input.studentId.slice(0, 8).toUpperCase())}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.billedTo)}:</span></td><td style="border: none;">${escapeHtml(input.studentName)}</td></tr>
-          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.issueDate)}:</span></td><td style="border: none;">${escapeHtml(issueDate)}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.invoiceNo)}:</span></td><td style="border: none;">${escapeHtml(input.invoiceId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.studentId)}:</span></td><td style="border: none;">${escapeHtml(input.studentId.slice(0, 8).toUpperCase())}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.billedTo)}:</span></td><td style="border: none;">${escapeHtml(input.studentName)}</td></tr>
+          <tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "240px" : "100px"} ;"><span>${escapeHtml(labels.issueDate)}:</span></td><td style="border: none;">${escapeHtml(issueDate)}</td></tr>
           ${!input.receipt ? `<tr class="subtitle"><td style="border: none; width: ${input.locale === "my" ? "180px" : "100px"} ;"><span>${escapeHtml(labels.dueDate)}:</span></td><td style="border: none;">${escapeHtml(dueDate)}</td></tr>` : ""}
         </tbody>
       </table>
@@ -357,7 +350,7 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
           <thead>
             <tr>
               <th>${escapeHtml(labels.enrolledSections)}</th>
-              <th class="text-right">${escapeHtml(labels.total)}</th>
+              <th class="text-right">${escapeHtml(labels.tuitionFee)}</th>
             </tr>
           </thead>
           <tbody>
@@ -365,12 +358,11 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
               .map(
                 (e) =>
                   `<tr><td>${escapeHtml(e.section.class.name)}/${escapeHtml(e.section.name)}</td><td class="text-right">${escapeHtml(
-                    formatCurrency(
+                    formatMoney(
                       new Prisma.Decimal(e.section.class.fee)
                         .div(e.section.capacity)
                         .toNumber(),
                       input.currency,
-                      input.locale,
                     ),
                   )}</td></tr>`,
               )
@@ -380,10 +372,10 @@ function buildInvoiceHtml(input: InvoicePdfInput) {
       </section>
 
       <section class="totals">
-        <div class="totals-row"><span>${escapeHtml(labels.subtotal)}</span><span>${escapeHtml(formatCurrency(input.originalAmount, input.currency, input.locale))}</span></div>
-        <div class="totals-row"><span>${escapeHtml(labels.discount)}</span><span>-${escapeHtml(formatCurrency(input.discount, input.currency, input.locale))}</span></div>
-        <div class="totals-row"><span>${escapeHtml(labels.paid)}</span><span>${escapeHtml(formatCurrency(input.paidAmount, input.currency, input.locale))}</span></div>
-        <div class="totals-row totals-final"><span>${escapeHtml(labels.balanceDue)}</span><span>${escapeHtml(formatCurrency(remaining, input.currency, input.locale))}</span></div>
+        <div class="totals-row"><span>${escapeHtml(labels.subtotal)}</span><span>${escapeHtml(formatMoney(input.originalAmount, input.currency))}</span></div>
+        <div class="totals-row"><span>${escapeHtml(labels.discount)}</span><span>-${escapeHtml(formatMoney(input.discount, input.currency))}</span></div>
+        <div class="totals-row"><span>${escapeHtml(labels.paid)}</span><span>${escapeHtml(formatMoney(input.paidAmount, input.currency))}</span></div>
+        <div class="totals-row totals-final"><span>${escapeHtml(labels.balanceDue)}</span><span>${escapeHtml(formatMoney(remaining, input.currency))}</span></div>
         ${!input.receipt ? `<div class="status-pill">${escapeHtml(invoiceStatus)}</div>` : ""}
       </section>
 

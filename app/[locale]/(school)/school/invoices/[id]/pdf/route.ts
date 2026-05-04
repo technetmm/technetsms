@@ -81,7 +81,7 @@ export async function GET(
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename=invoice-${invoice.id.slice(0, 8)}.pdf`,
+      "Content-Disposition": `attachment; filename=${receipt ? "receipt" : "invoice"}-${invoice.id.slice(0, 8)}-${invoice.createdAt.toISOString()}.pdf; filename*=UTF-8''${receipt ? "receipt" : "invoice"}-${invoice.id.slice(0, 8)}-${Date.now()}.pdf`,
       "Cache-Control": "no-store",
     },
   });
