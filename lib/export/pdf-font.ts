@@ -13,6 +13,17 @@ function resolveDefaultPdfFontPath() {
     return cachedFontPath;
   }
 
+  const customEnglishCandidates = [
+    path.join(process.cwd(), "assets", "fonts", "Geist.ttf"),
+    path.join(process.cwd(), "public", "fonts", "Geist.ttf"),
+  ];
+  for (const fontPath of customEnglishCandidates) {
+    if (existsSync(fontPath)) {
+      cachedFontPath = fontPath;
+      return cachedFontPath;
+    }
+  }
+
   try {
     const nextPackageJson = require.resolve("next/package.json");
     const resolved = path.join(
@@ -48,9 +59,7 @@ function resolveDefaultPdfFontPath() {
 
 function resolveMyanmarPdfFontPath() {
   const candidates = [
-    path.join(process.cwd(), "assets", "fonts", "Pyidaungsu.ttf"),
-    path.join(process.cwd(), "public", "fonts", "Pyidaungsu.ttf"),
-    path.join(process.cwd(), "public", "fonts", "NotoSansMyanmar-Regular.ttf"),
+    path.join(process.cwd(), "public", "fonts", "NotoSansMyanmar.ttf"),
   ];
   for (const fontPath of candidates) {
     if (existsSync(fontPath)) {
