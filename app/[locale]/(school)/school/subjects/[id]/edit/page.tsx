@@ -1,11 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { SubjectForm } from "@/components/subjects/subject-form";
-import { getSubjectById, updateSubject } from "@/app/(school)/school/subjects/actions";
+import {
+  getSubjectById,
+  updateSubject,
+} from "@/app/(school)/school/subjects/actions";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function EditSubjectPage({
   params,
@@ -26,11 +28,7 @@ export default async function EditSubjectPage({
       <PageHeader
         title={t("edit.title")}
         description={t("edit.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/subjects">{t("edit.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <SubjectForm mode="edit" action={updateSubject} initialData={subject} />
     </div>

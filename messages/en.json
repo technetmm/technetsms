@@ -263,7 +263,9 @@
       "people": "People",
       "academics": "Academics",
       "schedule": "Schedule",
-      "finance": "Finance"
+      "finance": "Finance",
+      "tools": "Tools",
+      "account": "Account"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -271,7 +273,7 @@
       "deviceApprovals": "Device Approvals",
       "students": "Students",
       "staff": "Staff",
-      "users": "User Accounts",
+      "users": "Accounts",
       "subjects": "Subjects",
       "courses": "Courses",
       "classes": "Classes",
@@ -285,7 +287,13 @@
       "payroll": "Payroll",
       "exports": "Exports",
       "tenants": "Tenants",
-      "subscriptions": "Subscriptions"
+      "subscriptions": "Subscriptions",
+      "attendance": "Attendance",
+      "results": "Results",
+      "fees": "Fees",
+      "notifications": "Notifications",
+      "downloads": "Downloads",
+      "settings": "Settings"
     }
   },
   "NavUser": {
@@ -373,7 +381,7 @@
     }
   },
   "TeacherSettingsOverview": {
-    "title": "Teacher Settings",
+    "title": "Settings",
     "description": "Manage your account preferences and security settings.",
     "actions": {
       "securityStatus": "Security status",
@@ -406,6 +414,68 @@
     "security": {
       "title": "Security",
       "description": "Review your account protection status."
+    },
+    "language": {
+      "title": "Language",
+      "description": "Choose the language used across your dashboard."
+    },
+    "securitySnapshot": {
+      "title": "Security snapshot",
+      "description": "Review your protection status.",
+      "recommended": "Recommended",
+      "good": "Good",
+      "reviewSecurity": "Review security",
+      "twoFactor": {
+        "title": "Two-factor auth",
+        "description": "Add a second verification step."
+      },
+      "password": {
+        "title": "Password",
+        "description": "Updated regularly for safety."
+      }
+    },
+    "quickUpdates": {
+      "title": "Quick updates",
+      "description": "Common account changes.",
+      "updateProfilePhoto": "Update profile photo",
+      "changeEmail": "Change email",
+      "changePassword": "Change password"
+    }
+  },
+  "StudentSettingsOverview": {
+    "title": "Settings",
+    "description": "Manage your profile, preferences, and security settings.",
+    "actions": {
+      "securityStatus": "Security status",
+      "enable2fa": "Enable 2FA"
+    },
+    "overview": {
+      "title": "Settings overview",
+      "description": "Jump straight to the section you want to update."
+    },
+    "profilePhoto": {
+      "title": "Profile Photo",
+      "description": "Upload or remove your profile picture."
+    },
+    "theme": {
+      "title": "Theme",
+      "description": "Switch between light, dark, or system appearance."
+    },
+    "email": {
+      "title": "Email",
+      "description": "Update the email used to sign in."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Change your account password securely."
+    },
+    "twoFactorAuth": {
+      "title": "Two-Factor Auth",
+      "description": "Enable or disable two-factor authentication."
+    },
+    "security": {
+      "title": "Security",
+      "description": "Review security status and sessions."
     },
     "language": {
       "title": "Language",
@@ -621,6 +691,13 @@
           "room": "Room"
         },
         "days": {
+          "mon": "Monday",
+          "tue": "Tuesday",
+          "wed": "Wednesday",
+          "thu": "Thursday",
+          "fri": "Friday",
+          "sat": "Saturday",
+          "sun": "Sunday",
           "monday": "Monday",
           "tuesday": "Tuesday",
           "wednesday": "Wednesday",
@@ -1473,7 +1550,9 @@
           "pasteInto": "Paste into {day}",
           "editSlot": "Edit slot",
           "deleteSlot": "Delete slot",
-          "pasteCopiedHere": "Paste copied slot here"
+          "pasteCopiedHere": "Paste copied slot here",
+          "viewSection": "View section",
+          "createSlot": "Create Slot"
         },
         "messages": {
           "unableToMove": "Unable to move slot",
@@ -1741,11 +1820,13 @@
         "finalMax": "Final Max"
       },
       "generate": {
-        "button": "Generate Invoices",
+        "button": "Generate Invoice",
+        "student": "Student",
+        "studentPlaceholder": "Select student",
         "loading": "Generating...",
         "messages": {
-          "generated": "Invoices generated.",
-          "generateFailed": "Unable to generate invoices."
+          "generated": "Invoice generated.",
+          "generateFailed": "Unable to generate invoice."
         }
       },
       "bulkPaidAll": {
@@ -1858,10 +1939,10 @@
       }
     }
   },
-  "SchoolUsers": {
-    "title": "User Accounts",
-    "description": "Manage and review all user login accounts for this school.",
-    "empty": "No user accounts found for this school.",
+  "SchoolAccounts": {
+    "title": "Accounts",
+    "description": "Manage and review all login accounts for this school.",
+    "empty": "No accounts found for this school.",
     "unnamedUser": "Unnamed user",
     "filters": {
       "search": "Search",
@@ -1874,14 +1955,14 @@
       "createdTo": "Created To",
       "roleOptions": {
         "superAdmin": "Super Admin",
-        "schoolSuperAdmin": "School Owner",
+        "schoolSuperAdmin": "School Super Admin",
         "schoolAdmin": "School Admin",
         "teacher": "Teacher",
         "student": "Student"
       },
       "statusOptions": {
         "verified": "Verified",
-        "pending": "Pending Verification"
+        "pending": "Pending"
       }
     },
     "columns": {
@@ -1889,17 +1970,16 @@
       "email": "Email",
       "role": "Role",
       "created": "Created",
-      "status": "Status",
-      "actions": "Actions"
+      "status": "Status"
     },
     "status": {
       "verified": "Verified",
-      "pending": "Pending Verification"
+      "pending": "Pending"
     },
     "roleLabels": {
       "superAdmin": "Super Admin",
-      "schoolSuperAdmin": "School Owner",
-      "schoolAdmin": "Admin",
+      "schoolSuperAdmin": "School Super Admin",
+      "schoolAdmin": "School Admin",
       "teacher": "Teacher",
       "student": "Student"
     }
@@ -2216,6 +2296,23 @@
   },
   "UnauthorizedPage": {
     "title": "Unauthorized",
+    "description": "You do not have permission to access this page.",
+    "goDashboard": "Go to Dashboard"
+  },
+  "StudentTimetable": {
+    "title": "My Timetable"
+  },
+  "StudentCourses": {
+    "title": "My Courses"
+  },
+  "StudentResults": {
+    "title": "My Results"
+  },
+  "StudentFees": {
+    "title": "My Fees"
+  },
+  "ForbiddenPage": {
+    "title": "Forbidden",
     "description": "You do not have permission to access this page.",
     "goDashboard": "Go to Dashboard"
   }

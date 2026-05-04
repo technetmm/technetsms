@@ -1,61 +1,127 @@
-import { DayOfWeek } from "@/app/generated/prisma/enums";
-import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TeacherTimetableFilters } from "@/components/teacher/teacher-timetable-filters";
-import { TeacherTimetableTable } from "@/components/teacher/teacher-timetable-table";
+import { Calendar, Clock, Users } from "lucide-react";
+import { TimetableGrid } from "@/components/shared/TimetableGrid";
 import { TeacherAccessFallback } from "@/components/teacher/teacher-access-fallback";
 import {
-  getTeacherTimetable,
+  exportTeacherTimetableToExcel,
+  exportTeacherTimetableToPdf,
   requireTeacherAccess,
 } from "@/app/(teacher)/teacher/actions";
-import { parsePageParam } from "@/lib/pagination";
-import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";
+import { prisma } from "@/lib/prisma";
+import { TodaySchedule } from "@/components/shared/today-schedule";
+import {
+  DAYS_OF_WEEK,
+  JS_DAY_TO_TIMETABLE_DAY,
+} from "@/lib/timetable-highlight";
+import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 
-export default async function TeacherTimetablePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; q?: string; dayOfWeek?: string }>;
-}) {
-  const params = await searchParams;
-  const page = parsePageParam(params.page);
-  const q = parseTextParam(params.q);
-  const dayOfWeek = parseTableFilterEnumParam(params.dayOfWeek, [
-    DayOfWeek.MON,
-    DayOfWeek.TUE,
-    DayOfWeek.WED,
-    DayOfWeek.THU,
-    DayOfWeek.FRI,
-    DayOfWeek.SAT,
-    DayOfWeek.SUN,
-  ] as const);
-
-  const [t, scope, rows] = await Promise.all([
+export default async function TeacherTimetablePage() {
+  const [t, scope] = await Promise.all([
     getTranslations("TeacherSite.timetable"),
     requireTeacherAccess(),
-    getTeacherTimetable({ page, filters: { q, dayOfWeek } }),
   ]);
 
   if (!scope.schoolId || !scope.staffId) {
     return <TeacherAccessFallback />;
   }
 
+  const today = new Date().getDay();
+  const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
+
+  const timetableSlots = await prisma.timetable.findMany({
+    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+    select: {
+      id: true,
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      room: true,
+      section: {
+        include: {
+          class: { select: { name: true } },
+          enrollments: { select: { student: { select: { name: true } } } },
+          staffMappings: {
+            include: {
+              staff: { select: { name: true, gender: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const timetables = timetableSlots;
+
   return (
-    <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("filters")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TeacherTimetableFilters q={q} dayOfWeek={dayOfWeek} />
-        </CardContent>
-      </Card>
-      <TeacherTimetableTable
-        rows={rows}
+    <div id="teacher-timetable" className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <TimetableExportMenu
+          exportExcel={exportTeacherTimetableToExcel}
+          exportPdf={exportTeacherTimetableToPdf}
+        />
+      </div>
+
+      {/* Weekly Grid View */}
+      <TimetableGrid timeZone={scope.timeZone} slots={timetables} />
+
+      {/* Today's Schedule Detail */}
+      <TodaySchedule
+        timetableSlots={timetables.filter(
+          (t) => t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today],
+        )}
         timeZone={scope.timeZone}
-        searchParams={{ q: params.q, dayOfWeek: params.dayOfWeek, page: params.page }}
       />
+
+      {/* Weekly Summary */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{timetables.length}</div>
+            <p className="text-xs text-muted-foreground">This week</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Active Courses
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {new Set(timetables.map((slot) => slot.section.class.name)).size}
+            </div>
+            <p className="text-xs text-muted-foreground">Different subjects</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Today&apos;s Classes
+            </CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {
+                timetableSlots.filter(
+                  (slot) => slot.dayOfWeek === DAYS_OF_WEEK[todayIndex]?.key,
+                ).length
+              }
+            </div>
+            <p className="text-xs text-muted-foreground">Scheduled today</p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

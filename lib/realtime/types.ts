@@ -11,6 +11,7 @@ export type RealtimeReminderSlot = {
     class: { name: string };
     meetingLink?: string | null;
   };
+  staff: { name?: string };
 };
 
 export type RealtimePendingDeviceApprovalRequest = {

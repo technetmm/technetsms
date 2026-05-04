@@ -169,22 +169,13 @@ export async function enrollStudent(
         throw new Error("Section is full.");
       }
 
-      const originalAmount = new Prisma.Decimal(section.fee).div(
-        section.capacity,
-      );
       const parsedDiscountType = parsed.data.discountType as DiscountType;
       const parsedDiscountValue = new Prisma.Decimal(parsed.data.discountValue);
-      const discount = calculateDiscountAmount({
-        originalAmount,
-        discountType: parsedDiscountType,
-        discountValue: parsedDiscountValue,
-      });
-      const finalAmount = originalAmount.sub(discount);
       const billingType = section.billingType ?? BillingType.ONE_TIME;
       const billingDayOfMonth = normalizeBillingDay(tenant?.billingDayOfMonth);
       const enrollmentPeriod = getBillingPeriod(parsed.data.enrolledAt);
 
-      const enrollment = await tx.enrollment.create({
+      await tx.enrollment.create({
         data: {
           schoolId,
           studentId: parsed.data.studentId,
@@ -206,36 +197,6 @@ export async function enrollStudent(
           status: EnrollmentStatus.ACTIVE,
         },
       });
-
-      const dueDate =
-        billingType === BillingType.MONTHLY
-          ? buildDueDateForPeriod({
-              billingYear: enrollmentPeriod.billingYear,
-              billingMonth: enrollmentPeriod.billingMonth,
-              billingDayOfMonth,
-            })
-          : getDefaultDueDate();
-
-      const dueDatePeriod = getBillingPeriod(dueDate);
-      await tx.invoice.create({
-        data: {
-          schoolId,
-          studentId: parsed.data.studentId,
-          enrollmentId: enrollment.id,
-          invoiceType:
-            billingType === BillingType.MONTHLY
-              ? InvoiceType.MONTHLY
-              : InvoiceType.ONE_TIME,
-          billingYear: dueDatePeriod.billingYear,
-          billingMonth: dueDatePeriod.billingMonth,
-          originalAmount,
-          discount,
-          finalAmount,
-          paidAmount: new Prisma.Decimal(0),
-          status: PaymentStatus.UNPAID,
-          dueDate,
-        },
-      });
     });
   } catch (error) {
     const message =
@@ -253,7 +214,7 @@ export async function enrollStudent(
   revalidateLocalizedPath("/school/sections");
   return {
     status: "success",
-    message: "Student enrolled and invoice created.",
+    message: "Student enrolled successfully.",
     msgID: Date.now(),
   };
 }

@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import {
   createTimetableNowContext,
   type TimetableNowContext,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 
 export function useTimetableNowContext(timeZone?: string) {
-  const [nowContext, setNowContext] = useState<TimetableNowContext | null>(null);
+  const [nowContext, setNowContext] = useState<TimetableNowContext | null>(
+    null,
+  );
 
   useEffect(() => {
     const syncNowContext = () => {

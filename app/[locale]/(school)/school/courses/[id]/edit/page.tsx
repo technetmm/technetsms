@@ -1,12 +1,14 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { CourseForm } from "@/components/courses/course-form";
-import { getCourseById, updateCourse } from "@/app/(school)/school/courses/actions";
+import {
+  getCourseById,
+  updateCourse,
+} from "@/app/(school)/school/courses/actions";
 import { getSubjects } from "@/app/(school)/school/subjects/actions";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 export default async function EditCoursePage({
   params,
@@ -31,11 +33,7 @@ export default async function EditCoursePage({
       <PageHeader
         title={t("edit.title")}
         description={t("edit.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href="/school/courses">{t("edit.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <CourseForm
         mode="edit"

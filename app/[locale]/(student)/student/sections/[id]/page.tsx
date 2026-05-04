@@ -118,16 +118,18 @@ export default async function SectionDetailsPage({
                   <h4 className="text-sm font-medium text-muted-foreground">
                     {t("sectionInfo.capacity")}
                   </h4>
-                  <p className="mt-1">
+                  <div className="mt-1">
                     <Badge
                       variant={isFull ? "outline" : "default"}
                       className={
                         isFull ? "text-destructive border-destructive/40" : ""
                       }
                     >
-                      {activeEnrollments} / {section.capacity}
+                      <span>
+                        {activeEnrollments} / {section.capacity}
+                      </span>
                     </Badge>
-                  </p>
+                  </div>
                 </div>
                 {section.room && (
                   <div>
@@ -142,16 +144,15 @@ export default async function SectionDetailsPage({
                     <h4 className="text-sm font-medium text-muted-foreground">
                       {t("sectionInfo.meetingLink")}
                     </h4>
-                    <p className="mt-1">
+                    <Button asChild size="sm" className="mt-1">
                       <a
                         href={section.meetingLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline underline-offset-4"
                       >
                         {t("sectionInfo.joinMeeting")}
                       </a>
-                    </p>
+                    </Button>
                   </div>
                 )}
                 {section.branch && (
@@ -167,7 +168,11 @@ export default async function SectionDetailsPage({
                     {t("sectionInfo.enrolledSince")}
                   </h4>
                   <p className="mt-1">
-                    {formatCalendarDate(enrollment.enrolledAt, locale, timeZone)}
+                    {formatCalendarDate(
+                      enrollment.enrolledAt,
+                      locale,
+                      timeZone,
+                    )}
                   </p>
                 </div>
               </div>
@@ -252,9 +257,19 @@ export default async function SectionDetailsPage({
                         {mapping.staff.email}
                       </p>
                       {mapping.staff.phone && (
-                        <p className="text-sm text-muted-foreground">
-                          {mapping.staff.phone}
-                        </p>
+                        <ul className="text-sm text-muted-foreground">
+                          {mapping.staff.phone.includes(",") ? (
+                            mapping.staff.phone.split(",").map((phone) => (
+                              <li key={phone}>
+                                <Link href={`tel:${phone}`}>{phone}</Link>
+                              </li>
+                            ))
+                          ) : (
+                            <Link href={`tel:${mapping.staff.phone}`}>
+                              {mapping.staff.phone}
+                            </Link>
+                          )}
+                        </ul>
                       )}
                     </div>
                   ))}

@@ -19,8 +19,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { useRouter } from "@/i18n/navigation";
 import { formatUserDateTime } from "@/lib/formatter";
@@ -112,10 +112,9 @@ export function SecuritySettings({
                       <Label htmlFor="disable-password">
                         {t("twoFactor.confirmPassword")}
                       </Label>
-                      <Input
+                      <PasswordInput
                         id="disable-password"
                         name="password"
-                        type="password"
                         required
                       />
                     </div>

@@ -1,0 +1,115 @@
+"use client";
+
+import { Link } from "@/i18n/navigation";
+import { Badge } from "@/components/ui/badge";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
+import {
+  getTimetableSlotBackgroundClass,
+  getTimetableSlotState,
+} from "@/lib/timetable-highlight";
+import { cn } from "@/lib/utils";
+import { useLocale, useTranslations } from "next-intl";
+import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
+import { useCountdownTimer } from "@/hooks/use-countdown-timer";
+import { Gender, UserRole, type DayOfWeek } from "@/app/generated/prisma/enums";
+import { APP_TIME_ZONE } from "@/lib/app-time";
+import { useSession } from "next-auth/react";
+
+type TimetableSlot = {
+  id: string;
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  room: string | null;
+  section: {
+    id: string;
+    name: string;
+    class: { name: string };
+  };
+  staff?: {
+    name: string;
+    gender: Gender;
+  };
+};
+
+export function TimetableSlotCard({
+  slot,
+  timeZone,
+}: {
+  slot: TimetableSlot;
+  timeZone?: string;
+}) {
+  const t = useTranslations("TeacherSite.dashboard.timetable");
+  const locale = useLocale();
+  const nowContext = useTimetableNowContext(timeZone);
+  const { startsIn, remaining } = useCountdownTimer(slot, timeZone);
+  const { data: session } = useSession();
+  const pathname =
+    session?.user.role === UserRole.TEACHER ? "/teacher" : "/student";
+
+  const slotState = nowContext
+    ? getTimetableSlotState(slot, nowContext)
+    : "default";
+
+  return (
+    <Link
+      href={`${pathname}/sections/${slot.section.id}`}
+      className={cn(
+        "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        getTimetableSlotBackgroundClass(slotState),
+      )}
+    >
+      <div className="font-bold">
+        {(() => {
+          const displaySlot =
+            timeZone && timeZone !== APP_TIME_ZONE
+              ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone)
+              : slot;
+
+          return formatTimetableTimeRange(
+            displaySlot.startTime,
+            displaySlot.endTime,
+            locale,
+            timeZone,
+          );
+        })()}
+      </div>
+      <div className="mt-1 font-medium text-foreground">
+        {slot.section.name}
+      </div>
+      {slot.staff && (
+        <div className="mt-1 text-muted-foreground font-semibold">
+          {slot.staff.gender === Gender.MALE ? "Sir. " : "Tr. "}
+          {slot.staff.name}
+        </div>
+      )}
+      <div className="text-[11px] text-muted-foreground mt-1">
+        {slot.section.class.name}
+      </div>
+      {remaining != null ? (
+        <Badge
+          className="mt-2 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+          variant="outline"
+        >
+          {t("endingSoon", { minutes: remaining })}
+        </Badge>
+      ) : null}
+      {startsIn != null ? (
+        <Badge
+          className="mt-2 border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+          variant="outline"
+        >
+          {t("startingSoon", { minutes: startsIn })}
+        </Badge>
+      ) : null}
+      {slot.room ? (
+        <Badge className="mt-2" variant="outline">
+          {slot.room}
+        </Badge>
+      ) : null}
+    </Link>
+  );
+}

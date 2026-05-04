@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
 import { prisma } from "@/lib/prisma/client";
 import { PageHeader } from "@/components/shared/page-header";
-import { Button } from "@/components/ui/button";
 import { StaffEditForm } from "@/components/staff/staff-edit-form";
 import { getTranslations } from "next-intl/server";
+import { BackButton } from "@/components/shared/back-button";
 
 function toDateInput(value: Date | null) {
   if (!value) return "";
@@ -40,11 +39,7 @@ export default async function EditStaffPage({
       <PageHeader
         title={t("edit.title")}
         description={t("edit.description")}
-        actions={
-          <Button asChild variant="outline">
-            <Link href={`/school/staff/${staff.id}`}>{t("edit.back")}</Link>
-          </Button>
-        }
+        actions={<BackButton variant="outline" />}
       />
       <StaffEditForm
         staff={{

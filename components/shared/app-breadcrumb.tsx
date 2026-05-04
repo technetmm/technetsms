@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Link, usePathname } from "@/i18n/navigation";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 function toTitleCase(segment: string) {
   return segment
@@ -21,12 +22,25 @@ export function AppBreadcrumb() {
   const pathname = usePathname();
   const t = useTranslations("Breadcrumb");
   const segments = pathname.split("/").filter(Boolean);
+  const isMobile = useIsMobile();
 
   const crumbs = segments.map((segment, index) => {
     const href = `/${segments.slice(0, index + 1).join("/")}`;
     const label = t.has(segment) ? t(segment) : toTitleCase(segment);
     return { href, label };
   });
+
+  if (isMobile) {
+    return (
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbPage>{crumbs[1].label}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    );
+  }
 
   if (crumbs.length === 0) {
     return (

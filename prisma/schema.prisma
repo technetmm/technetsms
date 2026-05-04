@@ -263,6 +263,7 @@ model Student {
   schoolId      String
   branchId      String?
   name          String
+  otherName     String?
   gender        Gender
   dob           DateTime?
   admissionDate DateTime
@@ -552,7 +553,7 @@ model Invoice {
   id             String        @id @default(cuid())
   schoolId       String
   studentId      String
-  enrollmentId   String
+  enrollmentId   String?
   invoiceType    InvoiceType   @default(ONE_TIME)
   billingYear    Int?
   billingMonth   Int?
@@ -567,10 +568,10 @@ model Invoice {
 
   tenant     Tenant     @relation(fields: [schoolId], references: [id])
   student    Student    @relation(fields: [studentId], references: [id])
-  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
   payments   Payment[]
 
-  @@unique([enrollmentId, billingYear, billingMonth])
+  @@unique([schoolId, studentId, invoiceType, billingYear, billingMonth])
   @@index([schoolId])
   @@index([studentId])
   @@index([enrollmentId])

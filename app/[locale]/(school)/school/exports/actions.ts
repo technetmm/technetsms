@@ -8,6 +8,7 @@ import { saveExportFile } from "@/lib/export/storage";
 import { logAction } from "@/lib/audit-log";
 import { Currency } from "@/app/generated/prisma/enums";
 import { formatMoney } from "@/lib/formatter";
+import { getLocale } from "next-intl/server";
 
 export type ExportState = {
   status: "idle" | "success" | "error";
@@ -148,6 +149,7 @@ export async function exportAttendanceToExcel(): Promise<ExportState> {
 export async function exportPaymentsToPDF(): Promise<ExportState> {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
+  const locale = await getLocale();
 
   const [payments, tenant] = await Promise.all([
     prisma.invoice.findMany({
@@ -177,6 +179,7 @@ export async function exportPaymentsToPDF(): Promise<ExportState> {
   );
 
   const buffer = await buildSimpleTablePdfBuffer({
+    locale,
     title: "Payment Summary Report",
     subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
       dateStyle: "medium",

@@ -8,7 +8,7 @@ import { containsInsensitive } from "@/lib/table-filters";
 import {
   createTimetableNowContext,
   getTimetableSlotState,
-} from "@/lib/teacher-timetable-highlight";
+} from "@/lib/timetable-highlight";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { emptyToNull, formDataToObject } from "@/lib/form-utils";
@@ -18,12 +18,34 @@ import {
   enrollmentProgressSchema,
   attendanceUpdateSchema,
 } from "@/lib/validators";
+import { buildExcelBuffer } from "@/lib/export/excel";
+import { buildSimpleTablePdfBuffer } from "@/lib/export/pdf";
+import {
+  buildTimetableGridRows,
+  timetableExcelRows,
+  timetableHeaders,
+  timetablePdfRows,
+} from "@/lib/export/timetable";
+import { getLocale } from "next-intl/server";
 
 export type TeacherActionState = {
   status: "idle" | "success" | "error";
   message?: string;
   msgID?: number;
 };
+
+type ExportState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  url?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
+};
+
+function exportStamp(prefix: string) {
+  return `${prefix}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+}
 
 export type TeacherTimetableFilters = {
   q?: string;
@@ -282,6 +304,153 @@ export async function getTeacherTimetable({
         },
       }),
   });
+}
+
+export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
+  const scope = await getTeacherScope();
+  const locale = await getLocale();
+  if (!scope.schoolId || !scope.staffId) {
+    return { status: "error", message: "Teacher profile is not linked yet." };
+  }
+
+  const slots = await prisma.timetable.findMany({
+    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+    select: {
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      section: {
+        select: {
+          name: true,
+          class: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  const gridRows = buildTimetableGridRows(slots);
+  const buffer = await buildExcelBuffer({
+    sheetName: "Timetable",
+    headers: timetableHeaders(),
+    rows: timetableExcelRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`teacher-timetable-${scope.staffId}`)}.xlsx`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    base64,
+  };
+}
+
+export async function exportTeacherTimetableToPdf(): Promise<ExportState> {
+  const scope = await getTeacherScope();
+  const locale = await getLocale();
+  if (!scope.schoolId || !scope.staffId) {
+    return { status: "error", message: "Teacher profile is not linked yet." };
+  }
+
+  const slots = await prisma.timetable.findMany({
+    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
+    select: {
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      section: {
+        select: {
+          name: true,
+          class: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  const gridRows = buildTimetableGridRows(slots);
+  const buffer = await buildSimpleTablePdfBuffer({
+    locale,
+    title: `Timetable - ${scope.staffName ?? "Teacher"}`,
+    subtitle: `Generated ${new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date())}`,
+    headers: timetableHeaders(),
+    rows: timetablePdfRows(gridRows, locale),
+  });
+
+  const fileName = `${exportStamp(`teacher-timetable-${scope.staffId}`)}.pdf`;
+  const base64 = Buffer.from(buffer).toString("base64");
+  return {
+    status: "success",
+    fileName,
+    mimeType: "application/pdf",
+    base64,
+  };
+}
+
+export async function getTeacherAttendance(month?: number, year?: number) {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.staffId) return null;
+
+  const now = new Date();
+  const targetMonth = month ?? now.getMonth() + 1;
+  const targetYear = year ?? now.getFullYear();
+
+  const startDate = new Date(targetYear, targetMonth - 1, 1);
+  const endDate = new Date(targetYear, targetMonth, 0, 23, 59, 59);
+
+  const [attendanceList, attendanceStats] = await Promise.all([
+    prisma.staffAttendance.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        date: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      include: {
+        section: {
+          include: {
+            class: true,
+          },
+        },
+      },
+      orderBy: { date: "desc" },
+    }),
+    prisma.staffAttendance.groupBy({
+      by: ["status"],
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        date: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      _count: true,
+    }),
+  ]);
+
+  const stats = attendanceStats.reduce(
+    (acc, stat) => {
+      acc[stat.status] = stat._count;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+
+  return {
+    attendanceList,
+    stats,
+    month: targetMonth,
+    year: targetYear,
+    timeZone: scope.timeZone,
+  };
 }
 
 export async function getTeacherAttendanceFormOptions() {

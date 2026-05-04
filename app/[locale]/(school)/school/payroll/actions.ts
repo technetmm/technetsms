@@ -29,6 +29,19 @@ function monthStartUTC(value: Date) {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
 }
 
+function getDurationHours(startTime: string, endTime: string) {
+  const [startHour, startMinute] = startTime.split(":").map(Number);
+  const [endHour, endMinute] = endTime.split(":").map(Number);
+  const durationMinutes =
+    endHour * 60 + endMinute - (startHour * 60 + startMinute);
+  return Math.max(0, durationMinutes / 60);
+}
+
+function toDayOfWeek(value: Date) {
+  const dayMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
+  return dayMap[value.getDay()];
+}
+
 export async function getPayrolls() {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
@@ -158,55 +171,20 @@ export async function generatePayroll(
         },
       });
 
-      // Calculate total hours worked
+      // Calculate total hours worked by present attendance records only.
       let totalHours = 0;
-      const daysInMonth = new Date(
-        month.getFullYear(),
-        month.getMonth() + 1,
-        0,
-      ).getDate();
+      for (const attendance of attendanceRecords) {
+        if (attendance.status !== "PRESENT") continue;
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const currentDate = new Date(
-          month.getFullYear(),
-          month.getMonth(),
-          day,
-        );
-        const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
-
-        // Check if staff was present on this day
-        const attendance = attendanceRecords.find(
-          (a) =>
-            a.date.getDate() === day &&
-            a.date.getMonth() === month.getMonth() &&
-            a.date.getFullYear() === month.getFullYear(),
+        const dayOfWeek = toDayOfWeek(attendance.date);
+        const matchingTimetables = timetables.filter(
+          (timetable) =>
+            timetable.sectionId === attendance.sectionId &&
+            timetable.dayOfWeek === dayOfWeek,
         );
 
-        if (attendance && attendance.status === "PRESENT") {
-          // Find timetables for this day of week
-          const dayTimetables = timetables.filter((timetable) => {
-            const dayMap: { [key: number]: string } = {
-              0: "SUN",
-              1: "MON",
-              2: "TUE",
-              3: "WED",
-              4: "THU",
-              5: "FRI",
-              6: "SAT",
-            };
-            return timetable.dayOfWeek === dayMap[dayOfWeek];
-          });
-
-          // Calculate hours for this day
-          for (const timetable of dayTimetables) {
-            const [startHour, startMin] = timetable.startTime
-              .split(":")
-              .map(Number);
-            const [endHour, endMin] = timetable.endTime.split(":").map(Number);
-            const hoursWorked =
-              (endHour * 60 + endMin - startHour * 60 - startMin) / 60;
-            totalHours += Math.max(0, hoursWorked);
-          }
+        for (const timetable of matchingTimetables) {
+          totalHours += getDurationHours(timetable.startTime, timetable.endTime);
         }
       }
 

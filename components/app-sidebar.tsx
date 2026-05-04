@@ -31,6 +31,8 @@ import {
   ListChecksIcon,
   ShieldCheckIcon,
   TvMinimalIcon,
+  DollarSignIcon,
+  AwardIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -105,14 +107,9 @@ export function AppSidebar({
         },
         {
           title: t("items.users"),
-          url: "/school/users",
+          url: "/school/accounts",
           icon: <ShieldCheckIcon />,
         },
-        // {
-        //   title: t("items.hourlyRates"),
-        //   url: "/school/staff/hourly-rates",
-        //   icon: <CreditCardIcon />,
-        // },
       ],
     },
     {
@@ -222,8 +219,13 @@ export function AppSidebar({
           icon: <CalendarClockIcon />,
         },
         {
-          title: t("items.studentAttendance"),
+          title: t("items.attendance"),
           url: "/teacher/attendance",
+          icon: <CalendarDaysIcon />,
+        },
+        {
+          title: t("items.studentAttendance"),
+          url: "/teacher/student-attendance",
           icon: <CalendarDaysIcon />,
         },
       ],
@@ -238,6 +240,41 @@ export function AppSidebar({
           title: t("items.dashboard"),
           url: "/student/dashboard",
           icon: <LayoutDashboardIcon />,
+        },
+        {
+          title: t("items.timetable"),
+          url: "/student/timetable",
+          icon: <CalendarClockIcon />,
+        },
+        {
+          title: t("items.attendance"),
+          url: "/student/attendance",
+          icon: <CalendarDaysIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.academics"),
+      items: [
+        {
+          title: t("items.courses"),
+          url: "/student/courses",
+          icon: <BookOpenIcon />,
+        },
+        {
+          title: t("items.results"),
+          url: "/student/results",
+          icon: <AwardIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.finance"),
+      items: [
+        {
+          title: t("items.fees"),
+          url: "/student/fees",
+          icon: <DollarSignIcon />,
         },
       ],
     },

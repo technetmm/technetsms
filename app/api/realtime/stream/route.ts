@@ -49,44 +49,95 @@ async function fetchUnreadCount(userId: string) {
 async function fetchReminderSlots(
   context: SessionContext,
 ): Promise<RealtimeReminderSlot[]> {
-  if (context.role !== UserRole.TEACHER || !context.schoolId) {
+  if (!context.schoolId) {
     return [];
   }
 
-  const staff = await prisma.staff.findFirst({
-    where: {
-      userId: context.userId,
-      schoolId: context.schoolId,
-    },
-    select: { id: true },
-  });
+  if (context.role === UserRole.TEACHER) {
+    const staff = await prisma.staff.findFirst({
+      where: {
+        userId: context.userId,
+        schoolId: context.schoolId,
+      },
+      select: { id: true },
+    });
 
-  if (!staff) {
-    return [];
-  }
+    if (!staff) {
+      return [];
+    }
 
-  return prisma.timetable.findMany({
-    where: {
-      schoolId: context.schoolId,
-      staffId: staff.id,
-    },
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-    select: {
-      id: true,
-      dayOfWeek: true,
-      startTime: true,
-      endTime: true,
-      section: {
-        select: {
-          name: true,
-          class: {
-            select: { name: true },
+    return prisma.timetable.findMany({
+      where: {
+        schoolId: context.schoolId,
+        staffId: staff.id,
+      },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+      select: {
+        id: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        section: {
+          select: {
+            name: true,
+            class: {
+              select: { name: true },
+            },
+            meetingLink: true,
           },
-          meetingLink: true,
+        },
+        staff: { select: { name: true } },
+      },
+    });
+  }
+
+  if (context.role === UserRole.STUDENT) {
+    const student = await prisma.student.findFirst({
+      where: {
+        userId: context.userId,
+        schoolId: context.schoolId,
+      },
+      select: { id: true },
+    });
+
+    if (!student) {
+      return [];
+    }
+
+    return prisma.timetable.findMany({
+      where: {
+        schoolId: context.schoolId,
+        section: {
+          enrollments: {
+            some: {
+              studentId: student.id,
+              schoolId: context.schoolId,
+              status: "ACTIVE",
+            },
+          },
         },
       },
-    },
-  });
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+      select: {
+        id: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        section: {
+          select: {
+            name: true,
+            class: {
+              select: { name: true },
+            },
+            meetingLink: true,
+          },
+        },
+        staff: { select: { name: true } },
+      },
+    });
+  }
+
+  return [];
 }
 
 async function fetchPendingApprovals(

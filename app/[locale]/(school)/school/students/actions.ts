@@ -26,6 +26,7 @@ export async function createStudent(
   const raw = formDataToObject(formData);
   const parsed = studentCreateSchema.safeParse({
     ...raw,
+    otherName: emptyToUndefined(raw.otherName),
     fatherName: emptyToUndefined(raw.fatherName),
     motherName: emptyToUndefined(raw.motherName),
     phone: emptyToUndefined(raw.phone),
@@ -89,6 +90,7 @@ export async function createStudent(
           schoolId,
           userId: user?.id,
           name: parsed.data.name,
+          otherName: parsed.data.otherName,
           gender: parsed.data.gender,
           dob: parsed.data.dob,
           admissionDate: parsed.data.admissionDate,
@@ -264,6 +266,7 @@ export async function updateStudent(
   const raw = formDataToObject(formData);
   const parsed = studentUpdateSchema.safeParse({
     ...raw,
+    otherName: emptyToUndefined(raw.otherName),
     fatherName: emptyToUndefined(raw.fatherName),
     motherName: emptyToUndefined(raw.motherName),
     phone: emptyToUndefined(raw.phone),
@@ -360,6 +363,7 @@ export async function updateStudent(
         where: { id: parsed.data.id },
         data: {
           name: parsed.data.name,
+          otherName: parsed.data.otherName,
           gender: parsed.data.gender,
           dob: parsed.data.dob,
           admissionDate: parsed.data.admissionDate,

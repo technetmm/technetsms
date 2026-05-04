@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PushSubscriptionListener } from "@/components/notifications/push-subscription-listener";
-import { TeacherReminderListener } from "@/components/notifications/teacher-reminder-listener";
+import { ReminderListener } from "@/components/notifications/reminder-listener";
 import { DeviceApprovalListener } from "@/components/auth/device-approval-listener";
 import { TimeZoneSyncListener } from "@/components/shared/time-zone-sync-listener";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
@@ -57,10 +57,10 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         schoolId={verifiedSessionUser.schoolId ?? null}
         schoolName={currentUser.school?.name ?? null}
       />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <TimeZoneSyncListener />
         <PushSubscriptionListener role={String(verifiedSessionUser.role)} />
-        <TeacherReminderListener
+        <ReminderListener
           role={String(verifiedSessionUser.role)}
           timeZone={effectiveTimeZone}
         />
@@ -83,7 +83,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             <NotificationBell locale={locale} timeZone={effectiveTimeZone} />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden p-4">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

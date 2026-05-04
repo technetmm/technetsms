@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useRouter } from "@/i18n/navigation";
 
 const initialState = { status: "idle" as const };
@@ -64,7 +65,7 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
                 >
                   <div className="grid gap-2">
                     <Label htmlFor="password">{t("disable.confirmPassword")}</Label>
-                    <Input id="password" name="password" type="password" required />
+                    <PasswordInput id="password" name="password" required />
                   </div>
                   <Button type="submit" disabled={isPending}>
                     {isPending ? t("disable.disabling") : t("disable.submit")}

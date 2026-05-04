@@ -37,12 +37,6 @@ export default async function StudentSettingsPage() {
       icon: Palette,
     },
     {
-      title: "Timezone",
-      description: "Manage your timezone settings for accurate time display",
-      href: "/student/settings/timezone",
-      icon: Clock,
-    },
-    {
       title: t("email.title"),
       description: t("email.description"),
       href: "/student/settings/change-email",
@@ -65,6 +59,12 @@ export default async function StudentSettingsPage() {
       description: t("security.description"),
       href: "/student/settings/security",
       icon: ShieldCheck,
+    },
+    {
+      title: "Timezone",
+      description: "Manage your timezone settings for accurate time display",
+      href: "/student/settings/timezone",
+      icon: Clock,
     },
   ];
 
@@ -202,6 +202,17 @@ export default async function StudentSettingsPage() {
               <CardDescription>{t("quickUpdates.description")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
+              {/* TODO: disabled until we implement profile photo */}
+              {/* <Button
+                asChild
+                variant="outline"
+                className="w-full justify-between"
+              >
+                <Link href="/student/settings/profile-photo">
+                  {t("quickUpdates.updateProfilePhoto")}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button> */}
               <Button
                 asChild
                 variant="outline"
