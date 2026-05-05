@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar } from "lucide-react";
+import { Calendar, ExternalLink, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "../ui/badge";
 import {
@@ -19,9 +19,11 @@ import { useSession } from "next-auth/react";
 export function TodaySchedule({
   timetableSlots,
   timeZone,
+  sectionHrefPrefix = "/teacher/sections",
 }: {
   timetableSlots: TimetableSlot[];
   timeZone: string;
+  sectionHrefPrefix?: string;
 }) {
   const nowContext = useTimetableNowContext(timeZone);
   const locale = useLocale();
@@ -50,9 +52,8 @@ export function TodaySchedule({
                 : "default";
 
               return (
-                <Link
+                <div
                   key={timetable.id}
-                  href={`/teacher/sections/${timetable.section.id}`}
                   className={cn(
                     "flex items-center justify-between p-4 rounded-lg border cursor-pointer hover:bg-muted",
                     getTimetableSlotBackgroundClass(slotState),
@@ -74,7 +75,31 @@ export function TodaySchedule({
                       <div className="text-sm text-muted-foreground">
                         {session?.user.role === UserRole.STUDENT
                           ? `${timetable.section.staffMappings.map((s) => (s.staff.gender === "MALE" ? "Sir. " + s.staff.name : "Tr. " + s.staff.name)).join(", ")}`
-                          : `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`}
+                          : session?.user.role === UserRole.TEACHER
+                            ? `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`
+                            : null}
+                        {session?.user.role === UserRole.SCHOOL_ADMIN ||
+                          (session.user.role ===
+                            UserRole.SCHOOL_SUPER_ADMIN && (
+                            <div>
+                              <div>
+                                {timetable.section.staffMappings
+                                  .map((s) =>
+                                    s.staff.gender === "MALE"
+                                      ? "Sir. " + s.staff.name
+                                      : "Tr. " + s.staff.name,
+                                  )
+                                  .map((name) => (
+                                    <div key={name}>{name}</div>
+                                  ))}
+                              </div>
+                              <div>
+                                {timetable.section.enrollments
+                                  .map((e) => e.student.name)
+                                  .join(", ")}
+                              </div>
+                            </div>
+                          ))}
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">
@@ -84,6 +109,29 @@ export function TodaySchedule({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    {timetable.section.meetingLink && (
+                      <Link
+                        href={timetable.section.meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={"Open link"}
+                        title={"Open link"}
+                        className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
+                      >
+                        <ExternalLink className="size-4" />
+                        <span className="sr-only">Open link</span>
+                      </Link>
+                    )}
+                    <Link
+                      href={`${sectionHrefPrefix}/${timetable.section.id}`}
+                      rel="noopener noreferrer"
+                      aria-label={"View Section Details"}
+                      title={"View Section Details"}
+                      className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
+                    >
+                      <Info className="size-4" />
+                      <span className="sr-only">View Section Details</span>
+                    </Link>
                     {slotState === "active" && (
                       <Badge
                         variant="default"
@@ -104,7 +152,7 @@ export function TodaySchedule({
                       <Badge variant="default">Finished</Badge>
                     )}
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>

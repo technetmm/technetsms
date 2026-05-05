@@ -53,6 +53,15 @@ enum StaffStatus {
   TERMINATED
 }
 
+enum SalaryRateType {
+  PER_SECTION
+  PER_HOUR
+  PER_DAY
+  PER_WEEK
+  PER_MONTH
+  PER_YEAR
+}
+
 enum ClassType {
   ONE_ON_ONE
   PRIVATE
@@ -242,7 +251,9 @@ model Staff {
   status         StaffStatus   @default(ACTIVE)
   yearOfService  Int?
   remark         String?
-  ratePerHour    Decimal       @default(0)
+  salaryRateType SalaryRateType @default(PER_HOUR)
+  salaryCurrency Currency       @default(USD)
+  salaryRate     Decimal       @default(0)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -382,6 +393,7 @@ model Timetable {
   startTime String
   endTime   String
   room      String?
+  remark    String?   @db.Text
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 

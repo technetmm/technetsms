@@ -5,36 +5,55 @@ import {
   LineChart,
   ResponsiveContainer,
   Tooltip,
+  type TooltipProps,
   XAxis,
   YAxis,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { shortFormatMoney } from "@/lib/formatter";
+import { Currency } from "@/app/generated/prisma/enums";
 
-const data = [
-  { month: "Jan", value: 1200 },
-  { month: "Feb", value: 1800 },
-  { month: "Mar", value: 1600 },
-  { month: "Apr", value: 2200 },
-  { month: "May", value: 2400 },
-  { month: "Jun", value: 2800 },
-];
+export function RevenueChart({
+  data,
+  title = "Monthly Revenue",
+}: {
+  data: Array<{ month: string; value: number }>;
+  title?: string;
+}) {
+  const tooltipStyles: TooltipProps<number, string>["contentStyle"] = {
+    backgroundColor: "var(--background)",
+    border: "1px solid var(--border)",
+    borderRadius: "0.5rem",
+    color: "var(--foreground)",
+  };
 
-export function RevenueChart({ title = "Monthly Revenue" }: { title?: string }) {
   return (
     <Card className="h-full">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent className="h-[280px]">
+      <CardContent className="h-70">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 12, left: 0 }}>
-            <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
-            <YAxis stroke="hsl(var(--muted-foreground))" />
-            <Tooltip />
+            <XAxis
+              dataKey="month"
+              stroke="var(--muted-foreground)"
+              tick={{ fill: "var(--muted-foreground)" }}
+            />
+            <YAxis
+              stroke="var(--muted-foreground)"
+              tick={{ fill: "var(--muted-foreground)" }}
+            />
+            <Tooltip
+              contentStyle={tooltipStyles}
+              labelStyle={{ color: "var(--foreground)" }}
+              itemStyle={{ color: "var(--foreground)" }}
+              cursor={{ stroke: "var(--border)" }}
+            />
             <Line
               type="monotone"
               dataKey="value"
-              stroke="hsl(var(--primary))"
+              stroke="var(--primary)"
               strokeWidth={2}
             />
           </LineChart>

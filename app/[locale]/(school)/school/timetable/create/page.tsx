@@ -38,6 +38,7 @@ export default async function CreateTimetablePage({
               ? `${Number(startTime.split(":")[0]) + 1}:${startTime.split(":")[1]}`
               : "10:00",
           room: null,
+          remark: null,
         }}
       />
     </div>

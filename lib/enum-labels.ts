@@ -86,6 +86,15 @@ export const USER_ROLE_LABELS: Record<string, string> = {
   STUDENT: "Student",
 };
 
+export const SALARY_RATE_TYPE_LABELS: Record<string, string> = {
+  PER_SECTION: "Per Section",
+  PER_HOUR: "Per Hour",
+  PER_DAY: "Per Day",
+  PER_WEEK: "Per Week",
+  PER_MONTH: "Per Month",
+  PER_YEAR: "Per Year",
+};
+
 export function enumLabel<T extends string>(
   value: T,
   labels: Record<string, string>,

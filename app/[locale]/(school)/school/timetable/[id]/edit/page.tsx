@@ -32,6 +32,7 @@ export default async function EditTimetablePage({
         startTime: true,
         endTime: true,
         room: true,
+        remark: true,
       },
     }),
     prisma.staff.findMany({

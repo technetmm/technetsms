@@ -66,6 +66,7 @@ export async function getTimetable(
       startTime: true,
       endTime: true,
       room: true,
+      remark: true,
       staff: { select: { id: true, name: true } },
       section: {
         select: {
@@ -104,6 +105,7 @@ export async function getPaginatedTimetable({
       { section: { name: containsInsensitive(filters.q) } },
       { section: { class: { name: containsInsensitive(filters.q) } } },
       { room: containsInsensitive(filters.q) },
+      { remark: containsInsensitive(filters.q) },
     ];
   }
 
@@ -126,6 +128,7 @@ export async function getPaginatedTimetable({
           startTime: true,
           endTime: true,
           room: true,
+          remark: true,
           staff: { select: { id: true, name: true } },
           section: {
             select: {
@@ -245,6 +248,7 @@ export async function createTimetableSlot(
         startTime: parsed.data.startTime,
         endTime: parsed.data.endTime,
         room: parsed.data.room || null,
+        remark: parsed.data.remark || null,
       },
     });
   } catch (error) {
@@ -314,6 +318,7 @@ export async function updateTimetableSlot(
         startTime: parsed.data.startTime,
         endTime: parsed.data.endTime,
         room: parsed.data.room || null,
+        remark: parsed.data.remark || null,
       },
     });
   } catch (error) {
@@ -478,6 +483,7 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
       startTime: true,
       endTime: true,
       room: true,
+      remark: true,
     },
   });
 
@@ -515,6 +521,7 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
         startTime: slot.startTime,
         endTime: slot.endTime,
         room: slot.room,
+        remark: slot.remark,
       },
     });
   } catch (error) {
