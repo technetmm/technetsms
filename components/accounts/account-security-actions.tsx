@@ -1,0 +1,181 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { MoreHorizontalIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { UserRole } from "@/app/generated/prisma/enums";
+import {
+  resetStaffPassword,
+  resetStaffTwoFactor,
+  type StaffActionState,
+} from "@/app/(school)/school/staff/actions";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
+
+const initialState: StaffActionState = { status: "idle" };
+
+function canManageSecurity(actorRole: UserRole, targetRole: UserRole) {
+  if (actorRole === UserRole.SCHOOL_SUPER_ADMIN) {
+    return (
+      targetRole === UserRole.SCHOOL_ADMIN ||
+      targetRole === UserRole.TEACHER ||
+      targetRole === UserRole.STUDENT
+    );
+  }
+
+  if (actorRole === UserRole.SUPER_ADMIN) {
+    return (
+      targetRole === UserRole.SCHOOL_SUPER_ADMIN ||
+      targetRole === UserRole.SCHOOL_ADMIN ||
+      targetRole === UserRole.TEACHER ||
+      targetRole === UserRole.STUDENT
+    );
+  }
+
+  return false;
+}
+
+export function AccountSecurityActions({
+  targetUserId,
+  actorRole,
+  targetRole,
+}: {
+  targetUserId: string;
+  actorRole: UserRole;
+  targetRole: UserRole;
+}) {
+  const t = useTranslations("SchoolEntities.staff.table.securityActions");
+  const staffTableT = useTranslations("SchoolEntities.staff.table");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+
+  if (!canManageSecurity(actorRole, targetRole)) {
+    return null;
+  }
+
+  const onResetTwoFactor = () => {
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("targetUserId", targetUserId);
+      const result = await resetStaffTwoFactor(initialState, formData);
+
+      if (result.status === "success") {
+        toast.success(result.message ?? t("messages.twoFactorReset"));
+        router.refresh();
+        return;
+      }
+
+      toast.error(result.message ?? t("messages.twoFactorResetFailed"));
+    });
+  };
+
+  const onResetPassword = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
+    formData.set("targetUserId", targetUserId);
+
+    startTransition(async () => {
+      const result = await resetStaffPassword(initialState, formData);
+
+      if (result.status === "success") {
+        toast.success(result.message ?? t("messages.passwordReset"));
+        setPasswordDialogOpen(false);
+        router.refresh();
+        return;
+      }
+
+      toast.error(result.message ?? t("messages.passwordResetFailed"));
+    });
+  };
+
+  return (
+    <div className="flex justify-end">
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={staffTableT("actions.more")}
+          >
+            <MoreHorizontalIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem disabled={pending} onSelect={onResetTwoFactor}>
+            {t("buttons.resetTwoFactor")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={pending}
+            onSelect={() => setPasswordDialogOpen(true)}
+          >
+            {t("buttons.resetPassword")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("dialog.title")}</DialogTitle>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={onResetPassword}>
+            <div className="grid gap-2">
+              <Label htmlFor={`new-password-${targetUserId}`}>
+                {t("dialog.newPassword")}
+              </Label>
+              <PasswordInput
+                id={`new-password-${targetUserId}`}
+                name="newPassword"
+                minLength={8}
+                required
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor={`confirm-password-${targetUserId}`}>
+                {t("dialog.confirmPassword")}
+              </Label>
+              <PasswordInput
+                id={`confirm-password-${targetUserId}`}
+                name="confirmPassword"
+                minLength={8}
+                required
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPasswordDialogOpen(false)}
+              >
+                {t("dialog.cancel")}
+              </Button>
+              <Button type="submit" disabled={pending}>
+                {pending ? t("dialog.submitting") : t("dialog.submit")}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
