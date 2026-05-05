@@ -11,10 +11,12 @@ import { UserRole } from "@/app/generated/prisma/enums";
 import { formatUserDateTime } from "@/lib/formatter";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { getLocale, getTranslations } from "next-intl/server";
+import { AccountSecurityActions } from "@/components/accounts/account-security-actions";
 
 export async function AccountTable({
   users,
   roleLabelByRole,
+  actorRole,
   timeZone,
   pagination,
   searchParams,
@@ -29,6 +31,7 @@ export async function AccountTable({
     isLinked: boolean;
   }>;
   roleLabelByRole: Record<UserRole, string>;
+  actorRole?: UserRole;
   timeZone: string;
   pagination: {
     page: number;
@@ -43,6 +46,10 @@ export async function AccountTable({
     getLocale(),
   ]);
 
+  const showActionsColumn =
+    actorRole === UserRole.SUPER_ADMIN ||
+    actorRole === UserRole.SCHOOL_SUPER_ADMIN;
+
   return (
     <div className="space-y-4">
       <div className="rounded-lg border bg-background">
@@ -54,6 +61,9 @@ export async function AccountTable({
               <TableHead>{t("columns.role")}</TableHead>
               <TableHead>{t("columns.created")}</TableHead>
               <TableHead>{t("columns.status")}</TableHead>
+              {showActionsColumn ? (
+                <TableHead className="text-right">{t("columns.actions")}</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -74,12 +84,21 @@ export async function AccountTable({
                       : t("status.pending")}
                   </Badge>
                 </TableCell>
+                {showActionsColumn ? (
+                  <TableCell className="text-right">
+                    <AccountSecurityActions
+                      targetUserId={user.id}
+                      actorRole={actorRole as UserRole}
+                      targetRole={user.role}
+                    />
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
             {users.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={showActionsColumn ? 6 : 5}
                   className="py-10 text-center text-sm text-muted-foreground"
                 >
                   {t("empty")}

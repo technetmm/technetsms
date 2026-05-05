@@ -1,4 +1,3 @@
-import { getServerAuth } from "@/auth";
 import {
   getPaginatedStaff,
   type StaffTableFilters,
@@ -21,7 +20,6 @@ import {
 import { getLocale, getTranslations } from "next-intl/server";
 import { StaffRowActionsMenu } from "@/components/staff/staff-row-actions-menu";
 import { dateFormatter } from "@/lib/formatter";
-import { UserRole } from "@/app/generated/prisma/enums";
 
 export async function StaffTable({
   page,
@@ -36,8 +34,6 @@ export async function StaffTable({
     getTranslations("SchoolEntities.staff.table"),
     getLocale(),
   ]);
-  const session = await getServerAuth();
-  const actorRole = session?.user?.role;
   const staff = await getPaginatedStaff({ page, filters });
 
   return (
@@ -78,16 +74,9 @@ export async function StaffTable({
                 )}
               </TableCell>
               <TableCell className="text-right">
-                {actorRole ? (
-                  <div className="flex justify-end">
-                    <StaffRowActionsMenu
-                      staffId={staff.id}
-                      targetUserId={staff.userId ?? ""}
-                      actorRole={actorRole}
-                      targetRole={staff.user?.role ?? UserRole.TEACHER}
-                    />
-                  </div>
-                ) : null}
+                <div className="flex justify-end">
+                  <StaffRowActionsMenu staffId={staff.id} />
+                </div>
               </TableCell>
             </TableRow>
           ))}
