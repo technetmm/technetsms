@@ -19,7 +19,7 @@ export default async function StaffHourlyRatesPage() {
           id: s.id,
           name: s.name,
           email: s.email,
-          currentHourlyRate: Number(s.ratePerHour || 0),
+          currentHourlyRate: Number(s.salaryRate || 0),
           status: s.status,
         }))}
         currency={staff[0]?.tenant?.currency || "USD"}

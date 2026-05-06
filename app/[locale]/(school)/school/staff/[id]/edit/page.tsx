@@ -57,7 +57,9 @@ export default async function EditStaffPage({
           hireDate: toDateInput(staff.hireDate),
           exitDate: toDateInput(staff.exitDate ?? null),
           status: staff.status,
-          ratePerHour: staff.ratePerHour.toString(),
+          salaryCurrency: staff.salaryCurrency,
+          salaryRateType: staff.salaryRateType,
+          salaryRate: staff.salaryRate?.toString() ?? "",
           remark: staff.remark,
         }}
       />

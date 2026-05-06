@@ -746,7 +746,9 @@
     "stats": {
       "totalStudents": "ကျောင်းသားစုစုပေါင်း",
       "activeClasses": "လက်ရှိဖွင့်ထားသော အတန်းများ",
-      "monthlyRevenue": "လစဉ် ဝင်ငွေ"
+      "monthlyRevenue": "လစဉ် ဝင်ငွေ",
+      "activeStaff": "တာဝန်ထမ်းဆောင်နေသော ဝန်ထမ်း",
+      "unpaidInvoicesHint": "မပေးချေရသေးသော Invoice {count} ခု ရှိသည်"
     },
     "charts": {
       "monthlyRevenue": "လစဉ် ဝင်ငွေ"
@@ -757,8 +759,29 @@
       "avgAttendance": "ပျမ်းမျှတက်ရောက်မှုနှုန်း: 92%",
       "pendingInvoices": "ဒီလ မပေးသေးသော Invoice: 14"
     },
+    "todaySchedule": {
+      "title": "ယနေ့ သင်ကြားရေးအချိန်ဇယား",
+      "empty": "ယနေ့အတွက် အတန်းချိန် မရှိသေးပါ။",
+      "room": "အခန်း {room}",
+      "now": "လက်ရှိ",
+      "upcoming": "မကြာမီ",
+      "finished": "ပြီးဆုံး"
+    },
     "deviceApprovals": {
       "title": "ဝန်ထမ်းနှင့် ကျောင်းသား Device အတည်ပြုရန် တောင်းဆိုမှုများ"
+    },
+    "operations": {
+      "title": "လုပ်ငန်းလည်ပတ်မှု အခြေအနေ",
+      "unpaidInvoices": "မပေးချေရသေးသော Invoice: {count}",
+      "recentAdmissions": "မကြာသေးမီ Enrollment: {count}",
+      "noAdmissions": "မကြာသေးမီ Enrollment မရှိသေးပါ။"
+    },
+    "quickActions": {
+      "title": "အမြန်လုပ်ဆောင်ရန်",
+      "addStudent": "ကျောင်းသားအသစ်ထည့်မည်",
+      "enrollStudent": "Enrollment ပြုလုပ်မည်",
+      "manageInvoices": "Invoice များ စီမံမည်",
+      "takeAttendance": "တက်ရောက်မှု မှတ်မည်"
     },
     "pagination": {
       "showing": "{total} ခုထဲမှ {start}-{end} ကို ပြသနေသည်",
@@ -1587,6 +1610,7 @@
           "section": "Section",
           "meetingLink": "Meeting Link",
           "room": "အခန်း",
+          "remark": "မှတ်ချက်",
           "actions": "လုပ်ဆောင်ရန်"
         },
         "days": {

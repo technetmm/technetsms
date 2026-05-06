@@ -63,14 +63,14 @@ export async function PayrollTable({
                 <Badge variant="outline">{row.totalHours}</Badge>
               </TableCell>
               <TableCell className="text-right">
-                {formatMoney(Number(row.totalAmount), row.tenant.currency)}
+                {formatMoney(Number(row.totalAmount), row.staff.salaryCurrency)}
               </TableCell>
               <TableCell className="text-right">
                 {row.adjustments && row.adjustments.length > 0 ? (
                   <Badge variant="outline">
                     {formatMoney(
                       Number(row.adjustments[0].adjustmentAmount),
-                      row.tenant.currency,
+                      row.staff.salaryCurrency,
                     )}
                   </Badge>
                 ) : (
@@ -102,7 +102,7 @@ export async function PayrollTable({
                     totalHours: row.totalHours,
                     totalAmount: Number(row.totalAmount),
                     originalAmount: Number(row.totalAmount),
-                    currency: row.tenant.currency,
+                    currency: row.staff.salaryCurrency,
                   }}
                 />
               </TableCell>

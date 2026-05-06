@@ -740,7 +740,9 @@
     "stats": {
       "totalStudents": "Total Students",
       "activeClasses": "Active Classes",
-      "monthlyRevenue": "Monthly Revenue"
+      "monthlyRevenue": "Monthly Revenue",
+      "activeStaff": "Active Staff",
+      "unpaidInvoicesHint": "{count} unpaid invoices need follow-up"
     },
     "charts": {
       "monthlyRevenue": "Monthly Revenue"
@@ -751,8 +753,29 @@
       "avgAttendance": "Average attendance rate: 92%",
       "pendingInvoices": "Pending invoices this month: 14"
     },
+    "todaySchedule": {
+      "title": "Today's Schedule",
+      "empty": "No classes scheduled for today",
+      "room": "Room {room}",
+      "now": "Now",
+      "upcoming": "Upcoming",
+      "finished": "Finished"
+    },
     "deviceApprovals": {
       "title": "Staff & Student Device Approval Requests"
+    },
+    "operations": {
+      "title": "Operations Snapshot",
+      "unpaidInvoices": "Unpaid invoices: {count}",
+      "recentAdmissions": "Recent admissions: {count}",
+      "noAdmissions": "No recent admissions."
+    },
+    "quickActions": {
+      "title": "Quick Actions",
+      "addStudent": "Add Student",
+      "enrollStudent": "Enroll Student",
+      "manageInvoices": "Manage Invoices",
+      "takeAttendance": "Take Attendance"
     },
     "pagination": {
       "showing": "Showing {start}-{end} of {total}",
@@ -1581,6 +1604,7 @@
           "section": "Section",
           "meetingLink": "Meeting Link",
           "room": "Room",
+          "remark": "Remark",
           "actions": "Actions"
         },
         "days": {

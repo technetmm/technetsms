@@ -42,6 +42,19 @@ function toDayOfWeek(value: Date) {
   return dayMap[value.getDay()];
 }
 
+function getIsoWeekKey(value: Date) {
+  const date = new Date(
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+  );
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(
+    ((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7,
+  );
+  return `${date.getUTCFullYear()}-${weekNo}`;
+}
+
 export async function getPayrolls() {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
@@ -113,7 +126,7 @@ export async function getPaginatedPayrolls({
           totalHours: true,
           totalAmount: true,
           tenant: { select: { currency: true } },
-          staff: { select: { id: true, name: true } },
+          staff: { select: { id: true, name: true, salaryCurrency: true } },
           createdAt: true,
           adjustments: {
             select: {
@@ -149,7 +162,11 @@ export async function generatePayroll(
 
   const staffMembers = await prisma.staff.findMany({
     where: { schoolId },
-    select: { id: true, ratePerHour: true },
+    select: {
+      id: true,
+      salaryRateType: true,
+      salaryRate: true,
+    },
   });
 
   await prisma.$transaction(async (tx) => {
@@ -184,13 +201,44 @@ export async function generatePayroll(
         );
 
         for (const timetable of matchingTimetables) {
-          totalHours += getDurationHours(timetable.startTime, timetable.endTime);
+          totalHours += getDurationHours(
+            timetable.startTime,
+            timetable.endTime,
+          );
         }
       }
 
-      const totalAmount = new Prisma.Decimal(staff.ratePerHour || 0).mul(
-        totalHours,
-      );
+      let totalAmount = new Prisma.Decimal(0);
+      if (staff.salaryRateType === "PER_HOUR") {
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(totalHours);
+      } else if (staff.salaryRateType === "PER_SECTION") {
+        const totalSections = attendanceRecords.filter(
+          (attendance) => attendance.status === "PRESENT",
+        ).length;
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(
+          totalSections,
+        );
+      } else if (staff.salaryRateType === "PER_DAY") {
+        const dayCount = new Set(
+          attendanceRecords
+            .filter((attendance) => attendance.status === "PRESENT")
+            .map((attendance) => attendance.date.toISOString().slice(0, 10)),
+        ).size;
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(dayCount);
+      } else if (staff.salaryRateType === "PER_WEEK") {
+        const weekCount = new Set(
+          attendanceRecords
+            .filter((attendance) => attendance.status === "PRESENT")
+            .map((attendance) => getIsoWeekKey(attendance.date)),
+        ).size;
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(weekCount);
+      } else if (staff.salaryRateType === "PER_MONTH") {
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0);
+      } else if (staff.salaryRateType === "PER_YEAR") {
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).div(12);
+      } else {
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0);
+      }
 
       await tx.payroll.upsert({
         where: { staffId_month: { staffId: staff.id, month } },
