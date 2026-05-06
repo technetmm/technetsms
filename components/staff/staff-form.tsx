@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -31,6 +31,14 @@ export function StaffForm() {
     FormData
   >(createStaff, initialState);
   const lastHandledKeyRef = useRef<string>("");
+  const [salaryRateType, setSalaryRateType] = useState<
+    | "PER_SECTION"
+    | "PER_HOUR"
+    | "PER_DAY"
+    | "PER_WEEK"
+    | "PER_MONTH"
+    | "PER_YEAR"
+  >("PER_HOUR");
 
   useEffect(() => {
     if (pending) {
@@ -177,14 +185,68 @@ export function StaffForm() {
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="ratePerHour">Rate per hour</Label>
+            <Label htmlFor="salaryRateType">Salary rate type</Label>
+            <Select
+              name="salaryRateType"
+              defaultValue="PER_HOUR"
+              onValueChange={(
+                value:
+                  | "PER_SECTION"
+                  | "PER_HOUR"
+                  | "PER_DAY"
+                  | "PER_WEEK"
+                  | "PER_MONTH"
+                  | "PER_YEAR",
+              ) => setSalaryRateType(value)}
+            >
+              <SelectTrigger id="salaryRateType" className="w-full">
+                <SelectValue placeholder="Select rate type" />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="PER_SECTION">Per section</SelectItem>
+                <SelectItem value="PER_HOUR">Per hour</SelectItem>
+                <SelectItem value="PER_DAY">Per day</SelectItem>
+                <SelectItem value="PER_WEEK">Per week</SelectItem>
+                <SelectItem value="PER_MONTH">Per month</SelectItem>
+                <SelectItem value="PER_YEAR">Per year</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="salaryCurrency">Salary currency</Label>
+            <Select name="salaryCurrency" defaultValue="USD">
+              <SelectTrigger id="salaryCurrency" className="w-full">
+                <SelectValue placeholder="Select currency" />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="USD">USD</SelectItem>
+                <SelectItem value="MMK">MMK</SelectItem>
+                <SelectItem value="THB">THB</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="salaryRate">
+              {salaryRateType === "PER_SECTION"
+                ? "Rate per section"
+                : salaryRateType === "PER_HOUR"
+                  ? "Rate per hour"
+                  : salaryRateType === "PER_DAY"
+                    ? "Rate per day"
+                    : salaryRateType === "PER_WEEK"
+                      ? "Rate per week"
+                      : salaryRateType === "PER_MONTH"
+                        ? "Rate per month"
+                        : "Rate per year"}
+            </Label>
             <Input
-              id="ratePerHour"
-              name="ratePerHour"
+              id="salaryRate"
+              name="salaryRate"
               type="number"
               min="0"
               step="0.01"
-              placeholder="Optional (e.g. 25.00)"
+              required
+              placeholder="e.g. 25.00"
             />
           </div>
           <div className="grid gap-2 md:col-span-2">

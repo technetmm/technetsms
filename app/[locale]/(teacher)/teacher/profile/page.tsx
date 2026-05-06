@@ -52,7 +52,9 @@ export default async function TeacherProfilePage() {
         phone: true,
         status: true,
         remark: true,
-        ratePerHour: true,
+        salaryCurrency: true,
+        salaryRateType: true,
+        salaryRate: true,
       },
     }),
     prisma.staff
@@ -177,10 +179,18 @@ export default async function TeacherProfilePage() {
           value: staffProfile?.remark ?? "-",
         },
         {
-          label: "Rate Per Hour",
+          label: "Salary Rate Type",
+          value: staffProfile?.salaryRateType ?? "-",
+        },
+        {
+          label: "Salary Currency",
+          value: staffProfile?.salaryCurrency ?? "-",
+        },
+        {
+          label: "Salary Rate",
           value:
-            staffProfile?.ratePerHour != null
-              ? String(staffProfile.ratePerHour)
+            staffProfile?.salaryRate != null
+              ? String(staffProfile.salaryRate)
               : "-",
         },
       ]}

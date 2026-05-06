@@ -76,6 +76,7 @@ export async function TimetableTable({
             <TableHead>{t("columns.section")}</TableHead>
             <TableHead>{t("columns.meetingLink")}</TableHead>
             <TableHead>{t("columns.room")}</TableHead>
+            <TableHead>{t("columns.remark")}</TableHead>
             <TableHead className="text-right">{t("columns.actions")}</TableHead>
           </TableRow>
         </TableHeader>
@@ -149,6 +150,11 @@ export async function TimetableTable({
               <TableCell>
                 {slot.room ? <Badge variant="outline">{slot.room}</Badge> : "-"}
               </TableCell>
+              <TableCell>
+                <span className="text-sm text-muted-foreground">
+                  {slot.remark || "-"}
+                </span>
+              </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
                   <TimetableRowActions id={slot.id} />
@@ -159,7 +165,7 @@ export async function TimetableTable({
           {slots.totalCount === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={8}
                 className="py-10 text-center text-sm text-muted-foreground"
               >
                 {t("empty")}
