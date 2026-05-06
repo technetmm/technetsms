@@ -42,6 +42,20 @@ export default async function TimetablePage({
     }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
+  const todayInViewerTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone: viewerTimeZone }),
+  );
+  const todayKeyInViewerTimeZone = todayInViewerTimeZone
+    .toISOString()
+    .slice(0, 10);
+  const mappedSlots = slots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.some(
+      (cancellation) =>
+        cancellation.cancelDate.toISOString().slice(0, 10) ===
+        todayKeyInViewerTimeZone,
+    ),
+  }));
   const t = await getTranslations("SchoolEntities.timetable.list");
 
   return (
@@ -56,7 +70,7 @@ export default async function TimetablePage({
         }
       />
       <DragDropWeekTimetable
-        slots={slots}
+        slots={mappedSlots}
         timeZone={viewerTimeZone}
         sourceTimeZone={APP_TIME_ZONE}
       />

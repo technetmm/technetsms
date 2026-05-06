@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,11 @@ import {
 import { enumLabel } from "@/lib/enum-labels";
 import type { DeviceApprovalQueueRow } from "@/lib/auth/device-approval-queue";
 import { formatUserDateTime } from "@/lib/formatter";
+import {
+  isRealtimeStreamSupported,
+  subscribeRealtimeSnapshots,
+} from "@/lib/realtime/client";
+import type { RealtimePendingDeviceApprovalRequest } from "@/lib/realtime/types";
 
 function formatWhen(iso: string, locale: string, timeZone?: string) {
   return formatUserDateTime(iso, locale, timeZone);
@@ -123,6 +128,72 @@ export function DeviceApprovalTable({
     TEACHER: messages.roleLabels.teacher,
     STUDENT: messages.roleLabels.student,
   };
+
+  const toQueueRows = useCallback(
+    (items: RealtimePendingDeviceApprovalRequest[]): DeviceApprovalQueueRow[] =>
+      items
+        .filter(
+          (
+            item,
+          ): item is RealtimePendingDeviceApprovalRequest & {
+            requester: NonNullable<RealtimePendingDeviceApprovalRequest["requester"]>;
+          } => Boolean(item.requester),
+        )
+        .map((item) => ({
+          id: item.id,
+          createdAt: item.createdAt,
+          expiresAt: item.expiresAt,
+          requestedIp: item.requestedIp,
+          requestedUserAgent: item.requestedUserAgent,
+          status: "PENDING",
+          requester: item.requester,
+        })),
+    [],
+  );
+
+  const refreshRequests = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/device-approvals/pending", {
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (!response.ok) {
+        return;
+      }
+
+      const payload = (await response.json()) as {
+        requests?: RealtimePendingDeviceApprovalRequest[];
+      };
+      setRequests(toQueueRows(payload.requests ?? []));
+    } catch {
+      // Keep existing table rows if refresh fails.
+    }
+  }, [toQueueRows]);
+
+  useEffect(() => {
+    if (isRealtimeStreamSupported()) {
+      return subscribeRealtimeSnapshots((snapshot) => {
+        setRequests(toQueueRows(snapshot.pendingDeviceApprovals));
+      });
+    }
+  }, [toQueueRows]);
+
+  useEffect(() => {
+    const onPushNotification = (event: Event) => {
+      const customEvent = event as CustomEvent<{ payloadType?: string }>;
+      const payloadType = customEvent.detail?.payloadType ?? "";
+      if (!payloadType.startsWith("device-approval")) {
+        return;
+      }
+      void refreshRequests();
+      router.refresh();
+    };
+
+    window.addEventListener("sms:push-notification", onPushNotification);
+    return () => {
+      window.removeEventListener("sms:push-notification", onPushNotification);
+    };
+  }, [refreshRequests, router]);
 
   async function handleAction(requestId: string, action: "approve" | "deny") {
     if (loading) return;

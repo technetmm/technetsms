@@ -1,4 +1,4 @@
-import { Currency } from "@/app/generated/prisma/enums";
+import { Currency, Gender } from "@/app/generated/prisma/enums";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 
 export const dateFormatter = (
@@ -7,8 +7,11 @@ export const dateFormatter = (
 ) =>
   new Intl.DateTimeFormat(
     locale,
-    options || {
-      dateStyle: "long",
+    options ?? {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      formatMatcher: "best fit",
     },
   );
 
@@ -283,4 +286,8 @@ export function shortFormatMoney(amount: number | string) {
     return `${(num / 1000).toFixed(1)}K`;
   }
   return num;
+}
+
+export function teacherNameFormatter(name: string, gender: Gender) {
+  return gender === Gender.MALE ? `Sir. ${name}` : `Tr. ${name}`;
 }

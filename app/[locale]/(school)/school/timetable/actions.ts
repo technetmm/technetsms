@@ -18,6 +18,10 @@ import {
   timetablePdfRows,
 } from "@/lib/export/timetable";
 import { getLocale } from "next-intl/server";
+import {
+  cancelTimetableClassOccurrence,
+  undoTimetableClassCancellation,
+} from "@/lib/class-cancel";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
@@ -67,13 +71,19 @@ export async function getTimetable(
       endTime: true,
       room: true,
       remark: true,
-      staff: { select: { id: true, name: true } },
+      staff: { select: { id: true, name: true, gender: true } },
       section: {
         select: {
           id: true,
           name: true,
           meetingLink: true,
           class: { select: { id: true, name: true } },
+        },
+      },
+      cancellations: {
+        select: {
+          id: true,
+          cancelDate: true,
         },
       },
       createdAt: true,
@@ -535,6 +545,100 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
   revalidateLocalizedPath("/school/timetable");
   revalidateLocalizedPath("/school/sections");
   return { status: "success" as const, msgID: Date.now() };
+}
+
+export async function cancelTimetableClassForDate(input: {
+  timetableId: string;
+  cancelDate: string;
+  reason?: string;
+}) {
+  const user = await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  if (!input.timetableId?.trim()) {
+    return {
+      status: "error" as const,
+      message: "Slot id is required.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await cancelTimetableClassOccurrence(prisma, {
+      schoolId,
+      timetableId: input.timetableId.trim(),
+      cancelDate: input.cancelDate,
+      reason: input.reason,
+      cancelledByUserId: user.id,
+      role: user.role,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error ? error.message : "Unable to cancel class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/dashboard");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/student/notifications");
+
+  return {
+    status: "success" as const,
+    message: "Class cancelled for selected date.",
+    msgID: Date.now(),
+  };
+}
+
+export async function undoCancelTimetableClassForDate(input: {
+  timetableId: string;
+  cancelDate: string;
+}) {
+  const user = await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  if (!input.timetableId?.trim()) {
+    return {
+      status: "error" as const,
+      message: "Slot id is required.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await undoTimetableClassCancellation(prisma, {
+      schoolId,
+      timetableId: input.timetableId.trim(),
+      cancelDate: input.cancelDate,
+      cancelledByUserId: user.id,
+      role: user.role,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to undo class cancellation.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/dashboard");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/student/notifications");
+
+  return {
+    status: "success" as const,
+    message: "Class cancellation removed for selected date.",
+    msgID: Date.now(),
+  };
 }
 
 export async function getAssignedStaffs() {

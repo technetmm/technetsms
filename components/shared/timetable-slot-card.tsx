@@ -33,6 +33,7 @@ type TimetableSlot = {
     name: string;
     gender: Gender;
   };
+  isCancelled?: boolean;
 };
 
 export function TimetableSlotCard({
@@ -60,6 +61,8 @@ export function TimetableSlotCard({
       className={cn(
         "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
+        slot.isCancelled &&
+          "border-red-500 hover:border-red-500 ring-red-500/20 bg-red-100/70 dark:border-red-800 dark:bg-red-950/40 hover:bg-red-100/40",
       )}
     >
       <div className="font-bold">
