@@ -10,8 +10,6 @@ import {
   YAxis,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { shortFormatMoney } from "@/lib/formatter";
-import { Currency } from "@/app/generated/prisma/enums";
 
 export function RevenueChart({
   data,

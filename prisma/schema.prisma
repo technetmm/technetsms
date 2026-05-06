@@ -163,6 +163,7 @@ model User {
   pushSubscriptions     PushSubscription[]
   attendanceCreated     Attendance[]
   staffAttendanceCreated StaffAttendance[]
+  classCancellationsCreated TimetableCancellation[] @relation("TimetableCancellationCancelledBy")
 }
 
 model Tenant {
@@ -195,6 +196,7 @@ model Tenant {
   branches           Branch[]
   auditLogs          AuditLog[]
   timetables         Timetable[]
+  timetableCancellations TimetableCancellation[]
   payrolls           Payroll[]
   payrollAdjustments PayrollAdjustment[]
 }
@@ -400,10 +402,31 @@ model Timetable {
   tenant  Tenant  @relation(fields: [schoolId], references: [id])
   section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  cancellations TimetableCancellation[]
 
   @@index([schoolId])
   @@index([staffId, dayOfWeek])
   @@index([sectionId, dayOfWeek])
+}
+
+
+model TimetableCancellation {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  cancelDate       DateTime
+  reason           String?  @db.Text
+  cancelledByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant      Tenant    @relation(fields: [schoolId], references: [id])
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  cancelledBy User?     @relation("TimetableCancellationCancelledBy", fields: [cancelledByUserId], references: [id])
+
+  @@unique([timetableId, cancelDate])
+  @@index([schoolId, cancelDate])
+  @@index([cancelledByUserId])
 }
 
 model Payroll {

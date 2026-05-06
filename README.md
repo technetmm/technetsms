@@ -165,15 +165,24 @@ kubectl apply -f k8s/
 
 ## Push Reminder Dispatch
 
-Teacher timetable push reminders are dispatched via:
+Teacher and student timetable push reminders are dispatched via:
 
 `POST /api/push/teacher-reminders`
+
+Background worker (Inngest) endpoint:
+
+`/api/inngest`
 
 Required header:
 
 - `x-cron-secret: <PUSH_REMINDER_CRON_SECRET>`
 
 Run this endpoint every minute from your scheduler/cron service.
+
+With Inngest enabled:
+- `teacher-reminder-cron` runs every minute for teacher and student timetable reminders.
+- `monthly-invoice-cron` runs hourly and creates monthly invoices when the due-date gate is reached.
+- `monthly-payroll-cron` runs at 00:10 UTC on day 1 and generates payroll for the previous month.
 
 ## Current Data Model Scope
 

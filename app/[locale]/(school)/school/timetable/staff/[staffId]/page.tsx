@@ -63,7 +63,20 @@ export default async function StaffWeeklyTimetablePage({
     }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
-  console.log(viewerTimeZone);
+  const todayInViewerTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone: viewerTimeZone }),
+  );
+  const todayKeyInViewerTimeZone = todayInViewerTimeZone
+    .toISOString()
+    .slice(0, 10);
+  const mappedSlots = slots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.some(
+      (cancellation) =>
+        cancellation.cancelDate.toISOString().slice(0, 10) ===
+        todayKeyInViewerTimeZone,
+    ),
+  }));
 
   if (!staff) {
     redirect("/school/timetable");
@@ -89,7 +102,7 @@ export default async function StaffWeeklyTimetablePage({
         }
       />
       <DragDropWeekTimetable
-        slots={slots}
+        slots={mappedSlots}
         returnTo={`/school/timetable/staff/${staff.id}`}
         timeZone={viewerTimeZone}
         sourceTimeZone={APP_TIME_ZONE}

@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma/client";
 import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { generateMonthlyInvoices } from "@/lib/monthly-invoices";
+import { createNotification } from "@/lib/notifications/notifications";
 import {
   buildDueDateForPeriod,
   calculateDiscountAmount,
@@ -382,6 +383,13 @@ export async function addPayment(
         select: {
           id: true,
           finalAmount: true,
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              name: true,
+            },
+          },
         },
       });
 
@@ -419,7 +427,7 @@ export async function addPayment(
         throw new Error("Payment exceeds remaining balance.");
       }
 
-      await tx.payment.create({
+      const payment = await tx.payment.create({
         data: {
           schoolId: actor.schoolId,
           invoiceId: invoice.id,
@@ -439,6 +447,26 @@ export async function addPayment(
           ),
         },
       });
+
+      if (invoice.student.userId) {
+        const formattedAmount = amount.toFixed(2);
+        const sourceKey = `invoice-payment:${payment.id}`;
+        await createNotification(tx, {
+          userId: invoice.student.userId,
+          type: "invoice.payment_added",
+          title: "Invoice payment received",
+          message: `A payment of ${formattedAmount} was added to your invoice by admin.`,
+          sourceKey,
+          metadata: {
+            invoiceId: invoice.id,
+            paymentId: payment.id,
+            studentId: invoice.student.id,
+            studentName: invoice.student.name,
+            amount: formattedAmount,
+            method: parsed.data.method,
+          },
+        });
+      }
     });
   } catch (error) {
     return {

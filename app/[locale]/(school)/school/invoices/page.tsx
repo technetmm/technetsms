@@ -1,7 +1,5 @@
 import Link from "next/link";
-import {
-  getPaginatedInvoices,
-} from "@/app/(school)/school/invoices/actions";
+import { getPaginatedInvoices } from "@/app/(school)/school/invoices/actions";
 import { InvoiceGenerateForm } from "@/components/invoices/invoice-generate-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { TablePagination } from "@/components/shared/table-pagination";

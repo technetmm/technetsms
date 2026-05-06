@@ -78,12 +78,25 @@ export function PushSubscriptionListener({ role }: { role: string }) {
     }
 
     const handleServiceWorkerMessage = (event: MessageEvent) => {
-      const data = event.data as { type?: string } | undefined;
-      if (data?.type !== "teacher-reminder-alert") {
+      const data = event.data as
+        | { type?: string; payloadType?: string }
+        | undefined;
+      if (!data?.type) {
         return;
       }
-      playReminderSound();
-      vibrateReminderPattern();
+
+      if (data.type === "teacher-reminder-alert") {
+        playReminderSound();
+        vibrateReminderPattern();
+      }
+
+      if (data.type === "push-notification-received") {
+        window.dispatchEvent(
+          new CustomEvent("sms:push-notification", {
+            detail: { payloadType: data.payloadType ?? "" },
+          }),
+        );
+      }
     };
 
     const setupPushSubscription = async () => {

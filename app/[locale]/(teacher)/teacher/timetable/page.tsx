@@ -28,6 +28,11 @@ export default async function TeacherTimetablePage() {
 
   const today = new Date().getDay();
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
+  const nowInScope = new Date(
+    new Date().toLocaleString("en-US", { timeZone: scope.timeZone }),
+  );
+  const todayKeyInScope = nowInScope.toISOString().slice(0, 10);
+  const todayCancelDate = new Date(`${todayKeyInScope}T00:00:00.000Z`);
 
   const timetableSlots = await prisma.timetable.findMany({
     where: { schoolId: scope.schoolId, staffId: scope.staffId },
@@ -49,10 +54,17 @@ export default async function TeacherTimetablePage() {
           },
         },
       },
+      cancellations: {
+        where: { cancelDate: todayCancelDate },
+        select: { id: true },
+      },
     },
   });
 
-  const timetables = timetableSlots;
+  const timetables = timetableSlots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.length > 0,
+  }));
 
   return (
     <div id="teacher-timetable" className="space-y-6">

@@ -27,6 +27,10 @@ import {
   timetablePdfRows,
 } from "@/lib/export/timetable";
 import { getLocale } from "next-intl/server";
+import {
+  cancelTimetableClassOccurrence,
+  undoTimetableClassCancellation,
+} from "@/lib/class-cancel";
 
 export type TeacherActionState = {
   status: "idle" | "success" | "error";
@@ -304,6 +308,114 @@ export async function getTeacherTimetable({
         },
       }),
   });
+}
+
+export async function cancelTimetableClassForDateAsTeacher(input: {
+  timetableId: string;
+  cancelDate: string;
+  reason?: string;
+}) {
+  const scope = await getTeacherScope();
+
+  if (!scope.schoolId || !scope.userId) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized.",
+      msgID: Date.now(),
+    };
+  }
+
+  if (!input.timetableId?.trim()) {
+    return {
+      status: "error" as const,
+      message: "Slot id is required.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await cancelTimetableClassOccurrence(prisma, {
+      schoolId: scope.schoolId,
+      timetableId: input.timetableId.trim(),
+      cancelDate: input.cancelDate,
+      reason: input.reason,
+      cancelledByUserId: scope.userId,
+      role: UserRole.TEACHER,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error ? error.message : "Unable to cancel class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/timetable");
+  revalidateLocalizedPath("/teacher/dashboard");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/student/notifications");
+
+  return {
+    status: "success" as const,
+    message: "Class cancelled for selected date.",
+    msgID: Date.now(),
+  };
+}
+
+export async function undoCancelTimetableClassForDateAsTeacher(input: {
+  timetableId: string;
+  cancelDate: string;
+}) {
+  const scope = await getTeacherScope();
+
+  if (!scope.schoolId || !scope.userId) {
+    return {
+      status: "error" as const,
+      message: "Unauthorized.",
+      msgID: Date.now(),
+    };
+  }
+
+  if (!input.timetableId?.trim()) {
+    return {
+      status: "error" as const,
+      message: "Slot id is required.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await undoTimetableClassCancellation(prisma, {
+      schoolId: scope.schoolId,
+      timetableId: input.timetableId.trim(),
+      cancelDate: input.cancelDate,
+      cancelledByUserId: scope.userId,
+      role: UserRole.TEACHER,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to undo class cancellation.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/timetable");
+  revalidateLocalizedPath("/teacher/dashboard");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/student/notifications");
+
+  return {
+    status: "success" as const,
+    message: "Class cancellation removed for selected date.",
+    msgID: Date.now(),
+  };
 }
 
 export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
