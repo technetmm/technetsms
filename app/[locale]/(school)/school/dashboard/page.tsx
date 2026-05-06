@@ -15,7 +15,7 @@ import {
   PaymentStatus,
   StaffStatus,
 } from "@/app/generated/prisma/enums";
-import { formatMoney, shortFormatMoney } from "@/lib/formatter";
+import { formatMoney } from "@/lib/formatter";
 import { parsePageParam } from "@/lib/pagination";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";

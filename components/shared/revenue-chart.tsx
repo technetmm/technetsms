@@ -42,7 +42,11 @@ export function RevenueChart({
             />
             <YAxis
               stroke="var(--muted-foreground)"
-              tick={{ fill: "var(--muted-foreground)" }}
+              tickFormatter={(value) => {
+                if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+                if (value >= 1000) return `${(value / 1000).toFixed(0)}k`;
+                return value.toString();
+              }}
             />
             <Tooltip
               contentStyle={tooltipStyles}
