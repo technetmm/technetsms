@@ -35,7 +35,10 @@ export default async function TeacherTimetablePage() {
   const todayCancelDate = new Date(`${todayKeyInScope}T00:00:00.000Z`);
 
   const timetableSlots = await prisma.timetable.findMany({
-    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    where: {
+      schoolId: scope.schoolId,
+      staffId: scope.staffId,
+    },
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
     select: {
       id: true,
@@ -82,7 +85,8 @@ export default async function TeacherTimetablePage() {
       {/* Today's Schedule Detail */}
       <TodaySchedule
         timetableSlots={timetables.filter(
-          (t) => t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today],
+          (t) =>
+            t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today] && !t.isCancelled,
         )}
         timeZone={scope.timeZone}
       />
