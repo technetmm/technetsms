@@ -12,7 +12,9 @@ const PUSH_ENABLED_ROLES = new Set([
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replaceAll("-", "+").replaceAll("_", "/");
+  const base64 = (base64String + padding)
+    .replaceAll("-", "+")
+    .replaceAll("_", "/");
   const rawData = window.atob(base64);
   const outputArray = new Uint8Array(rawData.length);
   for (let i = 0; i < rawData.length; i += 1) {
@@ -28,7 +30,8 @@ function playReminderSound() {
 
   const AudioContextCtor =
     window.AudioContext ||
-    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
 
   if (!AudioContextCtor) {
     return;
@@ -79,7 +82,7 @@ export function PushSubscriptionListener({ role }: { role: string }) {
 
     const handleServiceWorkerMessage = (event: MessageEvent) => {
       const data = event.data as
-        | { type?: string; payloadType?: string }
+        | { type?: string; payloadType?: string; title?: string; body?: string }
         | undefined;
       if (!data?.type) {
         return;
@@ -93,7 +96,11 @@ export function PushSubscriptionListener({ role }: { role: string }) {
       if (data.type === "push-notification-received") {
         window.dispatchEvent(
           new CustomEvent("sms:push-notification", {
-            detail: { payloadType: data.payloadType ?? "" },
+            detail: {
+              payloadType: data.payloadType ?? "",
+              title: data?.title ?? "",
+              body: data?.body ?? "",
+            },
           }),
         );
       }
@@ -149,13 +156,19 @@ export function PushSubscriptionListener({ role }: { role: string }) {
       }
     };
 
-    navigator.serviceWorker.addEventListener("message", handleServiceWorkerMessage);
+    navigator.serviceWorker.addEventListener(
+      "message",
+      handleServiceWorkerMessage,
+    );
     void setupPushSubscription();
     window.addEventListener("focus", onVisibilityOrFocus);
     document.addEventListener("visibilitychange", onVisibilityOrFocus);
 
     return () => {
-      navigator.serviceWorker.removeEventListener("message", handleServiceWorkerMessage);
+      navigator.serviceWorker.removeEventListener(
+        "message",
+        handleServiceWorkerMessage,
+      );
       window.removeEventListener("focus", onVisibilityOrFocus);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };

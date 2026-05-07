@@ -13,6 +13,7 @@ import {
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
+import { notifyStudentInvoiceGenerated } from "@/lib/notifications/school-notifications";
 
 type BillingPeriod = {
   billingYear: number;
@@ -22,6 +23,7 @@ type BillingPeriod = {
 type GenerateMonthlyInvoicesOptions = {
   now?: Date;
   schoolId?: string;
+  actorId?: string;
   currentPeriodOnly?: boolean;
   respectCurrentPeriodDueDateGate?: boolean;
 };
@@ -181,7 +183,7 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
         continue;
       }
 
-      await prisma.invoice.create({
+      const invoice = await prisma.invoice.create({
         data: {
           schoolId: primaryEnrollment.schoolId,
           studentId,
@@ -195,6 +197,15 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
           status: PaymentStatus.UNPAID,
           dueDate,
         },
+      });
+
+      // Fire-and-forget: notify the student.
+      void notifyStudentInvoiceGenerated(prisma, {
+        schoolId: primaryEnrollment.schoolId,
+        actorId: options.actorId ?? "",
+        studentId,
+        invoiceId: invoice.id,
+        amount: finalAmount.toFixed(2),
       });
 
       existingPeriods.add(periodKey);

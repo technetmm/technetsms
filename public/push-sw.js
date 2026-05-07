@@ -47,6 +47,8 @@ self.addEventListener("push", (event) => {
                 ? "teacher-reminder-alert"
                 : "push-notification-received",
               payloadType,
+              title: payload.title,
+              body: payload.body,
             });
           }
         }),
