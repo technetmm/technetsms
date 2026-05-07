@@ -22,6 +22,10 @@ import {
   cancelTimetableClassOccurrence,
   undoTimetableClassCancellation,
 } from "@/lib/class-cancel";
+import {
+  sendTimetableSlotNotifications,
+  fetchSlotNotificationData,
+} from "@/lib/timetable/timetable-slot-notifications";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
@@ -249,7 +253,7 @@ export async function createTimetableSlot(
       endTime: parsed.data.endTime,
     });
 
-    await prisma.timetable.create({
+    const created = await prisma.timetable.create({
       data: {
         schoolId,
         sectionId: parsed.data.sectionId,
@@ -261,6 +265,17 @@ export async function createTimetableSlot(
         remark: parsed.data.remark || null,
       },
     });
+
+    // Fire-and-forget: send notifications without blocking the response.
+    fetchSlotNotificationData(prisma, created.id, schoolId).then((data) => {
+      if (data) {
+        void sendTimetableSlotNotifications(prisma, {
+          action: "created",
+          schoolId,
+          ...data,
+        });
+      }
+    }).catch((err) => console.error("Slot create notification failed", err));
   } catch (error) {
     console.error("createTimetableSlot failed", error);
     return {
@@ -331,6 +346,17 @@ export async function updateTimetableSlot(
         remark: parsed.data.remark || null,
       },
     });
+
+    // Fire-and-forget: send notifications without blocking the response.
+    fetchSlotNotificationData(prisma, parsed.data.id, schoolId).then((data) => {
+      if (data) {
+        void sendTimetableSlotNotifications(prisma, {
+          action: "updated",
+          schoolId,
+          ...data,
+        });
+      }
+    }).catch((err) => console.error("Slot update notification failed", err));
   } catch (error) {
     console.error("updateTimetableSlot failed", error);
     return {
@@ -365,7 +391,21 @@ export async function deleteTimetableSlot(
   });
 
   if (!slot) throw new Error("Timetable slot not found.");
+
+  // Fetch notification data BEFORE deleting the slot.
+  const notifData = await fetchSlotNotificationData(prisma, id, schoolId);
+
   await prisma.timetable.delete({ where: { id } });
+
+  // Fire-and-forget: send notifications.
+  if (notifData) {
+    void sendTimetableSlotNotifications(prisma, {
+      action: "deleted",
+      schoolId,
+      ...notifData,
+    }).catch((err) => console.error("Slot delete notification failed", err));
+  }
+
   revalidateLocalizedPath("/school/timetable");
   return {
     status: "success",
@@ -399,6 +439,9 @@ export async function deleteTimetableSlotById(id: string) {
     };
   }
 
+  // Fetch notification data BEFORE deleting the slot.
+  const notifData = await fetchSlotNotificationData(prisma, slot.id, schoolId);
+
   try {
     await prisma.timetable.delete({ where: { id: slot.id } });
   } catch (error) {
@@ -408,6 +451,15 @@ export async function deleteTimetableSlotById(id: string) {
         error instanceof Error ? error.message : "Unable to delete slot.",
       msgID: Date.now(),
     };
+  }
+
+  // Fire-and-forget: send notifications.
+  if (notifData) {
+    void sendTimetableSlotNotifications(prisma, {
+      action: "deleted",
+      schoolId,
+      ...notifData,
+    }).catch((err) => console.error("Slot delete notification failed", err));
   }
 
   revalidateLocalizedPath("/school/timetable");
@@ -522,7 +574,7 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
       endTime: slot.endTime,
     });
 
-    await prisma.timetable.create({
+    const duplicated = await prisma.timetable.create({
       data: {
         schoolId,
         sectionId: slot.sectionId,
@@ -534,6 +586,17 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
         remark: slot.remark,
       },
     });
+
+    // Fire-and-forget: send notifications for the duplicated slot.
+    fetchSlotNotificationData(prisma, duplicated.id, schoolId).then((data) => {
+      if (data) {
+        void sendTimetableSlotNotifications(prisma, {
+          action: "created",
+          schoolId,
+          ...data,
+        });
+      }
+    }).catch((err) => console.error("Slot duplicate notification failed", err));
   } catch (error) {
     return {
       status: "error" as const,

@@ -13,6 +13,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PushSubscriptionListener } from "@/components/notifications/push-subscription-listener";
 import { ReminderListener } from "@/components/notifications/reminder-listener";
 import { DeviceApprovalListener } from "@/components/auth/device-approval-listener";
+import { TimetableSlotListener } from "@/components/notifications/timetable-slot-listener";
 import { TimeZoneSyncListener } from "@/components/shared/time-zone-sync-listener";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { redirect } from "@/i18n/navigation";
@@ -69,6 +70,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           locale={locale}
           timeZone={effectiveTimeZone}
         />
+        <TimetableSlotListener />
         <header className="sticky top-0 flex h-16 shrink-0 items-center justify-between gap-2 rounded-t-xl bg-background z-50">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
