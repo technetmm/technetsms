@@ -118,14 +118,20 @@ export async function cancelTimetableClassOccurrence(
   const recipients = new Map<string, { role: string; userRole: UserRole }>();
 
   if (slot.staff.userId) {
-    recipients.set(slot.staff.userId, { role: "teacher", userRole: UserRole.TEACHER });
+    recipients.set(slot.staff.userId, {
+      role: "teacher",
+      userRole: UserRole.TEACHER,
+    });
   }
 
   for (const enrollment of slot.section.enrollments) {
     if (!enrollment.student.userId) {
       continue;
     }
-    recipients.set(enrollment.student.userId, { role: "student", userRole: UserRole.STUDENT });
+    recipients.set(enrollment.student.userId, {
+      role: "student",
+      userRole: UserRole.STUDENT,
+    });
   }
 
   const schoolUsers = await db.user.findMany({
@@ -139,7 +145,10 @@ export async function cancelTimetableClassOccurrence(
   });
 
   for (const user of schoolUsers) {
-    recipients.set(user.id, { role: "school", userRole: UserRole.SCHOOL_ADMIN });
+    recipients.set(user.id, {
+      role: "school",
+      userRole: UserRole.SCHOOL_ADMIN,
+    });
   }
 
   for (const [userId, meta] of recipients) {
@@ -171,11 +180,12 @@ export async function cancelTimetableClassOccurrence(
     const recipientsByUrl = new Map<string, string[]>();
     for (const [userId, meta] of recipients.entries()) {
       if (userId === input.cancelledByUserId) continue;
-      const url = meta.userRole === UserRole.TEACHER
-        ? "/teacher/timetable"
-        : meta.userRole === UserRole.STUDENT
-          ? "/student/timetable"
-          : "/school/timetable";
+      const url =
+        meta.userRole === UserRole.TEACHER
+          ? "/teacher/timetable"
+          : meta.userRole === UserRole.STUDENT
+            ? "/student/timetable"
+            : "/school/timetable";
       const existing = recipientsByUrl.get(url);
       if (existing) {
         existing.push(userId);
@@ -187,7 +197,6 @@ export async function cancelTimetableClassOccurrence(
     for (const [url, userIds] of recipientsByUrl) {
       const subscriptions = await db.pushSubscription.findMany({
         where: { userId: { in: userIds } },
-        select: { endpoint: true, p256dh: true, auth: true },
       });
 
       if (subscriptions.length > 0) {
@@ -301,14 +310,20 @@ export async function undoTimetableClassCancellation(
   const recipients = new Map<string, { role: string; userRole: UserRole }>();
 
   if (slot.staff.userId) {
-    recipients.set(slot.staff.userId, { role: "teacher", userRole: UserRole.TEACHER });
+    recipients.set(slot.staff.userId, {
+      role: "teacher",
+      userRole: UserRole.TEACHER,
+    });
   }
 
   for (const enrollment of slot.section.enrollments) {
     if (!enrollment.student.userId) {
       continue;
     }
-    recipients.set(enrollment.student.userId, { role: "student", userRole: UserRole.STUDENT });
+    recipients.set(enrollment.student.userId, {
+      role: "student",
+      userRole: UserRole.STUDENT,
+    });
   }
 
   const schoolUsers = await db.user.findMany({
@@ -322,7 +337,10 @@ export async function undoTimetableClassCancellation(
   });
 
   for (const user of schoolUsers) {
-    recipients.set(user.id, { role: "school", userRole: UserRole.SCHOOL_ADMIN });
+    recipients.set(user.id, {
+      role: "school",
+      userRole: UserRole.SCHOOL_ADMIN,
+    });
   }
 
   for (const [userId, meta] of recipients) {
@@ -353,11 +371,12 @@ export async function undoTimetableClassCancellation(
     const recipientsByUrl = new Map<string, string[]>();
     for (const [userId, meta] of recipients.entries()) {
       if (userId === input.cancelledByUserId) continue;
-      const url = meta.userRole === UserRole.TEACHER
-        ? "/teacher/timetable"
-        : meta.userRole === UserRole.STUDENT
-          ? "/student/timetable"
-          : "/school/timetable";
+      const url =
+        meta.userRole === UserRole.TEACHER
+          ? "/teacher/timetable"
+          : meta.userRole === UserRole.STUDENT
+            ? "/student/timetable"
+            : "/school/timetable";
       const existing = recipientsByUrl.get(url);
       if (existing) {
         existing.push(userId);
@@ -369,7 +388,6 @@ export async function undoTimetableClassCancellation(
     for (const [url, userIds] of recipientsByUrl) {
       const subscriptions = await db.pushSubscription.findMany({
         where: { userId: { in: userIds } },
-        select: { endpoint: true, p256dh: true, auth: true },
       });
 
       if (subscriptions.length > 0) {

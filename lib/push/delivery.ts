@@ -1,4 +1,4 @@
-import { sendWebPushNotification } from "@/lib/push/web-push";
+import { getFirebaseAdmin } from "@/lib/push/firebase-admin";
 
 export type PushNotificationPayload = {
   title: string;
@@ -10,29 +10,16 @@ export type PushNotificationPayload = {
 };
 
 export type PushSubscriptionTarget = {
-  endpoint: string;
-  p256dh: string;
-  auth: string;
+  token: string;
 };
 
 type PushDeliveryClient = {
   pushSubscription: {
-    deleteMany: (args: { where: { endpoint: string } }) => Promise<{ count: number }>;
+    deleteMany: (args: {
+      where: { token: string };
+    }) => Promise<{ count: number }>;
   };
 };
-
-function getPushErrorStatusCode(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error != null &&
-    "statusCode" in error &&
-    typeof (error as { statusCode?: unknown }).statusCode === "number"
-  ) {
-    return (error as { statusCode: number }).statusCode;
-  }
-
-  return null;
-}
 
 export async function deliverPushPayloadToSubscriptions(
   db: PushDeliveryClient,
@@ -41,29 +28,61 @@ export async function deliverPushPayloadToSubscriptions(
     payload: PushNotificationPayload;
   },
 ) {
+  const messaging = getFirebaseAdmin();
+  if (!messaging) {
+    return {
+      sentCount: 0,
+      removedCount: 0,
+      failedCount: input.subscriptions.length,
+    };
+  }
+
   let sentCount = 0;
   let removedCount = 0;
   let failedCount = 0;
 
   for (const subscription of input.subscriptions) {
+    console.log("Token => ", subscription.token);
     try {
-      await sendWebPushNotification(subscription, {
-        title: input.payload.title,
-        body: input.payload.body,
-        url: input.payload.url,
-        tag: input.payload.tag,
-        type: input.payload.type,
-        metadata: input.payload.metadata,
+      await messaging.send({
+        token: subscription.token,
+        notification: {
+          title: input.payload.title,
+          body: input.payload.body,
+        },
+        data: {
+          url: input.payload.url,
+          tag: input.payload.tag,
+          type: input.payload.type || "generic-push",
+          ...(input.payload.metadata
+            ? { metadata: JSON.stringify(input.payload.metadata) }
+            : {}),
+        },
+        android: {
+          notification: {
+            tag: input.payload.tag,
+          },
+        },
+        webpush: {
+          fcmOptions: {
+            link: input.payload.url,
+          },
+        },
       });
       sentCount += 1;
-    } catch (error) {
+    } catch (error: any) {
       failedCount += 1;
-      const statusCode = getPushErrorStatusCode(error);
-      if (statusCode === 404 || statusCode === 410) {
+      // Handle invalid tokens (equivalent to 404/410 in web-push)
+      if (
+        error.code === "messaging/registration-token-not-registered" ||
+        error.code === "messaging/invalid-registration-token"
+      ) {
         const deleted = await db.pushSubscription.deleteMany({
-          where: { endpoint: subscription.endpoint },
+          where: { token: subscription.token },
         });
         removedCount += deleted.count;
+      } else {
+        console.error("FCM delivery error:", error);
       }
     }
   }

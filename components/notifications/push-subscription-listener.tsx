@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 
+import { getFirebaseClient } from "@/lib/push/firebase-client";
+import { getToken, onMessage } from "firebase/messaging";
+
 const PUSH_ENABLED_ROLES = new Set([
   "SUPER_ADMIN",
   "SCHOOL_SUPER_ADMIN",
@@ -9,19 +12,6 @@ const PUSH_ENABLED_ROLES = new Set([
   "TEACHER",
   "STUDENT",
 ]);
-
-function urlBase64ToUint8Array(base64String: string) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding)
-    .replaceAll("-", "+")
-    .replaceAll("_", "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; i += 1) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
 
 function playReminderSound() {
   if (typeof window === "undefined") {
@@ -74,81 +64,76 @@ export function PushSubscriptionListener({ role }: { role: string }) {
     if (
       typeof window === "undefined" ||
       !("serviceWorker" in navigator) ||
-      !("PushManager" in window) ||
       !("Notification" in window)
     ) {
       return;
     }
 
-    const handleServiceWorkerMessage = (event: MessageEvent) => {
-      const data = event.data as
-        | { type?: string; payloadType?: string; title?: string; body?: string }
-        | undefined;
-      if (!data?.type) {
-        return;
-      }
-
-      if (data.type === "teacher-reminder-alert") {
-        playReminderSound();
-        vibrateReminderPattern();
-      }
-
-      if (data.type === "push-notification-received") {
-        window.dispatchEvent(
-          new CustomEvent("sms:push-notification", {
-            detail: {
-              payloadType: data.payloadType ?? "",
-              title: data?.title ?? "",
-              body: data?.body ?? "",
-            },
-          }),
-        );
-      }
-    };
+    const messaging = getFirebaseClient();
 
     const setupPushSubscription = async () => {
       try {
-        const keyResponse = await fetch("/api/push/public-key", {
-          cache: "no-store",
-        });
-        if (!keyResponse.ok) {
-          return;
-        }
+        if (!messaging) return;
 
-        const keyData = (await keyResponse.json()) as { publicKey?: string };
-        const publicKey = keyData.publicKey?.trim();
-        if (!publicKey) {
-          return;
-        }
-
-        await navigator.serviceWorker.register("/push-sw.js");
-        const registration = await navigator.serviceWorker.ready;
-        void registration.update();
-        let permission = Notification.permission;
-        if (permission === "default") {
-          permission = await Notification.requestPermission();
-        }
+        const permission = await Notification.requestPermission();
         if (permission !== "granted") {
           return;
         }
 
-        let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) {
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(publicKey),
+        const firebaseConfig = {
+          apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+          authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+          projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+          storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+          messagingSenderId:
+            process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+          appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+        };
+        const configParam = encodeURIComponent(JSON.stringify(firebaseConfig));
+
+        const registration = await navigator.serviceWorker.register(
+          `/firebase-messaging-sw.js?firebaseConfig=${configParam}`,
+        );
+
+        const token = await getToken(messaging, {
+          vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+          serviceWorkerRegistration: registration,
+        });
+
+        if (token) {
+          await fetch("/api/push/subscription", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token }),
           });
         }
-
-        await fetch("/api/push/subscription", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(subscription.toJSON()),
-        });
-      } catch {
-        // Ignore push registration failures and keep dashboard usable.
+      } catch (error) {
+        console.error("FCM token registration failed:", error);
       }
     };
+
+    const unsubscribeOnMessage = messaging
+      ? onMessage(messaging, (payload) => {
+          const data = payload.data as
+            | { type?: string; title?: string; body?: string }
+            | undefined;
+
+          if (data?.type === "teacher-timetable-reminder") {
+            playReminderSound();
+            vibrateReminderPattern();
+          }
+
+          window.dispatchEvent(
+            new CustomEvent("sms:push-notification", {
+              detail: {
+                payloadType: data?.type ?? "generic-push",
+                title: payload.notification?.title ?? data?.title ?? "",
+                body: payload.notification?.body ?? data?.body ?? "",
+              },
+            }),
+          );
+        })
+      : () => {};
 
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
@@ -156,19 +141,12 @@ export function PushSubscriptionListener({ role }: { role: string }) {
       }
     };
 
-    navigator.serviceWorker.addEventListener(
-      "message",
-      handleServiceWorkerMessage,
-    );
     void setupPushSubscription();
     window.addEventListener("focus", onVisibilityOrFocus);
     document.addEventListener("visibilitychange", onVisibilityOrFocus);
 
     return () => {
-      navigator.serviceWorker.removeEventListener(
-        "message",
-        handleServiceWorkerMessage,
-      );
+      unsubscribeOnMessage();
       window.removeEventListener("focus", onVisibilityOrFocus);
       document.removeEventListener("visibilitychange", onVisibilityOrFocus);
     };

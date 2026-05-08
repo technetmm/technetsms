@@ -58,10 +58,7 @@ function getTargetUrlByRole(role: UserRole) {
   if (role === UserRole.STUDENT) {
     return "/student/timetable";
   }
-  if (
-    role === UserRole.SCHOOL_SUPER_ADMIN ||
-    role === UserRole.SCHOOL_ADMIN
-  ) {
+  if (role === UserRole.SCHOOL_SUPER_ADMIN || role === UserRole.SCHOOL_ADMIN) {
     return "/school/timetable";
   }
   return "/school/timetable";
@@ -152,11 +149,6 @@ export async function sendTimetableSlotNotifications(
     for (const [url, userIds] of recipientsByUrl) {
       const subscriptions = await db.pushSubscription.findMany({
         where: { userId: { in: userIds } },
-        select: {
-          endpoint: true,
-          p256dh: true,
-          auth: true,
-        },
       });
 
       if (subscriptions.length === 0) {

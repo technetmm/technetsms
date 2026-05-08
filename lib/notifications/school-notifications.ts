@@ -35,7 +35,7 @@ async function pushToUser(
 
   const subscriptions = await db.pushSubscription.findMany({
     where: { userId },
-    select: { endpoint: true, p256dh: true, auth: true },
+    select: { token: true },
   });
   if (subscriptions.length === 0) return;
 
