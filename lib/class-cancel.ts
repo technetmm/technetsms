@@ -2,6 +2,9 @@ import { UserRole } from "@/app/generated/prisma/enums";
 import type { PrismaClient } from "@/app/generated/prisma/client";
 import { createNotification } from "@/lib/notifications/notifications";
 import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
+import { formatTimetableTimeWithTimeZone } from "./formatter";
+import { getLocale } from "next-intl/server";
+import { getServerAuth } from "@/auth";
 
 function parseCancelDateInput(dateInput: string) {
   const value = dateInput.trim();
@@ -36,6 +39,8 @@ export async function cancelTimetableClassOccurrence(
   },
 ) {
   const cancelDate = parseCancelDateInput(input.cancelDate);
+  const locale = await getLocale();
+  const session = await getServerAuth();
 
   const slot = await db.timetable.findFirst({
     where: {
@@ -110,7 +115,7 @@ export async function cancelTimetableClassOccurrence(
 
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
-  const timeLabel = `${slot.startTime}-${slot.endTime}`;
+  const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
   const reasonLabel = input.reason?.trim()
     ? ` Reason: ${input.reason.trim()}`
     : "";
@@ -237,6 +242,8 @@ export async function undoTimetableClassCancellation(
   },
 ) {
   const cancelDate = parseCancelDateInput(input.cancelDate);
+  const locale = await getLocale();
+  const session = await getServerAuth();
 
   const slot = await db.timetable.findFirst({
     where: {
@@ -305,7 +312,7 @@ export async function undoTimetableClassCancellation(
 
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
-  const timeLabel = `${slot.startTime}-${slot.endTime}`;
+  const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
 
   const recipients = new Map<string, { role: string; userRole: UserRole }>();
 

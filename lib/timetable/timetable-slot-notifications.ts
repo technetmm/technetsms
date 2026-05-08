@@ -2,6 +2,9 @@ import { UserRole } from "@/app/generated/prisma/enums";
 import type { PrismaClient } from "@/app/generated/prisma/client";
 import { createNotification } from "@/lib/notifications/notifications";
 import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
+import { formatTimetableTimeWithTimeZone } from "../formatter";
+import { getLocale } from "next-intl/server";
+import { getServerAuth } from "@/auth";
 
 export type SlotNotificationAction = "created" | "updated" | "deleted";
 
@@ -78,9 +81,11 @@ export async function sendTimetableSlotNotifications(
   input: SlotNotificationInput,
 ) {
   try {
+    const locale = await getLocale();
+    const session = await getServerAuth();
     const meta = ACTION_META[input.action];
     const sectionLabel = `${input.sectionName} (${input.className})`;
-    const timeLabel = `${input.startTime}-${input.endTime}`;
+    const timeLabel = `${formatTimetableTimeWithTimeZone(input.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(input.endTime, locale, session?.user.timeZone)}`;
     const message = `${sectionLabel} on ${input.dayOfWeek} at ${timeLabel} has been ${meta.verb}.`;
 
     // ── Determine recipients ──────────────────────────────────────────

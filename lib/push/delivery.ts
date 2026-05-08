@@ -42,7 +42,6 @@ export async function deliverPushPayloadToSubscriptions(
   let failedCount = 0;
 
   for (const subscription of input.subscriptions) {
-    console.log("Token => ", subscription.token);
     try {
       await messaging.send({
         token: subscription.token,
