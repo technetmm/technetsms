@@ -96,11 +96,6 @@ export async function sendDeviceApprovalRequestPushNotifications(
   for (const [url, userIds] of recipientsByUrl) {
     const subscriptions = await db.pushSubscription.findMany({
       where: { userId: { in: userIds } },
-      select: {
-        endpoint: true,
-        p256dh: true,
-        auth: true,
-      },
     });
 
     if (subscriptions.length === 0) {

@@ -36,6 +36,7 @@ import {
   convertTimetableSlotToTimeZone,
   formatTimetableTime,
   formatTimetableTimeRange,
+  teacherNameFormatter,
 } from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
@@ -364,7 +365,7 @@ export function DragDropWeekTimetable({
                                     className={slotClassName(slot, displaySlot)}
                                     title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
                                   >
-                                    <div className="font-medium">
+                                    <div className="font-bold">
                                       {formatTimetableTimeRange(
                                         displaySlot.startTime,
                                         displaySlot.endTime,
@@ -372,14 +373,17 @@ export function DragDropWeekTimetable({
                                         timeZone,
                                       )}
                                     </div>
-                                    <div className="mt-1 text-muted-foreground">
+                                    <div className="mt-1 font-medium text-foreground">
                                       {slot.section.name}
                                     </div>
-                                    <div className="mt-1 text-muted-foreground">
-                                      {slot.staff.gender === Gender.MALE
-                                        ? "Sir."
-                                        : "Tr."}{" "}
-                                      {slot.staff.name}
+                                    <div className="mt-1 text-muted-foreground font-semibold">
+                                      {teacherNameFormatter(
+                                        slot.staff.name,
+                                        slot.staff.gender,
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] text-muted-foreground mt-1">
+                                      {slot.section.class.name}
                                     </div>
                                   </div>
                                 </ContextMenuTrigger>
@@ -436,7 +440,7 @@ export function DragDropWeekTimetable({
                                       disabled={pending}
                                       onClick={() => openCancelDialog(slot)}
                                     >
-                                      Cancel class for date
+                                      Cancel class
                                     </ContextMenuItem>
                                   )}
                                   <ContextMenuItem
@@ -557,7 +561,7 @@ export function DragDropWeekTimetable({
                                             )}
                                             title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
                                           >
-                                            <div className="font-medium">
+                                            <div className="font-bold">
                                               {formatTimetableTimeRange(
                                                 displaySlot.startTime,
                                                 displaySlot.endTime,
@@ -565,11 +569,17 @@ export function DragDropWeekTimetable({
                                                 timeZone,
                                               )}
                                             </div>
-                                            <div className="mt-1 text-muted-foreground">
+                                            <div className="mt-1 font-medium text-foreground">
                                               {slot.section.name}
                                             </div>
-                                            <div className="mt-1 text-muted-foreground">
-                                              {"Tr. " + slot.staff.name}
+                                            <div className="mt-1 text-muted-foreground font-semibold">
+                                              {teacherNameFormatter(
+                                                slot.staff.name,
+                                                slot.staff.gender,
+                                              )}
+                                            </div>
+                                            <div className="text-[11px] text-muted-foreground mt-1">
+                                              {slot.section.class.name}
                                             </div>
                                           </div>
                                         </ContextMenuTrigger>

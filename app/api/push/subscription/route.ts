@@ -3,20 +3,8 @@ import { getToken } from "next-auth/jwt";
 import { prisma } from "@/lib/prisma/client";
 
 type PushSubscriptionBody = {
-  endpoint?: string;
-  keys?: {
-    p256dh?: string;
-    auth?: string;
-  };
+  token?: string;
 };
-
-function parseBody(value: unknown): PushSubscriptionBody {
-  if (!value || typeof value !== "object") {
-    return {};
-  }
-
-  return value as PushSubscriptionBody;
-}
 
 export async function POST(request: NextRequest) {
   const token = await getToken({ req: request });
@@ -26,28 +14,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = parseBody(await request.json().catch(() => null));
-  const endpoint = payload.endpoint?.trim();
-  const p256dh = payload.keys?.p256dh?.trim();
-  const auth = payload.keys?.auth?.trim();
+  const payload = (await request.json().catch(() => ({}))) as PushSubscriptionBody;
+  const fcmToken = payload.token?.trim();
 
-  if (!endpoint || !p256dh || !auth) {
+  if (!fcmToken) {
     return NextResponse.json({ error: "Invalid subscription payload" }, { status: 400 });
   }
 
   await prisma.pushSubscription.upsert({
-    where: { endpoint },
+    where: { token: fcmToken },
     update: {
       userId,
-      p256dh,
-      auth,
       userAgent: request.headers.get("user-agent"),
     },
     create: {
       userId,
-      endpoint,
-      p256dh,
-      auth,
+      token: fcmToken,
       userAgent: request.headers.get("user-agent"),
     },
   });
@@ -63,12 +45,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = parseBody(await request.json().catch(() => null));
-  const endpoint = payload.endpoint?.trim();
+  const payload = (await request.json().catch(() => ({}))) as PushSubscriptionBody;
+  const fcmToken = payload.token?.trim();
 
-  if (endpoint) {
+  if (fcmToken) {
     await prisma.pushSubscription.deleteMany({
-      where: { userId, endpoint },
+      where: { userId, token: fcmToken },
     });
   } else {
     await prisma.pushSubscription.deleteMany({

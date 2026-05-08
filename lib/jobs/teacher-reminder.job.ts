@@ -1,5 +1,9 @@
 import type { PrismaClient } from "@/app/generated/prisma/client";
-import { DayOfWeek, EnrollmentStatus, UserRole } from "@/app/generated/prisma/enums";
+import {
+  DayOfWeek,
+  EnrollmentStatus,
+  UserRole,
+} from "@/app/generated/prisma/enums";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { createNotification } from "@/lib/notifications/notifications";
 import { prisma } from "@/lib/prisma/client";
@@ -129,11 +133,6 @@ async function sendReminderToUser(
 
   const subscriptions = await db.pushSubscription.findMany({
     where: { userId: input.userId },
-    select: {
-      endpoint: true,
-      p256dh: true,
-      auth: true,
-    },
   });
 
   const delivery = await deliverPushPayloadToSubscriptions(db, {
@@ -141,7 +140,8 @@ async function sendReminderToUser(
     payload: {
       title,
       body: message,
-      url: input.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard",
+      url:
+        input.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard",
       tag: sourceKey,
       type: `${input.role}-timetable-reminder`,
       metadata: {
@@ -336,7 +336,8 @@ export async function dispatchTeacherReminders(
     }
 
     for (const slot of candidateDueSlots) {
-      const recipientUserIds = recipientUserIdsBySection.get(slot.sectionId) ?? [];
+      const recipientUserIds =
+        recipientUserIdsBySection.get(slot.sectionId) ?? [];
       if (recipientUserIds.length === 0) {
         continue;
       }
@@ -482,8 +483,7 @@ export async function dispatchTeacherReminders(
     failedPushCount,
     leadMinutes: effectiveLeadMinutes,
     timeZone: APP_TIME_ZONE,
-    evaluatedTimeZones:
-      teacherIdsByTimeZone.size + studentIdsByTimeZone.size,
+    evaluatedTimeZones: teacherIdsByTimeZone.size + studentIdsByTimeZone.size,
     evaluatedContexts,
   };
 }

@@ -164,6 +164,7 @@ export async function getStudentDashboard() {
               : (["MON", "TUE", "WED", "THU", "FRI", "SAT"][
                   today.getDay() - 1
                 ] as any),
+          cancellations: { none: {} },
         },
         include: {
           section: {

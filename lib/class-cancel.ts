@@ -1,6 +1,10 @@
 import { UserRole } from "@/app/generated/prisma/enums";
 import type { PrismaClient } from "@/app/generated/prisma/client";
 import { createNotification } from "@/lib/notifications/notifications";
+import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
+import { formatTimetableTimeWithTimeZone } from "./formatter";
+import { getLocale } from "next-intl/server";
+import { getServerAuth } from "@/auth";
 
 function parseCancelDateInput(dateInput: string) {
   const value = dateInput.trim();
@@ -35,6 +39,8 @@ export async function cancelTimetableClassOccurrence(
   },
 ) {
   const cancelDate = parseCancelDateInput(input.cancelDate);
+  const locale = await getLocale();
+  const session = await getServerAuth();
 
   const slot = await db.timetable.findFirst({
     where: {
@@ -109,22 +115,28 @@ export async function cancelTimetableClassOccurrence(
 
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
-  const timeLabel = `${slot.startTime}-${slot.endTime}`;
+  const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
   const reasonLabel = input.reason?.trim()
     ? ` Reason: ${input.reason.trim()}`
     : "";
 
-  const recipients = new Map<string, { role: string }>();
+  const recipients = new Map<string, { role: string; userRole: UserRole }>();
 
   if (slot.staff.userId) {
-    recipients.set(slot.staff.userId, { role: "teacher" });
+    recipients.set(slot.staff.userId, {
+      role: "teacher",
+      userRole: UserRole.TEACHER,
+    });
   }
 
   for (const enrollment of slot.section.enrollments) {
     if (!enrollment.student.userId) {
       continue;
     }
-    recipients.set(enrollment.student.userId, { role: "student" });
+    recipients.set(enrollment.student.userId, {
+      role: "student",
+      userRole: UserRole.STUDENT,
+    });
   }
 
   const schoolUsers = await db.user.findMany({
@@ -138,7 +150,10 @@ export async function cancelTimetableClassOccurrence(
   });
 
   for (const user of schoolUsers) {
-    recipients.set(user.id, { role: "school" });
+    recipients.set(user.id, {
+      role: "school",
+      userRole: UserRole.SCHOOL_ADMIN,
+    });
   }
 
   for (const [userId, meta] of recipients) {
@@ -147,7 +162,7 @@ export async function cancelTimetableClassOccurrence(
       type: "timetable.class_cancelled",
       title: "Class cancelled",
       message: `${sectionLabel} on ${dateLabel} at ${timeLabel} is cancelled.${reasonLabel}`,
-      sourceKey: `class-cancel:${slot.id}:${dateLabel}:${userId}`,
+      sourceKey: `class-cancel:${slot.id}:${dateLabel}:${userId}:${Date.now()}`,
       metadata: {
         timetableId: slot.id,
         sectionId: slot.section.id,
@@ -163,6 +178,51 @@ export async function cancelTimetableClassOccurrence(
         audience: meta.role,
       },
     });
+  }
+
+  // Send push notifications to all recipients (except the acting user).
+  try {
+    const recipientsByUrl = new Map<string, string[]>();
+    for (const [userId, meta] of recipients.entries()) {
+      if (userId === input.cancelledByUserId) continue;
+      const url =
+        meta.userRole === UserRole.TEACHER
+          ? "/teacher/timetable"
+          : meta.userRole === UserRole.STUDENT
+            ? "/student/timetable"
+            : "/school/timetable";
+      const existing = recipientsByUrl.get(url);
+      if (existing) {
+        existing.push(userId);
+      } else {
+        recipientsByUrl.set(url, [userId]);
+      }
+    }
+
+    for (const [url, userIds] of recipientsByUrl) {
+      const subscriptions = await db.pushSubscription.findMany({
+        where: { userId: { in: userIds } },
+      });
+
+      if (subscriptions.length > 0) {
+        await deliverPushPayloadToSubscriptions(db, {
+          subscriptions,
+          payload: {
+            title: "Class cancelled",
+            body: `${sectionLabel} on ${dateLabel} at ${timeLabel} is cancelled.${reasonLabel}`,
+            url,
+            tag: `class-cancel:${slot.id}:${dateLabel}`,
+            type: "timetable-class-cancelled",
+            metadata: {
+              timetableId: slot.id,
+              cancelDate: dateLabel,
+            },
+          },
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Failed to send class cancel push notifications", error);
   }
 
   return {
@@ -182,6 +242,8 @@ export async function undoTimetableClassCancellation(
   },
 ) {
   const cancelDate = parseCancelDateInput(input.cancelDate);
+  const locale = await getLocale();
+  const session = await getServerAuth();
 
   const slot = await db.timetable.findFirst({
     where: {
@@ -250,19 +312,25 @@ export async function undoTimetableClassCancellation(
 
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
-  const timeLabel = `${slot.startTime}-${slot.endTime}`;
+  const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
 
-  const recipients = new Map<string, { role: string }>();
+  const recipients = new Map<string, { role: string; userRole: UserRole }>();
 
   if (slot.staff.userId) {
-    recipients.set(slot.staff.userId, { role: "teacher" });
+    recipients.set(slot.staff.userId, {
+      role: "teacher",
+      userRole: UserRole.TEACHER,
+    });
   }
 
   for (const enrollment of slot.section.enrollments) {
     if (!enrollment.student.userId) {
       continue;
     }
-    recipients.set(enrollment.student.userId, { role: "student" });
+    recipients.set(enrollment.student.userId, {
+      role: "student",
+      userRole: UserRole.STUDENT,
+    });
   }
 
   const schoolUsers = await db.user.findMany({
@@ -276,7 +344,10 @@ export async function undoTimetableClassCancellation(
   });
 
   for (const user of schoolUsers) {
-    recipients.set(user.id, { role: "school" });
+    recipients.set(user.id, {
+      role: "school",
+      userRole: UserRole.SCHOOL_ADMIN,
+    });
   }
 
   for (const [userId, meta] of recipients) {
@@ -285,7 +356,7 @@ export async function undoTimetableClassCancellation(
       type: "timetable.class_uncancelled",
       title: "Class uncancelled",
       message: `${sectionLabel} on ${dateLabel} at ${timeLabel} is no longer cancelled.`,
-      sourceKey: `class-uncancel:${slot.id}:${dateLabel}:${userId}`,
+      sourceKey: `class-uncancel:${slot.id}:${dateLabel}:${userId}:${Date.now()}`,
       metadata: {
         timetableId: slot.id,
         sectionId: slot.section.id,
@@ -300,6 +371,51 @@ export async function undoTimetableClassCancellation(
         audience: meta.role,
       },
     });
+  }
+
+  // Send push notifications to all recipients (except the acting user).
+  try {
+    const recipientsByUrl = new Map<string, string[]>();
+    for (const [userId, meta] of recipients.entries()) {
+      if (userId === input.cancelledByUserId) continue;
+      const url =
+        meta.userRole === UserRole.TEACHER
+          ? "/teacher/timetable"
+          : meta.userRole === UserRole.STUDENT
+            ? "/student/timetable"
+            : "/school/timetable";
+      const existing = recipientsByUrl.get(url);
+      if (existing) {
+        existing.push(userId);
+      } else {
+        recipientsByUrl.set(url, [userId]);
+      }
+    }
+
+    for (const [url, userIds] of recipientsByUrl) {
+      const subscriptions = await db.pushSubscription.findMany({
+        where: { userId: { in: userIds } },
+      });
+
+      if (subscriptions.length > 0) {
+        await deliverPushPayloadToSubscriptions(db, {
+          subscriptions,
+          payload: {
+            title: "Class uncancelled",
+            body: `${sectionLabel} on ${dateLabel} at ${timeLabel} is no longer cancelled.`,
+            url,
+            tag: `class-uncancel:${slot.id}:${dateLabel}`,
+            type: "timetable-class-uncancelled",
+            metadata: {
+              timetableId: slot.id,
+              cancelDate: dateLabel,
+            },
+          },
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Failed to send class uncancel push notifications", error);
   }
 
   return {

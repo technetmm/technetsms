@@ -64,6 +64,7 @@ export default async function TeacherDashboardPage() {
           schoolId: scope.schoolId,
           staffId: scope.staffId,
           dayOfWeek: todayDay,
+          cancellations: { none: {} },
         },
         include: {
           section: {
