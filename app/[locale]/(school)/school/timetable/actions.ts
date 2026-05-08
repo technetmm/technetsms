@@ -6,7 +6,10 @@ import { prisma } from "@/lib/prisma/client";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
-import { timetableSlotSchema } from "@/lib/validators";
+import {
+  replacementClassCreateSchema,
+  timetableSlotSchema,
+} from "@/lib/validators";
 import { rangesOverlap } from "@/lib/time";
 import { containsInsensitive } from "@/lib/table-filters";
 import { buildExcelBuffer } from "@/lib/export/excel";
@@ -26,6 +29,12 @@ import {
   sendTimetableSlotNotifications,
   fetchSlotNotificationData,
 } from "@/lib/timetable/timetable-slot-notifications";
+import {
+  createReplacementClass,
+  deleteReplacementClass,
+  updateReplacementClass,
+} from "@/lib/replacement-class";
+import { UserRole } from "@/app/generated/prisma/enums";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
@@ -267,15 +276,17 @@ export async function createTimetableSlot(
     });
 
     // Fire-and-forget: send notifications without blocking the response.
-    fetchSlotNotificationData(prisma, created.id, schoolId).then((data) => {
-      if (data) {
-        void sendTimetableSlotNotifications(prisma, {
-          action: "created",
-          schoolId,
-          ...data,
-        });
-      }
-    }).catch((err) => console.error("Slot create notification failed", err));
+    fetchSlotNotificationData(prisma, created.id, schoolId)
+      .then((data) => {
+        if (data) {
+          void sendTimetableSlotNotifications(prisma, {
+            action: "created",
+            schoolId,
+            ...data,
+          });
+        }
+      })
+      .catch((err) => console.error("Slot create notification failed", err));
   } catch (error) {
     console.error("createTimetableSlot failed", error);
     return {
@@ -348,15 +359,17 @@ export async function updateTimetableSlot(
     });
 
     // Fire-and-forget: send notifications without blocking the response.
-    fetchSlotNotificationData(prisma, parsed.data.id, schoolId).then((data) => {
-      if (data) {
-        void sendTimetableSlotNotifications(prisma, {
-          action: "updated",
-          schoolId,
-          ...data,
-        });
-      }
-    }).catch((err) => console.error("Slot update notification failed", err));
+    fetchSlotNotificationData(prisma, parsed.data.id, schoolId)
+      .then((data) => {
+        if (data) {
+          void sendTimetableSlotNotifications(prisma, {
+            action: "updated",
+            schoolId,
+            ...data,
+          });
+        }
+      })
+      .catch((err) => console.error("Slot update notification failed", err));
   } catch (error) {
     console.error("updateTimetableSlot failed", error);
     return {
@@ -588,15 +601,17 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
     });
 
     // Fire-and-forget: send notifications for the duplicated slot.
-    fetchSlotNotificationData(prisma, duplicated.id, schoolId).then((data) => {
-      if (data) {
-        void sendTimetableSlotNotifications(prisma, {
-          action: "created",
-          schoolId,
-          ...data,
-        });
-      }
-    }).catch((err) => console.error("Slot duplicate notification failed", err));
+    fetchSlotNotificationData(prisma, duplicated.id, schoolId)
+      .then((data) => {
+        if (data) {
+          void sendTimetableSlotNotifications(prisma, {
+            action: "created",
+            schoolId,
+            ...data,
+          });
+        }
+      })
+      .catch((err) => console.error("Slot duplicate notification failed", err));
   } catch (error) {
     return {
       status: "error" as const,
@@ -749,6 +764,168 @@ export async function getSectionsByStaffId(staffId: string) {
   });
 
   return sections;
+}
+
+export async function createReplacementClassAsAdmin(input: {
+  timetableId: string;
+  originalDate: string;
+  replacementDate: string;
+  startTime: string;
+  endTime: string;
+  room?: string;
+  remark?: string;
+}) {
+  const user = await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  const parsed = replacementClassCreateSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error" as const,
+      message:
+        parsed.error.errors[0]?.message ?? "Invalid replacement class input.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await createReplacementClass(prisma, {
+      schoolId,
+      createdByUserId: user.id,
+      role: user.role,
+      ...parsed.data,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to create replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/teacher/timetable");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/student/notifications");
+  return {
+    status: "success" as const,
+    message: "Replacement class scheduled.",
+    msgID: Date.now(),
+  };
+}
+
+export async function deleteReplacementClassAsAdmin(id: string) {
+  const user = await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  try {
+    await deleteReplacementClass(prisma, {
+      schoolId,
+      replacementClassId: id,
+      actorUserId: user.id,
+      role: user.role ?? UserRole.SCHOOL_ADMIN,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to delete replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/timetable");
+  return {
+    status: "success" as const,
+    message: "Replacement class removed.",
+    msgID: Date.now(),
+  };
+}
+
+export async function updateReplacementClassAsAdmin(input: {
+  id?: string;
+  timetableId: string;
+  originalDate: string;
+  replacementDate: string;
+  startTime: string;
+  endTime: string;
+  room?: string;
+  remark?: string;
+}) {
+  const user = await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  const parsed = replacementClassCreateSchema.safeParse(input);
+  if (!parsed.success || !input.id?.trim()) {
+    return {
+      status: "error" as const,
+      message: parsed.success ? "Replacement class id is required." : parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await updateReplacementClass(prisma, {
+      schoolId,
+      replacementClassId: input.id.trim(),
+      actorUserId: user.id,
+      role: user.role,
+      ...parsed.data,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message: error instanceof Error ? error.message : "Unable to update replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/replacement-classes");
+  revalidateLocalizedPath("/school/timetable");
+  return { status: "success" as const, message: "Replacement class updated.", msgID: Date.now() };
+}
+
+export async function getReplacementClasses(filters?: { staffId?: string }) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  return prisma.replacementClass.findMany({
+    where: {
+      schoolId,
+      ...(filters?.staffId ? { staffId: filters.staffId } : {}),
+    },
+    orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
+    select: {
+      id: true,
+      timetableId: true,
+      originalDate: true,
+      replacementDate: true,
+      startTime: true,
+      endTime: true,
+      room: true,
+      section: {
+        select: {
+          id: true,
+          name: true,
+          meetingLink: true,
+          class: { select: { id: true, name: true } },
+          enrollments: { select: { student: { select: { name: true } } } },
+          staffMappings: {
+            include: {
+              staff: { select: { name: true, gender: true } },
+            },
+          },
+        },
+      },
+      staff: { select: { id: true, name: true, gender: true } },
+    },
+  });
 }
 
 export async function exportStaffTimetableToExcel(

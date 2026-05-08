@@ -33,6 +33,10 @@ import {
 import { paginateQuery } from "@/lib/pagination";
 import { containsInsensitive } from "@/lib/table-filters";
 import {
+  hasActiveClassForSectionOnDate,
+  toUtcMidnight,
+} from "@/lib/attendance-schedule";
+import {
   notifyStudentEnrolled,
   notifyStudentEnrollmentUpdated,
   notifyStudentProgressUpdated,
@@ -974,6 +978,21 @@ export async function markAttendance(
     };
   }
 
+  const canMarkForDate = await hasActiveClassForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: parsed.data.sectionId,
+    date: parsed.data.date,
+  });
+
+  if (!canMarkForDate) {
+    return {
+      status: "error",
+      message:
+        "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
+      msgID: Date.now(),
+    };
+  }
+
   const existingAttendance = await prisma.attendance.findFirst({
     where: {
       enrollmentId: enrollment.id,
@@ -1426,6 +1445,50 @@ export async function getSectionsByStudentId(studentId: string) {
   return sections.filter(
     (section, index, self) =>
       self.findIndex((s) => s.id === section.id) === index,
+  );
+}
+
+export async function getSectionsByStudentAndDate(
+  studentId: string,
+  dateInput: string,
+) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  if (!studentId || !dateInput) return [];
+  const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
+  if (Number.isNaN(targetDate.getTime())) return [];
+
+  const sections = await prisma.section.findMany({
+    where: {
+      schoolId,
+      enrollments: {
+        some: {
+          studentId,
+          status: "ACTIVE",
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const eligible = await Promise.all(
+    sections.map(async (section) => {
+      const canMark = await hasActiveClassForSectionOnDate(prisma, {
+        schoolId,
+        sectionId: section.id,
+        date: targetDate,
+      });
+      return canMark ? section : null;
+    }),
+  );
+
+  return eligible.filter((section): section is { id: string; name: string } =>
+    Boolean(section),
   );
 }
 

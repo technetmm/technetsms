@@ -32,6 +32,7 @@ export function TimetableSlotListener() {
       const prefixes = [
         "timetable-slot",
         "timetable-class",
+        "timetable-replacement-class",
         "section-",
         "enrollment-",
         "invoice-",
@@ -58,6 +59,12 @@ export function TimetableSlotListener() {
             message = "A class has been cancelled.";
           } else if (payloadType === "timetable-class-uncancelled") {
             message = "A class cancellation has been removed.";
+          } else if (payloadType === "timetable-replacement-class-created") {
+            message = "A replacement class has been scheduled.";
+          } else if (payloadType === "timetable-replacement-class-updated") {
+            message = "A replacement class has been updated.";
+          } else if (payloadType === "timetable-replacement-class-deleted") {
+            message = "A replacement class has been cancelled.";
           }
         }
       } else if (payloadType.startsWith("section-")) {
@@ -98,9 +105,15 @@ export function TimetableSlotListener() {
       }
 
       // If the user is currently on a relevant page, auto-refresh.
-      const isRelevantPage =
-        relevantPathPart && pathname.includes(relevantPathPart);
+      const isRelevantPage = relevantPathPart && (
+        pathname.includes(relevantPathPart) ||
+        pathname.includes("/school/timetable") ||
+        pathname.includes("/teacher/timetable") ||
+        pathname.includes("/student/timetable")
+      );
       const isDashboard = pathname.includes("/dashboard");
+
+      console.log('Working in:', pathname, 'Relevant page:', isRelevantPage, 'Dashboard:', isDashboard)
 
       if (isRelevantPage || isDashboard) {
         router.refresh();
@@ -118,16 +131,98 @@ export function TimetableSlotListener() {
     [router, pathname],
   );
 
+  // Function to check and process stored background notifications
+  const checkAndProcessStoredNotifications = useCallback(async () => {
+    if (typeof window === "undefined") return;
+    
+    try {
+      const request = indexedDB.open('SMSNotificationsDB', 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('notifications')) return;
+        
+        const transaction = db.transaction(['notifications'], 'readwrite');
+        const store = transaction.objectStore('notifications');
+        const getAllRequest = store.getAll();
+        
+        getAllRequest.onsuccess = () => {
+          const notifications = getAllRequest.result;
+          if (notifications.length > 0) {
+            // Process each stored notification
+            notifications.forEach((notification: any) => {
+              const customEvent = new CustomEvent('sms:push-notification', {
+                detail: {
+                  payloadType: notification.payloadType,
+                  title: notification.title,
+                  body: notification.body
+                }
+              });
+              onPushNotification(customEvent);
+            });
+            
+            // Clear processed notifications
+            const clearRequest = store.clear();
+            clearRequest.onsuccess = () => {
+              console.log('Processed and cleared background notifications');
+            };
+          }
+        };
+      };
+      
+      request.onerror = () => {
+        console.error('Failed to open notifications database:', request.error);
+      };
+    } catch (error) {
+      console.error('Error checking stored notifications:', error);
+    }
+  }, [onPushNotification]);
+
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
     }
 
+    // Listen for custom events (for manual testing)
     window.addEventListener("sms:push-notification", onPushNotification);
+    
+    // Listen for messages from Firebase service worker
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'sms:push-notification') {
+        // Convert message event to custom event format
+        const customEvent = new CustomEvent('sms:push-notification', {
+          detail: event.data.detail
+        });
+        onPushNotification(customEvent);
+      }
+    };
+    
+    window.addEventListener('message', onMessage);
+    
+    // Check for stored background notifications when app becomes visible/active
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkAndProcessStoredNotifications();
+      }
+    };
+    
+    // Also check on window focus
+    const handleFocus = () => {
+      checkAndProcessStoredNotifications();
+    };
+    
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+    
+    // Check immediately on mount in case app is already active
+    checkAndProcessStoredNotifications();
+    
     return () => {
       window.removeEventListener("sms:push-notification", onPushNotification);
+      window.removeEventListener('message', onMessage);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
     };
-  }, [onPushNotification]);
+  }, [onPushNotification, checkAndProcessStoredNotifications]);
 
   return null;
 }

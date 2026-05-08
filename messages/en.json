@@ -1532,6 +1532,7 @@
         "title": "Timetable",
         "description": "Manage weekly schedules and prevent staff conflicts.",
         "new": "Create Slot",
+        "newReplacement": "Create Replacement",
         "filters": "Filters",
         "activeTimetable": {
           "title": "Active Timetable",

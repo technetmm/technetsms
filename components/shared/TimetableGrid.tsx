@@ -32,6 +32,8 @@ import {
 } from "@/components/ui/context-menu";
 import {
   cancelTimetableClassForDateAsTeacher,
+  createReplacementClassAsTeacher,
+  deleteReplacementClassAsTeacher,
   undoCancelTimetableClassForDateAsTeacher,
 } from "@/app/(teacher)/teacher/actions";
 import { useRouter } from "next/navigation";
@@ -55,6 +57,11 @@ export type TimetableSlot = {
     gender: Gender;
   };
   isCancelled?: boolean;
+  isReplacement?: boolean;
+  replacementClassId?: string;
+  originalDate?: string;
+  replacementDate?: string;
+  timetableId?: string;
 };
 
 const DAYS: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -120,6 +127,21 @@ export function TimetableGrid({
     new Date().toISOString().slice(0, 10),
   );
   const [cancelReason, setCancelReason] = useState("");
+  const [slotToReplace, setSlotToReplace] = useState<TimetableSlot | null>(
+    null,
+  );
+  const [slotToDeleteReplacement, setSlotToDeleteReplacement] =
+    useState<TimetableSlot | null>(null);
+  const [replacementDate, setReplacementDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [replacementOriginalDate, setReplacementOriginalDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [replacementStartTime, setReplacementStartTime] = useState("09:00");
+  const [replacementEndTime, setReplacementEndTime] = useState("10:00");
+  const [replacementRoom, setReplacementRoom] = useState("");
+  const [replacementRemark, setReplacementRemark] = useState("");
 
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -226,6 +248,49 @@ export function TimetableGrid({
     });
   };
 
+  const onCreateReplacement = () => {
+    if (!slotToReplace || !slotToReplace.timetableId) return;
+    const timetableId = slotToReplace.timetableId;
+    startTransition(async () => {
+      const result = await createReplacementClassAsTeacher({
+        timetableId,
+        originalDate: replacementOriginalDate,
+        replacementDate,
+        startTime: replacementStartTime,
+        endTime: replacementEndTime,
+        room: replacementRoom || undefined,
+        remark: replacementRemark || undefined,
+      });
+
+      if (result.status === "error") {
+        toast.error(result.message ?? "Unable to schedule replacement class.");
+        return;
+      }
+
+      setSlotToReplace(null);
+      setReplacementRoom("");
+      setReplacementRemark("");
+      toast.success(result.message ?? "Replacement class scheduled.");
+      router.refresh();
+    });
+  };
+
+  const onDeleteReplacement = () => {
+    if (!slotToDeleteReplacement?.replacementClassId) return;
+    startTransition(async () => {
+      const result = await deleteReplacementClassAsTeacher(
+        slotToDeleteReplacement.replacementClassId!,
+      );
+      if (result.status === "error") {
+        toast.error(result.message ?? "Unable to remove replacement class.");
+        return;
+      }
+      setSlotToDeleteReplacement(null);
+      toast.success(result.message ?? "Replacement class removed.");
+      router.refresh();
+    });
+  };
+
   return (
     <>
       <div id="timetable-grid" className="rounded-lg border bg-background p-4">
@@ -293,9 +358,46 @@ export function TimetableGrid({
                                     slot={slot}
                                     timeZone={timeZone}
                                   />
+                                  {slot.isReplacement ? (
+                                    <Badge className="mt-1" variant="outline">
+                                      Replacement
+                                    </Badge>
+                                  ) : null}
                                 </div>
                               </ContextMenuTrigger>
                               <ContextMenuContent>
+                                {slot.isReplacement ? (
+                                  <ContextMenuItem
+                                    variant="destructive"
+                                    onClick={() =>
+                                      setSlotToDeleteReplacement(slot)
+                                    }
+                                  >
+                                    Remove replacement class
+                                  </ContextMenuItem>
+                                ) : (
+                                  <ContextMenuItem
+                                    onClick={() => {
+                                      setSlotToReplace({
+                                        ...slot,
+                                        timetableId: slot.id,
+                                        originalDate: new Date().toISOString().slice(0, 10),
+                                      });
+                                      setReplacementOriginalDate(
+                                        new Date().toISOString().slice(0, 10),
+                                      );
+                                      setReplacementDate(
+                                        nextDateForDay(slot.dayOfWeek),
+                                      );
+                                      setReplacementStartTime(slot.startTime);
+                                      setReplacementEndTime(slot.endTime);
+                                      setReplacementRoom(slot.room ?? "");
+                                      setReplacementRemark("");
+                                    }}
+                                  >
+                                    Schedule replacement class
+                                  </ContextMenuItem>
+                                )}
                                 {slot.isCancelled ? (
                                   <ContextMenuItem
                                     onClick={() => openUncancelDialog(slot)}
@@ -394,6 +496,46 @@ export function TimetableGrid({
                                           </div>
                                         </ContextMenuTrigger>
                                         <ContextMenuContent>
+                                          {slot.isReplacement ? (
+                                            <ContextMenuItem
+                                              variant="destructive"
+                                              onClick={() =>
+                                                setSlotToDeleteReplacement(slot)
+                                              }
+                                            >
+                                              Remove replacement class
+                                            </ContextMenuItem>
+                                          ) : (
+                                            <ContextMenuItem
+                                              onClick={() => {
+                                                setSlotToReplace({
+                                                  ...slot,
+                                                  timetableId: slot.id,
+                                                  originalDate: new Date().toISOString().slice(0, 10),
+                                                });
+                                                setReplacementOriginalDate(
+                                                  new Date().toISOString().slice(0, 10),
+                                                );
+                                                setReplacementDate(
+                                                  nextDateForDay(
+                                                    slot.dayOfWeek,
+                                                  ),
+                                                );
+                                                setReplacementStartTime(
+                                                  slot.startTime,
+                                                );
+                                                setReplacementEndTime(
+                                                  slot.endTime,
+                                                );
+                                                setReplacementRoom(
+                                                  slot.room ?? "",
+                                                );
+                                                setReplacementRemark("");
+                                              }}
+                                            >
+                                              Schedule replacement class
+                                            </ContextMenuItem>
+                                          )}
                                           {slot.isCancelled ? (
                                             <ContextMenuItem
                                               onClick={() =>
@@ -586,6 +728,134 @@ export function TimetableGrid({
               }}
             >
               {pending ? "Removing..." : "Confirm uncancel"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={slotToReplace != null}
+        onOpenChange={(open) => {
+          if (pending) return;
+          if (!open) setSlotToReplace(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
+            <AlertDialogDescription>
+              Create a temporary replacement class for this cancelled class.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Original cancelled date
+              </label>
+              <Input
+                type="date"
+                value={replacementOriginalDate}
+                onChange={(e) => setReplacementOriginalDate(e.target.value)}
+                disabled={pending}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Replacement date
+              </label>
+              <Input
+                type="date"
+                value={replacementDate}
+                onChange={(e) => setReplacementDate(e.target.value)}
+                disabled={pending}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Start time
+                </label>
+                <Input
+                  type="time"
+                  value={replacementStartTime}
+                  onChange={(e) => setReplacementStartTime(e.target.value)}
+                  disabled={pending}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">
+                  End time
+                </label>
+                <Input
+                  type="time"
+                  value={replacementEndTime}
+                  onChange={(e) => setReplacementEndTime(e.target.value)}
+                  disabled={pending}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Room (optional)
+              </label>
+              <Input
+                placeholder="Room"
+                value={replacementRoom}
+                onChange={(e) => setReplacementRoom(e.target.value)}
+                disabled={pending}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Remark (optional)
+              </label>
+              <Textarea
+                placeholder="Remark"
+                value={replacementRemark}
+                onChange={(e) => setReplacementRemark(e.target.value)}
+                disabled={pending}
+              />
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onCreateReplacement();
+              }}
+            >
+              {pending ? "Saving..." : "Schedule"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={slotToDeleteReplacement != null}
+        onOpenChange={(open) => {
+          if (pending) return;
+          if (!open) setSlotToDeleteReplacement(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove replacement class</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the temporary replacement class from timetable.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onDeleteReplacement();
+              }}
+            >
+              {pending ? "Removing..." : "Remove"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

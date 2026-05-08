@@ -34,6 +34,7 @@ type TimetableSlot = {
     gender: Gender;
   };
   isCancelled?: boolean;
+  isReplacement?: boolean;
 };
 
 export function TimetableSlotCard({
@@ -92,6 +93,11 @@ export function TimetableSlotCard({
       <div className="text-[11px] text-muted-foreground mt-1">
         {slot.section.class.name}
       </div>
+      {slot.isReplacement && (
+        <Badge className="mt-1" variant="default">
+          Replacement
+        </Badge>
+      )}
       {remaining != null ? (
         <Badge
           className="mt-2 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"

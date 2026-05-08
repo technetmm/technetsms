@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import {
   markTeacherAttendance,
   TeacherActionState,
-  getSectionsByStudentId,
+  getTeacherSectionsByStudentAndDate,
 } from "@/app/(teacher)/teacher/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -93,8 +93,9 @@ export function TeacherAttendanceForm({
 
       try {
         // Fetch sections from backend based on student ID
-        const studentSections = await getSectionsByStudentId(
+        const studentSections = await getTeacherSectionsByStudentAndDate(
           selectedStudent.id,
+          selectedDate,
         );
 
         setFilteredSections(studentSections);
@@ -105,7 +106,7 @@ export function TeacherAttendanceForm({
     };
 
     filterSections();
-  }, [selectedStudent?.id, selectedStudent]);
+  }, [selectedStudent?.id, selectedStudent, selectedDate]);
 
   useEffect(() => {
     if (state.status === "idle") return;

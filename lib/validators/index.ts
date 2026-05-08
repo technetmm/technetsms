@@ -329,3 +329,26 @@ export const refundCreateSchema = z.object({
 export const payrollGenerateSchema = z.object({
   month: z.coerce.date(),
 });
+
+const replacementDateString = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format");
+
+export const replacementClassCreateSchema = z
+  .object({
+    timetableId: z.string().min(1, "Timetable slot is required"),
+    originalDate: replacementDateString,
+    replacementDate: replacementDateString,
+    startTime: timeString,
+    endTime: timeString,
+    room: z.string().max(120).optional(),
+    remark: z.string().max(500).optional(),
+  })
+  .refine(
+    (value) => {
+      const [sH, sM] = value.startTime.split(":").map(Number);
+      const [eH, eM] = value.endTime.split(":").map(Number);
+      return eH * 60 + eM > sH * 60 + sM;
+    },
+    { message: "End time must be after start time", path: ["endTime"] },
+  );

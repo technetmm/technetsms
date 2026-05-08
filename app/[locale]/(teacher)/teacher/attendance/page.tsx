@@ -47,8 +47,6 @@ export default function TeacherAttendancePage() {
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  console.log(attendanceData);
-
   const fetchAttendance = useCallback(async () => {
     setLoading(true);
     try {
