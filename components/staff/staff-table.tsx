@@ -69,9 +69,7 @@ export async function StaffTable({
                 </Badge>
               </TableCell>
               <TableCell>
-                {dateFormatter(locale, { dateStyle: "medium" }).format(
-                  staff.hireDate,
-                )}
+                {dateFormatter(locale).format(staff.hireDate)}
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end">

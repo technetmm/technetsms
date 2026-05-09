@@ -113,6 +113,68 @@ export async function cancelTimetableClassOccurrence(
     },
   });
 
+  // Auto-mark teacher and student attendance as LEAVE for the cancelled occurrence.
+  await db.staffAttendance.upsert({
+    where: {
+      staffId_sectionId_date: {
+        staffId: slot.staff.id,
+        sectionId: slot.section.id,
+        date: cancelDate,
+      },
+    },
+    create: {
+      schoolId: slot.schoolId,
+      staffId: slot.staff.id,
+      sectionId: slot.section.id,
+      date: cancelDate,
+      status: "LEAVE",
+      remark: "Auto-marked leave from class cancellation.",
+      createdById: input.cancelledByUserId,
+    },
+    update: {
+      status: "LEAVE",
+      remark: "Auto-marked leave from class cancellation.",
+      createdById: input.cancelledByUserId,
+    },
+  });
+
+  const activeEnrollments = await db.enrollment.findMany({
+    where: {
+      schoolId: slot.schoolId,
+      sectionId: slot.section.id,
+      status: "ACTIVE",
+    },
+    select: { id: true },
+  });
+
+  if (activeEnrollments.length > 0) {
+    await db.$transaction(
+      activeEnrollments.map((enrollment) =>
+        db.attendance.upsert({
+          where: {
+            enrollmentId_date: {
+              enrollmentId: enrollment.id,
+              date: cancelDate,
+            },
+          },
+          create: {
+            schoolId: slot.schoolId,
+            enrollmentId: enrollment.id,
+            date: cancelDate,
+            status: "LEAVE",
+            remark: "Auto-marked leave from class cancellation.",
+            createdById: input.cancelledByUserId,
+          },
+          update: {
+            status: "LEAVE",
+            remark: "Auto-marked leave from class cancellation.",
+            createdById: input.cancelledByUserId,
+          },
+        }),
+      ),
+    );
+  }
+
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
   const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
@@ -310,6 +372,29 @@ export async function undoTimetableClassCancellation(
     where: { id: existingCancellation.id },
   });
 
+  // Delete auto-created staff attendance record for the cancelled occurrence
+  await db.staffAttendance.deleteMany({
+    where: {
+      staffId: slot.staff.id,
+      sectionId: slot.section.id,
+      date: cancelDate,
+      remark: "Auto-marked leave from class cancellation.",
+    },
+  });
+
+  // Delete auto-created student attendance records for the cancelled occurrence
+  await db.attendance.deleteMany({
+    where: {
+      enrollment: {
+        schoolId: slot.schoolId,
+        sectionId: slot.section.id,
+        status: "ACTIVE",
+      },
+      date: cancelDate,
+      remark: "Auto-marked leave from class cancellation.",
+    },
+  });
+
   const dateLabel = prettyDate(cancelDate);
   const sectionLabel = `${slot.section.name} (${slot.section.class.name})`;
   const timeLabel = `${formatTimetableTimeWithTimeZone(slot.startTime, locale, session?.user.timeZone)}-${formatTimetableTimeWithTimeZone(slot.endTime, locale, session?.user.timeZone)}`;
@@ -421,5 +506,33 @@ export async function undoTimetableClassCancellation(
   return {
     uncancelled: true,
     cancelDate: dateLabel,
+  };
+}
+
+export async function cleanupExpiredCancellations(db: PrismaClient) {
+  const todayUtc = new Date();
+  const oneWeekAgoUtc = new Date(
+    Date.UTC(
+      todayUtc.getUTCFullYear(),
+      todayUtc.getUTCMonth(),
+      todayUtc.getUTCDate() - 7,
+      0,
+      0,
+      0,
+      0,
+    ),
+  );
+
+  const result = await db.timetableCancellation.deleteMany({
+    where: {
+      cancelDate: {
+        lt: oneWeekAgoUtc,
+      },
+    },
+  });
+
+  return {
+    deletedCount: result.count,
+    thresholdUtc: oneWeekAgoUtc.toISOString(),
   };
 }

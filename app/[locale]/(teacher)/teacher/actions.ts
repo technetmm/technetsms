@@ -31,6 +31,16 @@ import {
   cancelTimetableClassOccurrence,
   undoTimetableClassCancellation,
 } from "@/lib/class-cancel";
+import {
+  createReplacementClass,
+  deleteReplacementClass,
+  updateReplacementClass,
+} from "@/lib/replacement-class";
+import { replacementClassCreateSchema } from "@/lib/validators";
+import {
+  hasActiveClassForSectionOnDate,
+  toUtcMidnight,
+} from "@/lib/attendance-schedule";
 
 export type TeacherActionState = {
   status: "idle" | "success" | "error";
@@ -418,6 +428,159 @@ export async function undoCancelTimetableClassForDateAsTeacher(input: {
   };
 }
 
+export async function createReplacementClassAsTeacher(input: {
+  timetableId: string;
+  originalDate: string;
+  replacementDate: string;
+  startTime: string;
+  endTime: string;
+  room?: string;
+  remark?: string;
+}) {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.userId) {
+    return { status: "error" as const, message: "Unauthorized.", msgID: Date.now() };
+  }
+
+  const parsed = replacementClassCreateSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "error" as const,
+      message: parsed.error.errors[0]?.message ?? "Invalid replacement class input.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await createReplacementClass(prisma, {
+      schoolId: scope.schoolId,
+      createdByUserId: scope.userId,
+      role: UserRole.TEACHER,
+      ...parsed.data,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message: error instanceof Error ? error.message : "Unable to create replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/timetable");
+  revalidateLocalizedPath("/teacher/notifications");
+  revalidateLocalizedPath("/school/notifications");
+  revalidateLocalizedPath("/student/notifications");
+  return {
+    status: "success" as const,
+    message: "Replacement class scheduled.",
+    msgID: Date.now(),
+  };
+}
+
+export async function deleteReplacementClassAsTeacher(id: string) {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.userId) {
+    return { status: "error" as const, message: "Unauthorized.", msgID: Date.now() };
+  }
+
+  try {
+    await deleteReplacementClass(prisma, {
+      schoolId: scope.schoolId,
+      replacementClassId: id,
+      actorUserId: scope.userId,
+      role: UserRole.TEACHER,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message: error instanceof Error ? error.message : "Unable to delete replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/timetable");
+  return { status: "success" as const, message: "Replacement class removed.", msgID: Date.now() };
+}
+
+export async function updateReplacementClassAsTeacher(input: {
+  id?: string;
+  timetableId: string;
+  originalDate: string;
+  replacementDate: string;
+  startTime: string;
+  endTime: string;
+  room?: string;
+  remark?: string;
+}) {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.userId) {
+    return { status: "error" as const, message: "Unauthorized.", msgID: Date.now() };
+  }
+
+  const parsed = replacementClassCreateSchema.safeParse(input);
+  if (!parsed.success || !input.id?.trim()) {
+    return {
+      status: "error" as const,
+      message: parsed.success ? "Replacement class id is required." : parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await updateReplacementClass(prisma, {
+      schoolId: scope.schoolId,
+      replacementClassId: input.id.trim(),
+      actorUserId: scope.userId,
+      role: UserRole.TEACHER,
+      ...parsed.data,
+    });
+  } catch (error) {
+    return {
+      status: "error" as const,
+      message: error instanceof Error ? error.message : "Unable to update replacement class.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/teacher/replacement-classes");
+  revalidateLocalizedPath("/teacher/timetable");
+  return { status: "success" as const, message: "Replacement class updated.", msgID: Date.now() };
+}
+
+export async function getTeacherReplacementClasses() {
+  const scope = await getTeacherScope();
+  if (!scope.schoolId || !scope.staffId) return [];
+  return prisma.replacementClass.findMany({
+    where: {
+      schoolId: scope.schoolId,
+      staffId: scope.staffId,
+    },
+    orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
+    select: {
+      id: true,
+      timetableId: true,
+      originalDate: true,
+      replacementDate: true,
+      startTime: true,
+      endTime: true,
+      room: true,
+      section: {
+        select: {
+          id: true,
+          name: true,
+          class: { select: { name: true } },
+          enrollments: { select: { student: { select: { name: true } } } },
+          staffMappings: {
+            include: {
+              staff: { select: { name: true, gender: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
 export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
   const scope = await getTeacherScope();
   const locale = await getLocale();
@@ -691,6 +854,22 @@ export async function markTeacherAttendance(
     return {
       status: "error",
       message: "You can only mark attendance for assigned sections.",
+      msgID: Date.now(),
+    };
+  }
+
+  const canMarkForDate = await hasActiveClassForSectionOnDate(prisma, {
+    schoolId: scope.schoolId,
+    sectionId: parsed.data.sectionId,
+    staffId: scope.staffId,
+    date: parsed.data.date,
+  });
+
+  if (!canMarkForDate) {
+    return {
+      status: "error",
+      message:
+        "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
       msgID: Date.now(),
     };
   }
@@ -1109,6 +1288,11 @@ export async function getSectionsByStudentId(studentId: string) {
           status: "ACTIVE",
         },
       },
+      staffMappings: {
+        some: {
+          staffId: scope.staffId ?? "",
+        },
+      },
     },
     select: {
       id: true,
@@ -1123,6 +1307,50 @@ export async function getSectionsByStudentId(studentId: string) {
   return sections.filter(
     (section, index, self) =>
       self.findIndex((s) => s.id === section.id) === index,
+  );
+}
+
+export async function getTeacherSectionsByStudentAndDate(
+  studentId: string,
+  dateInput: string,
+) {
+  const scope = await requireTeacherAccess();
+  if (!scope.schoolId || !scope.staffId || !studentId || !dateInput) return [];
+  const staffId = scope.staffId;
+  const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
+  if (Number.isNaN(targetDate.getTime())) return [];
+
+  const sections = await prisma.section.findMany({
+    where: {
+      schoolId: scope.schoolId,
+      enrollments: {
+        some: {
+          studentId,
+          status: "ACTIVE",
+        },
+      },
+      staffMappings: {
+        some: { staffId },
+      },
+    },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+
+  const eligible = await Promise.all(
+    sections.map(async (section) => {
+      const canMark = await hasActiveClassForSectionOnDate(prisma, {
+        schoolId: scope.schoolId,
+        sectionId: section.id,
+        staffId,
+        date: targetDate,
+      });
+      return canMark ? section : null;
+    }),
+  );
+
+  return eligible.filter((section): section is { id: string; name: string } =>
+    Boolean(section),
   );
 }
 

@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Gender, type DayOfWeek } from "@/app/generated/prisma/enums";
 import {
   cancelTimetableClassForDate,
+  createReplacementClassAsAdmin,
+  deleteReplacementClassAsAdmin,
   deleteTimetableSlotById,
   duplicateTimetableSlot,
   moveTimetableSlot,
@@ -36,11 +38,13 @@ import {
   convertTimetableSlotToTimeZone,
   formatTimetableTime,
   formatTimetableTimeRange,
+  formatTimetableTimeWithTimeZone,
   teacherNameFormatter,
 } from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
   getTimetableSlotState,
+  nextDateForDay,
 } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
@@ -54,6 +58,10 @@ type Slot = {
   staff: { id: string; name: string; gender: Gender };
   section: { id: string; name: string; class: { id: string; name: string } };
   isCancelled?: boolean;
+  isReplacement?: boolean;
+  replacementClassId?: string;
+  timetableId?: string;
+  originalDate?: string;
 };
 
 const days: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -72,16 +80,6 @@ const isDateMatchingDay = (date: string, dayOfWeek: DayOfWeek) => {
   const parsed = new Date(`${date}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return false;
   return parsed.getDay() === dayToJsIndex[dayOfWeek];
-};
-
-const nextDateForDay = (dayOfWeek: DayOfWeek) => {
-  const now = new Date();
-  const todayIndex = now.getDay();
-  const targetIndex = dayToJsIndex[dayOfWeek];
-  const diff = (targetIndex - todayIndex + 7) % 7;
-  const result = new Date(now);
-  result.setDate(now.getDate() + diff);
-  return result.toISOString().slice(0, 10);
 };
 
 const generateTimeSlots = (slots: Slot[]) => {
@@ -111,6 +109,16 @@ export function DragDropWeekTimetable({
   const [cancelDate, setCancelDate] = useState(todayInputDate());
   const [uncancelDate, setUncancelDate] = useState(todayInputDate());
   const [cancelReason, setCancelReason] = useState("");
+  const [slotToReplace, setSlotToReplace] = useState<Slot | null>(null);
+  const [slotToDeleteReplacement, setSlotToDeleteReplacement] =
+    useState<Slot | null>(null);
+  const [replacementDate, setReplacementDate] = useState(todayInputDate());
+  const [replacementOriginalDate, setReplacementOriginalDate] =
+    useState(todayInputDate());
+  const [replacementStartTime, setReplacementStartTime] = useState("09:00");
+  const [replacementEndTime, setReplacementEndTime] = useState("10:00");
+  const [replacementRoom, setReplacementRoom] = useState("");
+  const [replacementRemark, setReplacementRemark] = useState("");
   const nowContext = useTimetableNowContext(timeZone);
   const timeSlots = generateTimeSlots(slots);
 
@@ -223,13 +231,13 @@ export function DragDropWeekTimetable({
 
   const openCancelDialog = (slot: Slot) => {
     setSlotToCancel(slot);
-    setCancelDate(nextDateForDay(slot.dayOfWeek));
+    setCancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
     setCancelReason("");
   };
 
   const openUncancelDialog = (slot: Slot) => {
     setSlotToUncancel(slot);
-    setUncancelDate(nextDateForDay(slot.dayOfWeek));
+    setUncancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
   };
 
   const onUncancelSlot = () => {
@@ -259,6 +267,50 @@ export function DragDropWeekTimetable({
 
       setSlotToUncancel(null);
       toast.success(result.message ?? "Class cancellation removed.");
+      router.refresh();
+    });
+  };
+
+  const onCreateReplacement = () => {
+    if (!slotToReplace) return;
+    const timetableId = slotToReplace.timetableId ?? slotToReplace.id;
+
+    startTransition(async () => {
+      const result = await createReplacementClassAsAdmin({
+        timetableId,
+        originalDate: replacementOriginalDate,
+        replacementDate,
+        startTime: replacementStartTime,
+        endTime: replacementEndTime,
+        room: replacementRoom || undefined,
+        remark: replacementRemark || undefined,
+      });
+
+      if (result.status === "error") {
+        toast.error(result.message ?? "Unable to schedule replacement class.");
+        return;
+      }
+
+      setSlotToReplace(null);
+      setReplacementRoom("");
+      setReplacementRemark("");
+      toast.success(result.message ?? "Replacement class scheduled.");
+      router.refresh();
+    });
+  };
+
+  const onDeleteReplacement = () => {
+    if (!slotToDeleteReplacement?.replacementClassId) return;
+    startTransition(async () => {
+      const result = await deleteReplacementClassAsAdmin(
+        slotToDeleteReplacement.replacementClassId!,
+      );
+      if (result.status === "error") {
+        toast.error(result.message ?? "Unable to remove replacement class.");
+        return;
+      }
+      setSlotToDeleteReplacement(null);
+      toast.success(result.message ?? "Replacement class removed.");
       router.refresh();
     });
   };
@@ -354,7 +406,7 @@ export function DragDropWeekTimetable({
                               <ContextMenu key={slot.id}>
                                 <ContextMenuTrigger asChild>
                                   <div
-                                    draggable
+                                    draggable={!slot.isReplacement}
                                     onDragStart={(event) => {
                                       event.dataTransfer.setData(
                                         "text/plain",
@@ -385,6 +437,11 @@ export function DragDropWeekTimetable({
                                     <div className="text-[11px] text-muted-foreground mt-1">
                                       {slot.section.class.name}
                                     </div>
+                                    {slot.isReplacement ? (
+                                      <Badge className="mt-1" variant="default">
+                                        Replacement
+                                      </Badge>
+                                    ) : null}
                                   </div>
                                 </ContextMenuTrigger>
                                 <ContextMenuContent>
@@ -428,6 +485,47 @@ export function DragDropWeekTimetable({
                                     {t("actions.viewSection")}
                                   </ContextMenuItem>
                                   <ContextMenuSeparator />
+                                  {slot.isReplacement ? (
+                                    <ContextMenuItem
+                                      variant="destructive"
+                                      disabled={pending}
+                                      onClick={() =>
+                                        setSlotToDeleteReplacement(slot)
+                                      }
+                                    >
+                                      Remove replacement class
+                                    </ContextMenuItem>
+                                  ) : (
+                                    <ContextMenuItem
+                                      disabled={pending}
+                                      onClick={() => {
+                                        setSlotToReplace({
+                                          ...slot,
+                                          timetableId: slot.id,
+                                          originalDate: todayInputDate(),
+                                        });
+                                        setReplacementOriginalDate(
+                                          nextDateForDay(
+                                            slot.dayOfWeek,
+                                            timeZone,
+                                          ),
+                                        );
+                                        setReplacementDate(
+                                          nextDateForDay(
+                                            slot.dayOfWeek,
+                                            timeZone,
+                                            1,
+                                          ),
+                                        );
+                                        setReplacementStartTime(slot.startTime);
+                                        setReplacementEndTime(slot.endTime);
+                                        setReplacementRoom("");
+                                        setReplacementRemark("");
+                                      }}
+                                    >
+                                      Schedule replacement class
+                                    </ContextMenuItem>
+                                  )}
                                   {slot.isCancelled ? (
                                     <ContextMenuItem
                                       disabled={pending}
@@ -546,7 +644,7 @@ export function DragDropWeekTimetable({
                                       <ContextMenu key={slot.id}>
                                         <ContextMenuTrigger asChild>
                                           <div
-                                            draggable
+                                            draggable={!slot.isReplacement}
                                             onDragStart={(event) => {
                                               event.dataTransfer.setData(
                                                 "text/plain",
@@ -581,6 +679,14 @@ export function DragDropWeekTimetable({
                                             <div className="text-[11px] text-muted-foreground mt-1">
                                               {slot.section.class.name}
                                             </div>
+                                            {slot.isReplacement ? (
+                                              <Badge
+                                                className="mt-1"
+                                                variant="default"
+                                              >
+                                                Replacement
+                                              </Badge>
+                                            ) : null}
                                           </div>
                                         </ContextMenuTrigger>
                                         <ContextMenuContent>
@@ -627,6 +733,52 @@ export function DragDropWeekTimetable({
                                             {t("actions.editSlot")}
                                           </ContextMenuItem>
                                           <ContextMenuSeparator />
+                                          {slot.isReplacement ? (
+                                            <ContextMenuItem
+                                              variant="destructive"
+                                              disabled={pending}
+                                              onClick={() =>
+                                                setSlotToDeleteReplacement(slot)
+                                              }
+                                            >
+                                              Remove replacement class
+                                            </ContextMenuItem>
+                                          ) : (
+                                            <ContextMenuItem
+                                              disabled={pending}
+                                              onClick={() => {
+                                                setSlotToReplace({
+                                                  ...slot,
+                                                  timetableId: slot.id,
+                                                  originalDate:
+                                                    todayInputDate(),
+                                                });
+                                                setReplacementOriginalDate(
+                                                  nextDateForDay(
+                                                    slot.dayOfWeek,
+                                                    timeZone,
+                                                  ),
+                                                );
+                                                setReplacementDate(
+                                                  nextDateForDay(
+                                                    slot.dayOfWeek,
+                                                    timeZone,
+                                                    1,
+                                                  ),
+                                                );
+                                                setReplacementStartTime(
+                                                  slot.startTime,
+                                                );
+                                                setReplacementEndTime(
+                                                  slot.endTime,
+                                                );
+                                                setReplacementRoom("");
+                                                setReplacementRemark("");
+                                              }}
+                                            >
+                                              Schedule replacement class
+                                            </ContextMenuItem>
+                                          )}
                                           {slot.isCancelled ? (
                                             <ContextMenuItem
                                               disabled={pending}
@@ -747,6 +899,140 @@ export function DragDropWeekTimetable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog
+        open={slotToReplace != null}
+        onOpenChange={(open) => {
+          if (pending) return;
+          if (!open) setSlotToReplace(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
+            <AlertDialogDescription>
+              Create a temporary replacement class for this cancelled class.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Original cancelled date
+              </label>
+              <Input
+                type="date"
+                value={replacementOriginalDate}
+                onChange={(event) =>
+                  setReplacementOriginalDate(event.target.value)
+                }
+                disabled={pending}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Replacement date
+              </label>
+              <Input
+                type="date"
+                value={replacementDate}
+                onChange={(event) => setReplacementDate(event.target.value)}
+                disabled={pending}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">
+                  Start time
+                </label>
+                <Input
+                  type="time"
+                  value={replacementStartTime}
+                  onChange={(event) =>
+                    setReplacementStartTime(event.target.value)
+                  }
+                  disabled={pending}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">
+                  End time
+                </label>
+                <Input
+                  type="time"
+                  value={replacementEndTime}
+                  onChange={(event) =>
+                    setReplacementEndTime(event.target.value)
+                  }
+                  disabled={pending}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Room (optional)
+              </label>
+              <Input
+                placeholder="Room"
+                value={replacementRoom}
+                onChange={(event) => setReplacementRoom(event.target.value)}
+                disabled={pending}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">
+                Remark (optional)
+              </label>
+              <Textarea
+                placeholder="Remark"
+                value={replacementRemark}
+                onChange={(event) => setReplacementRemark(event.target.value)}
+                disabled={pending}
+              />
+            </div>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onCreateReplacement();
+              }}
+            >
+              {pending ? "Saving..." : "Schedule"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={slotToDeleteReplacement != null}
+        onOpenChange={(open) => {
+          if (pending) return;
+          if (!open) setSlotToDeleteReplacement(null);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove replacement class</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the temporary replacement class from timetable.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onDeleteReplacement();
+              }}
+            >
+              {pending ? "Removing..." : "Remove"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={slotToCancel != null}
@@ -766,7 +1052,15 @@ export function DragDropWeekTimetable({
           <div className="space-y-3">
             <div className="text-xs text-muted-foreground">
               {slotToCancel
-                ? `${slotToCancel.section.class.name} / ${slotToCancel.section.name} (${slotToCancel.startTime}-${slotToCancel.endTime})`
+                ? `${slotToCancel.section.class.name} / ${slotToCancel.section.name} (${formatTimetableTimeWithTimeZone(
+                    slotToCancel.startTime,
+                    locale,
+                    timeZone,
+                  )}-${formatTimetableTimeWithTimeZone(
+                    slotToCancel.endTime,
+                    locale,
+                    timeZone,
+                  )})`
                 : ""}
             </div>
             <div className="space-y-1">
@@ -847,7 +1141,15 @@ export function DragDropWeekTimetable({
           <div className="space-y-3">
             <div className="text-xs text-muted-foreground">
               {slotToUncancel
-                ? `${slotToUncancel.section.class.name} / ${slotToUncancel.section.name} (${slotToUncancel.startTime}-${slotToUncancel.endTime})`
+                ? `${slotToUncancel.section.class.name} / ${slotToUncancel.section.name} (${formatTimetableTimeWithTimeZone(
+                    slotToUncancel.startTime,
+                    locale,
+                    timeZone,
+                  )}-${formatTimetableTimeWithTimeZone(
+                    slotToUncancel.endTime,
+                    locale,
+                    timeZone,
+                  )})`
                 : ""}
             </div>
             <div className="space-y-1">

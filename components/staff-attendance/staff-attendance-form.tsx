@@ -11,7 +11,7 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { StaffAttendanceActionState } from "@/app/(school)/school/staff-attendance/actions";
-import { getSectionsByStaffAndDay } from "@/app/(school)/school/staff-attendance/actions";
+import { getSectionsByStaffAndDate } from "@/app/(school)/school/staff-attendance/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -105,26 +105,11 @@ export function StaffAttendanceForm({ action, staff }: Props) {
         return;
       }
 
-      const date = new Date(selectedDate);
-      const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, etc.
-
-      const dayMap: { [key: number]: string } = {
-        0: "SUN",
-        1: "MON",
-        2: "TUE",
-        3: "WED",
-        4: "THU",
-        5: "FRI",
-        6: "SAT",
-      };
-
-      const dayString = dayMap[dayOfWeek];
-
       try {
-        // Fetch sections from backend based on staff ID and day of week
-        const staffSections = await getSectionsByStaffAndDay(
+        // Fetch sections from backend based on staff ID and selected date
+        const staffSections = await getSectionsByStaffAndDate(
           selectedStaff.id,
-          dayString,
+          selectedDate,
         );
 
         setFilteredSections(staffSections);
