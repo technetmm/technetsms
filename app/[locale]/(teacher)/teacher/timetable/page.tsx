@@ -30,7 +30,7 @@ export default async function TeacherTimetablePage() {
   const today = new Date().getDay();
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
 
-  const [timetableSlots, replacementClasses] = await Promise.all([
+  const [timetableSlots, replacementClasses, pendingRequests] = await Promise.all([
     prisma.timetable.findMany({
       where: {
         schoolId: scope.schoolId,
@@ -63,11 +63,23 @@ export default async function TeacherTimetablePage() {
       },
     }),
     getTeacherReplacementClasses(),
+    prisma.classActionRequest.findMany({
+      where: {
+        requestedByUserId: scope.userId,
+        status: "PENDING",
+        schoolId: scope.schoolId,
+      },
+      select: { timetableId: true, replacementClassId: true }
+    })
   ]);
+
+  const pendingTimetableIds = new Set(pendingRequests.map(r => r.timetableId));
+  const pendingReplacementIds = new Set(pendingRequests.filter(r => r.replacementClassId).map(r => r.replacementClassId));
 
   const timetables = timetableSlots.map(({ cancellations, ...slot }) => ({
     ...slot,
     isCancelled: cancellations.length > 0,
+    hasPendingRequest: pendingTimetableIds.has(slot.id),
   }));
   const replacementSlots = replacementClasses.map((replacement) => ({
     id: `replacement-${replacement.id}`,
@@ -83,6 +95,7 @@ export default async function TeacherTimetablePage() {
     originalDate: replacement.originalDate.toISOString().slice(0, 10),
     replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
     timetableId: replacement.timetableId,
+    hasPendingRequest: pendingReplacementIds.has(replacement.id),
   }));
   const allSlots = [...timetables, ...replacementSlots];
 

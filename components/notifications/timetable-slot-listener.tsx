@@ -33,6 +33,7 @@ export function TimetableSlotListener() {
         "timetable-slot",
         "timetable-class",
         "timetable-replacement-class",
+        "class-action-request-",
         "section-",
         "enrollment-",
         "invoice-",
@@ -65,6 +66,19 @@ export function TimetableSlotListener() {
             message = "A replacement class has been updated.";
           } else if (payloadType === "timetable-replacement-class-deleted") {
             message = "A replacement class has been cancelled.";
+          }
+        }
+      } else if (payloadType.startsWith("class-action-request-")) {
+        relevantPathPart = pathname.includes("/school/")
+          ? "/school/class-action-requests"
+          : "/teacher/requests";
+        if (!eventBody) {
+          if (payloadType === "class-action-request-created") {
+            message = "A new class action request has been received.";
+          } else if (payloadType === "class-action-request-approved") {
+            message = "Your class action request has been approved.";
+          } else if (payloadType === "class-action-request-rejected") {
+            message = "Your class action request has been rejected.";
           }
         }
       } else if (payloadType.startsWith("section-")) {
@@ -105,15 +119,24 @@ export function TimetableSlotListener() {
       }
 
       // If the user is currently on a relevant page, auto-refresh.
-      const isRelevantPage = relevantPathPart && (
-        pathname.includes(relevantPathPart) ||
-        pathname.includes("/school/timetable") ||
-        pathname.includes("/teacher/timetable") ||
-        pathname.includes("/student/timetable")
-      );
+      const isRelevantPage =
+        relevantPathPart &&
+        (pathname.includes(relevantPathPart) ||
+          pathname.includes("/school/timetable") ||
+          pathname.includes("/teacher/timetable") ||
+          pathname.includes("/student/timetable") ||
+          pathname.includes("/school/class-action-requests") ||
+          pathname.includes("/teacher/requests"));
       const isDashboard = pathname.includes("/dashboard");
 
-      console.log('Working in:', pathname, 'Relevant page:', isRelevantPage, 'Dashboard:', isDashboard)
+      console.log(
+        "Working in:",
+        pathname,
+        "Relevant page:",
+        isRelevantPage,
+        "Dashboard:",
+        isDashboard,
+      );
 
       if (isRelevantPage || isDashboard) {
         router.refresh();
@@ -134,46 +157,46 @@ export function TimetableSlotListener() {
   // Function to check and process stored background notifications
   const checkAndProcessStoredNotifications = useCallback(async () => {
     if (typeof window === "undefined") return;
-    
+
     try {
-      const request = indexedDB.open('SMSNotificationsDB', 1);
+      const request = indexedDB.open("SMSNotificationsDB", 1);
       request.onsuccess = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains('notifications')) return;
-        
-        const transaction = db.transaction(['notifications'], 'readwrite');
-        const store = transaction.objectStore('notifications');
+        if (!db.objectStoreNames.contains("notifications")) return;
+
+        const transaction = db.transaction(["notifications"], "readwrite");
+        const store = transaction.objectStore("notifications");
         const getAllRequest = store.getAll();
-        
+
         getAllRequest.onsuccess = () => {
           const notifications = getAllRequest.result;
           if (notifications.length > 0) {
             // Process each stored notification
             notifications.forEach((notification: any) => {
-              const customEvent = new CustomEvent('sms:push-notification', {
+              const customEvent = new CustomEvent("sms:push-notification", {
                 detail: {
                   payloadType: notification.payloadType,
                   title: notification.title,
-                  body: notification.body
-                }
+                  body: notification.body,
+                },
               });
               onPushNotification(customEvent);
             });
-            
+
             // Clear processed notifications
             const clearRequest = store.clear();
             clearRequest.onsuccess = () => {
-              console.log('Processed and cleared background notifications');
+              console.log("Processed and cleared background notifications");
             };
           }
         };
       };
-      
+
       request.onerror = () => {
-        console.error('Failed to open notifications database:', request.error);
+        console.error("Failed to open notifications database:", request.error);
       };
     } catch (error) {
-      console.error('Error checking stored notifications:', error);
+      console.error("Error checking stored notifications:", error);
     }
   }, [onPushNotification]);
 
@@ -184,43 +207,43 @@ export function TimetableSlotListener() {
 
     // Listen for custom events (for manual testing)
     window.addEventListener("sms:push-notification", onPushNotification);
-    
+
     // Listen for messages from Firebase service worker
     const onMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'sms:push-notification') {
+      if (event.data?.type === "sms:push-notification") {
         // Convert message event to custom event format
-        const customEvent = new CustomEvent('sms:push-notification', {
-          detail: event.data.detail
+        const customEvent = new CustomEvent("sms:push-notification", {
+          detail: event.data.detail,
         });
         onPushNotification(customEvent);
       }
     };
-    
-    window.addEventListener('message', onMessage);
-    
+
+    window.addEventListener("message", onMessage);
+
     // Check for stored background notifications when app becomes visible/active
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         checkAndProcessStoredNotifications();
       }
     };
-    
+
     // Also check on window focus
     const handleFocus = () => {
       checkAndProcessStoredNotifications();
     };
-    
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
-    
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+
     // Check immediately on mount in case app is already active
     checkAndProcessStoredNotifications();
-    
+
     return () => {
       window.removeEventListener("sms:push-notification", onPushNotification);
-      window.removeEventListener('message', onMessage);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener("message", onMessage);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [onPushNotification, checkAndProcessStoredNotifications]);
 

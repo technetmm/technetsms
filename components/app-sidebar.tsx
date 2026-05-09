@@ -160,6 +160,11 @@ export function AppSidebar({
           url: "/school/staff-attendance",
           icon: <ClipboardCheckIcon />,
         },
+        {
+          title: "Class Requests",
+          url: "/school/class-action-requests",
+          icon: <ListChecksIcon />,
+        },
       ],
     },
     {
@@ -227,6 +232,11 @@ export function AppSidebar({
           title: t("items.studentAttendance"),
           url: "/teacher/student-attendance",
           icon: <CalendarDaysIcon />,
+        },
+        {
+          title: "My Requests",
+          url: "/teacher/requests",
+          icon: <ListChecksIcon />,
         },
       ],
     },

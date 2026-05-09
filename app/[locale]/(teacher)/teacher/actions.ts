@@ -41,6 +41,8 @@ import {
   hasActiveClassForSectionOnDate,
   toUtcMidnight,
 } from "@/lib/attendance-schedule";
+import { createClassActionRequest } from "@/lib/class-action-request";
+import { ClassActionType } from "@/app/generated/prisma/enums";
 
 export type TeacherActionState = {
   status: "idle" | "success" | "error";
@@ -344,32 +346,29 @@ export async function cancelTimetableClassForDateAsTeacher(input: {
   }
 
   try {
-    await cancelTimetableClassOccurrence(prisma, {
+    await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
       timetableId: input.timetableId.trim(),
-      cancelDate: input.cancelDate,
+      type: ClassActionType.CANCEL,
+      requestedByUserId: scope.userId,
       reason: input.reason,
-      cancelledByUserId: scope.userId,
-      role: UserRole.TEACHER,
+      cancelDate: new Date(input.cancelDate),
     });
   } catch (error) {
     return {
       status: "error" as const,
       message:
-        error instanceof Error ? error.message : "Unable to cancel class.",
+        error instanceof Error ? error.message : "Unable to request cancellation.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/teacher/timetable");
-  revalidateLocalizedPath("/teacher/dashboard");
-  revalidateLocalizedPath("/teacher/notifications");
-  revalidateLocalizedPath("/school/notifications");
-  revalidateLocalizedPath("/student/notifications");
+  revalidateLocalizedPath("/teacher/requests");
 
   return {
     status: "success" as const,
-    message: "Class cancelled for selected date.",
+    message: "Class cancellation request submitted to admin for approval.",
     msgID: Date.now(),
   };
 }
@@ -397,12 +396,12 @@ export async function undoCancelTimetableClassForDateAsTeacher(input: {
   }
 
   try {
-    await undoTimetableClassCancellation(prisma, {
+    await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
       timetableId: input.timetableId.trim(),
-      cancelDate: input.cancelDate,
-      cancelledByUserId: scope.userId,
-      role: UserRole.TEACHER,
+      type: ClassActionType.UNDO_CANCEL,
+      requestedByUserId: scope.userId,
+      cancelDate: new Date(input.cancelDate),
     });
   } catch (error) {
     return {
@@ -410,20 +409,17 @@ export async function undoCancelTimetableClassForDateAsTeacher(input: {
       message:
         error instanceof Error
           ? error.message
-          : "Unable to undo class cancellation.",
+          : "Unable to request undo cancellation.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/teacher/timetable");
-  revalidateLocalizedPath("/teacher/dashboard");
-  revalidateLocalizedPath("/teacher/notifications");
-  revalidateLocalizedPath("/school/notifications");
-  revalidateLocalizedPath("/student/notifications");
+  revalidateLocalizedPath("/teacher/requests");
 
   return {
     status: "success" as const,
-    message: "Class cancellation removed for selected date.",
+    message: "Undo cancellation request submitted to admin for approval.",
     msgID: Date.now(),
   };
 }
@@ -452,27 +448,31 @@ export async function createReplacementClassAsTeacher(input: {
   }
 
   try {
-    await createReplacementClass(prisma, {
+    await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
-      createdByUserId: scope.userId,
-      role: UserRole.TEACHER,
-      ...parsed.data,
+      timetableId: parsed.data.timetableId.trim(),
+      type: ClassActionType.REPLACEMENT,
+      requestedByUserId: scope.userId,
+      originalDate: new Date(parsed.data.originalDate),
+      replacementDate: new Date(parsed.data.replacementDate),
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      room: parsed.data.room || undefined,
+      reason: parsed.data.remark || undefined,
     });
   } catch (error) {
     return {
       status: "error" as const,
-      message: error instanceof Error ? error.message : "Unable to create replacement class.",
+      message: error instanceof Error ? error.message : "Unable to request replacement class.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/teacher/timetable");
-  revalidateLocalizedPath("/teacher/notifications");
-  revalidateLocalizedPath("/school/notifications");
-  revalidateLocalizedPath("/student/notifications");
+  revalidateLocalizedPath("/teacher/requests");
   return {
     status: "success" as const,
-    message: "Replacement class scheduled.",
+    message: "Replacement class request submitted to admin for approval.",
     msgID: Date.now(),
   };
 }
@@ -484,22 +484,32 @@ export async function deleteReplacementClassAsTeacher(id: string) {
   }
 
   try {
-    await deleteReplacementClass(prisma, {
+    // We need to find the timetableId associated with this replacement class
+    const replacement = await prisma.replacementClass.findUnique({
+      where: { id, schoolId: scope.schoolId },
+      select: { timetableId: true }
+    });
+
+    if (!replacement) throw new Error("Replacement class not found.");
+
+    await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
+      timetableId: replacement.timetableId,
+      type: ClassActionType.DELETE_REPLACEMENT,
+      requestedByUserId: scope.userId,
       replacementClassId: id,
-      actorUserId: scope.userId,
-      role: UserRole.TEACHER,
     });
   } catch (error) {
     return {
       status: "error" as const,
-      message: error instanceof Error ? error.message : "Unable to delete replacement class.",
+      message: error instanceof Error ? error.message : "Unable to request removal.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/teacher/timetable");
-  return { status: "success" as const, message: "Replacement class removed.", msgID: Date.now() };
+  revalidateLocalizedPath("/teacher/requests");
+  return { status: "success" as const, message: "Removal request submitted to admin for approval.", msgID: Date.now() };
 }
 
 export async function updateReplacementClassAsTeacher(input: {
@@ -527,24 +537,31 @@ export async function updateReplacementClassAsTeacher(input: {
   }
 
   try {
-    await updateReplacementClass(prisma, {
+    await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
-      replacementClassId: input.id.trim(),
-      actorUserId: scope.userId,
-      role: UserRole.TEACHER,
-      ...parsed.data,
+      timetableId: parsed.data.timetableId.trim(),
+      type: ClassActionType.REPLACEMENT,
+      requestedByUserId: scope.userId,
+      replacementClassId: input.id.trim(), // Use this to indicate we are updating
+      originalDate: new Date(parsed.data.originalDate),
+      replacementDate: new Date(parsed.data.replacementDate),
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      room: parsed.data.room || undefined,
+      reason: parsed.data.remark || undefined,
     });
   } catch (error) {
     return {
       status: "error" as const,
-      message: error instanceof Error ? error.message : "Unable to update replacement class.",
+      message: error instanceof Error ? error.message : "Unable to request update.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/teacher/replacement-classes");
   revalidateLocalizedPath("/teacher/timetable");
-  return { status: "success" as const, message: "Replacement class updated.", msgID: Date.now() };
+  revalidateLocalizedPath("/teacher/requests");
+  return { status: "success" as const, message: "Update request submitted to admin for approval.", msgID: Date.now() };
 }
 
 export async function getTeacherReplacementClasses() {

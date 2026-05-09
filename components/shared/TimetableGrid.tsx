@@ -63,6 +63,7 @@ export type TimetableSlot = {
   originalDate?: string;
   replacementDate?: string;
   timetableId?: string;
+  hasPendingRequest?: boolean;
 };
 
 const DAYS: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -652,6 +653,9 @@ export function TimetableGrid({
               </label>
               <Textarea
                 value={cancelReason}
+                className="w-full max-h-50"
+                rows={3}
+                maxLength={500}
                 onChange={(event) => setCancelReason(event.target.value)}
                 placeholder="Teacher is on leave"
                 disabled={pending}

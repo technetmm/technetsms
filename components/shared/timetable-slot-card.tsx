@@ -35,6 +35,7 @@ type TimetableSlot = {
   };
   isCancelled?: boolean;
   isReplacement?: boolean;
+  hasPendingRequest?: boolean;
 };
 
 export function TimetableSlotCard({
@@ -96,6 +97,11 @@ export function TimetableSlotCard({
       {slot.isReplacement && (
         <Badge className="mt-1" variant="default">
           Replacement
+        </Badge>
+      )}
+      {slot.hasPendingRequest && (
+        <Badge className="mt-1 bg-yellow-100 text-yellow-800 border-yellow-200" variant="outline">
+          Pending Request
         </Badge>
       )}
       {remaining != null ? (
