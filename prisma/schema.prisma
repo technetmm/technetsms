@@ -132,6 +132,19 @@ enum LoginApprovalStatus {
   CONSUMED
 }
 
+enum ClassActionType {
+  CANCEL
+  UNDO_CANCEL
+  REPLACEMENT
+  DELETE_REPLACEMENT
+}
+
+enum ClassActionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                     String    @id @default(cuid())
   name                   String?
@@ -163,6 +176,10 @@ model User {
   pushSubscriptions     PushSubscription[]
   attendanceCreated     Attendance[]
   staffAttendanceCreated StaffAttendance[]
+  classCancellationsCreated TimetableCancellation[] @relation("TimetableCancellationCancelledBy")
+  replacementClassesCreated ReplacementClass[] @relation("ReplacementClassCreatedBy")
+  classActionRequests       ClassActionRequest[]    @relation("ClassActionRequestedBy")
+  classActionReviews        ClassActionRequest[]    @relation("ClassActionReviewedBy")
 }
 
 model Tenant {
@@ -195,8 +212,11 @@ model Tenant {
   branches           Branch[]
   auditLogs          AuditLog[]
   timetables         Timetable[]
+  timetableCancellations TimetableCancellation[]
+  replacementClasses  ReplacementClass[]
   payrolls           Payroll[]
   payrollAdjustments PayrollAdjustment[]
+  classActionRequests ClassActionRequest[]
 }
 
 model Branch {
@@ -263,6 +283,7 @@ model Staff {
   sections       SectionStaff[]
   attendanceLogs StaffAttendance[]
   timetables     Timetable[]
+  replacementClasses ReplacementClass[]
   payrolls       Payroll[]
 
   @@index([schoolId])
@@ -400,10 +421,61 @@ model Timetable {
   tenant  Tenant  @relation(fields: [schoolId], references: [id])
   section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  cancellations TimetableCancellation[]
+  replacementClasses ReplacementClass[]
+  classActionRequests ClassActionRequest[]
 
   @@index([schoolId])
   @@index([staffId, dayOfWeek])
   @@index([sectionId, dayOfWeek])
+}
+
+
+model TimetableCancellation {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  cancelDate       DateTime
+  reason           String?  @db.Text
+  cancelledByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant      Tenant    @relation(fields: [schoolId], references: [id])
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  cancelledBy User?     @relation("TimetableCancellationCancelledBy", fields: [cancelledByUserId], references: [id])
+
+  @@unique([timetableId, cancelDate])
+  @@index([schoolId, cancelDate])
+  @@index([cancelledByUserId])
+}
+
+model ReplacementClass {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  sectionId        String
+  staffId          String
+  originalDate     DateTime
+  replacementDate  DateTime
+  startTime        String
+  endTime          String
+  room             String?
+  remark           String?  @db.Text
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [schoolId], references: [id])
+  timetable Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  section   Section   @relation(fields: [sectionId], references: [id])
+  staff     Staff     @relation(fields: [staffId], references: [id])
+  createdBy User?     @relation("ReplacementClassCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@unique([timetableId, originalDate])
+  @@index([schoolId, replacementDate])
+  @@index([staffId])
+  @@index([replacementDate])
 }
 
 model Payroll {
@@ -461,6 +533,7 @@ model Section {
   staffAttendance StaffAttendance[]
   staffMappings   SectionStaff[]
   timetables      Timetable[]
+  replacementClasses ReplacementClass[]
 
   @@index([schoolId])
 }
@@ -725,9 +798,7 @@ model Notification {
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
-  endpoint  String   @unique
-  p256dh    String
-  auth      String
+  token     String   @unique
   userAgent String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -735,4 +806,45 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model ClassActionRequest {
+  id               String            @id @default(cuid())
+  schoolId         String
+  type             ClassActionType
+  status           ClassActionStatus @default(PENDING)
+
+  // Common fields
+  timetableId      String
+  reason           String?           @db.Text
+
+  // Specific to CANCEL / UNDO_CANCEL
+  cancelDate       DateTime?
+
+  // Specific to REPLACEMENT / DELETE_REPLACEMENT
+  originalDate     DateTime?
+  replacementDate  DateTime?
+  startTime        String?
+  endTime          String?
+  room             String?
+
+  // For DELETE_REPLACEMENT/UPDATE (if we store the id of the target replacement class)
+  replacementClassId String?
+
+  requestedByUserId String
+  reviewedByUserId  String?
+  reviewRemark      String?           @db.Text
+  reviewedAt       DateTime?
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  tenant           Tenant            @relation(fields: [schoolId], references: [id])
+  timetable        Timetable         @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  requestedBy      User              @relation("ClassActionRequestedBy", fields: [requestedByUserId], references: [id])
+  reviewedBy       User?             @relation("ClassActionReviewedBy", fields: [reviewedByUserId], references: [id])
+
+  @@index([schoolId, status])
+  @@index([requestedByUserId])
+  @@index([timetableId])
 }

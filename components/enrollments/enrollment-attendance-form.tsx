@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   markAttendance,
-  getSectionsByStudentId,
+  getSectionsByStudentAndDate,
   type EnrollmentActionState,
 } from "@/app/(school)/school/enrollments/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,8 +90,9 @@ export function EnrollmentAttendanceForm({
 
       try {
         // Fetch sections from backend based on student ID
-        const studentSections = await getSectionsByStudentId(
+        const studentSections = await getSectionsByStudentAndDate(
           selectedStudent.id,
+          selectedDate,
         );
 
         setFilteredSections(studentSections);
@@ -102,7 +103,7 @@ export function EnrollmentAttendanceForm({
     };
 
     filterSections();
-  }, [selectedStudent?.id, selectedStudent]);
+  }, [selectedStudent?.id, selectedStudent, selectedDate]);
 
   useEffect(() => {
     if (state.status === "idle") return;

@@ -5,6 +5,7 @@ import { TeacherAccessFallback } from "@/components/teacher/teacher-access-fallb
 import {
   exportTeacherTimetableToExcel,
   exportTeacherTimetableToPdf,
+  getTeacherReplacementClasses,
   requireTeacherAccess,
 } from "@/app/(teacher)/teacher/actions";
 import { getTranslations } from "next-intl/server";
@@ -29,30 +30,74 @@ export default async function TeacherTimetablePage() {
   const today = new Date().getDay();
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
 
-  const timetableSlots = await prisma.timetable.findMany({
-    where: { schoolId: scope.schoolId, staffId: scope.staffId },
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-    select: {
-      id: true,
-      dayOfWeek: true,
-      startTime: true,
-      endTime: true,
-      room: true,
-      section: {
-        include: {
-          class: { select: { name: true } },
-          enrollments: { select: { student: { select: { name: true } } } },
-          staffMappings: {
-            include: {
-              staff: { select: { name: true, gender: true } },
+  const [timetableSlots, replacementClasses, pendingRequests] = await Promise.all([
+    prisma.timetable.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+      },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+      select: {
+        id: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        room: true,
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: { select: { student: { select: { name: true } } } },
+            staffMappings: {
+              include: {
+                staff: { select: { name: true, gender: true } },
+              },
             },
           },
         },
+        cancellations: {
+          select: {
+            id: true,
+            cancelDate: true,
+          },
+        },
       },
-    },
-  });
+    }),
+    getTeacherReplacementClasses(),
+    prisma.classActionRequest.findMany({
+      where: {
+        requestedByUserId: scope.userId,
+        status: "PENDING",
+        schoolId: scope.schoolId,
+      },
+      select: { timetableId: true, replacementClassId: true }
+    })
+  ]);
 
-  const timetables = timetableSlots;
+  const pendingTimetableIds = new Set(pendingRequests.map(r => r.timetableId));
+  const pendingReplacementIds = new Set(pendingRequests.filter(r => r.replacementClassId).map(r => r.replacementClassId));
+
+  const timetables = timetableSlots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.length > 0,
+    hasPendingRequest: pendingTimetableIds.has(slot.id),
+  }));
+  const replacementSlots = replacementClasses.map((replacement) => ({
+    id: `replacement-${replacement.id}`,
+    dayOfWeek:
+      JS_DAY_TO_TIMETABLE_DAY[replacement.replacementDate.getUTCDay()] ?? "MON",
+    startTime: replacement.startTime,
+    endTime: replacement.endTime,
+    room: replacement.room,
+    section: replacement.section,
+    isCancelled: false,
+    isReplacement: true,
+    replacementClassId: replacement.id,
+    originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    timetableId: replacement.timetableId,
+    hasPendingRequest: pendingReplacementIds.has(replacement.id),
+  }));
+  const allSlots = [...timetables, ...replacementSlots];
 
   return (
     <div id="teacher-timetable" className="space-y-6">
@@ -65,12 +110,13 @@ export default async function TeacherTimetablePage() {
       </div>
 
       {/* Weekly Grid View */}
-      <TimetableGrid timeZone={scope.timeZone} slots={timetables} />
+      <TimetableGrid timeZone={scope.timeZone} slots={allSlots} />
 
       {/* Today's Schedule Detail */}
       <TodaySchedule
-        timetableSlots={timetables.filter(
-          (t) => t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today],
+        timetableSlots={allSlots.filter(
+          (t) =>
+            t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today] && !t.isCancelled,
         )}
         timeZone={scope.timeZone}
       />
@@ -83,7 +129,7 @@ export default async function TeacherTimetablePage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{timetables.length}</div>
+            <div className="text-2xl font-bold">{allSlots.length}</div>
             <p className="text-xs text-muted-foreground">This week</p>
           </CardContent>
         </Card>
@@ -97,7 +143,7 @@ export default async function TeacherTimetablePage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {new Set(timetables.map((slot) => slot.section.class.name)).size}
+              {new Set(allSlots.map((slot) => slot.section.class.name)).size}
             </div>
             <p className="text-xs text-muted-foreground">Different subjects</p>
           </CardContent>

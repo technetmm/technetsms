@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   createStudent,
   updateStudent,
@@ -49,6 +50,7 @@ export function StudentForm({
   initialData?: StudentFormData;
 }) {
   const router = useRouter();
+  const t = useTranslations("StudentForm");
   const action = mode === "create" ? createStudent : updateStudent;
   const [state, formAction, pending] = useActionState<
     StudentActionState,
@@ -72,14 +74,14 @@ export function StudentForm({
     lastHandledKeyRef.current = key;
 
     if (state.status === "success") {
-      toast.success(state.message ?? "Student saved");
+      toast.success(state.message ?? t("messages.studentSaved"));
       router.push("/school/students");
     }
 
     if (state.status === "error") {
-      toast.error(state.message ?? "Unable to save student");
+      toast.error(state.message ?? t("messages.unableToSave"));
     }
-  }, [router, state]);
+  }, [router, state, t]);
 
   return (
     <form action={formAction} className="space-y-6">
@@ -89,43 +91,53 @@ export function StudentForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Personal Info</CardTitle>
+          <CardTitle>{t("personalInfo.title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="name">Full name</Label>
+            <Label htmlFor="name">{t("personalInfo.fullName.label")}</Label>
             <Input
               id="name"
               name="name"
               defaultValue={initialData?.name}
-              placeholder="Student name"
+              placeholder={t("personalInfo.fullName.placeholder")}
               required
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="otherName">Other name (Myanmar)</Label>
+            <Label htmlFor="otherName">
+              {t("personalInfo.otherName.label")}
+            </Label>
             <Input
               id="otherName"
               name="otherName"
               defaultValue={initialData?.otherName ?? ""}
-              placeholder="မြန်မာအမည်"
+              placeholder={t("personalInfo.otherName.placeholder")}
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="gender">Gender</Label>
+            <Label htmlFor="gender">{t("personalInfo.gender.label")}</Label>
             <Select name="gender" defaultValue={initialData?.gender ?? "MALE"}>
               <SelectTrigger id="gender" className="w-full">
-                <SelectValue placeholder="Select gender" />
+                <SelectValue
+                  placeholder={t("personalInfo.gender.placeholder")}
+                />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="MALE">Male</SelectItem>
-                <SelectItem value="FEMALE">Female</SelectItem>
-                <SelectItem value="OTHER">Other</SelectItem>
+                <SelectItem value="MALE">
+                  {t("personalInfo.gender.male")}
+                </SelectItem>
+                <SelectItem value="FEMALE">
+                  {t("personalInfo.gender.female")}
+                </SelectItem>
+                <SelectItem value="OTHER">
+                  {t("personalInfo.gender.other")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="dob">Date of birth</Label>
+            <Label htmlFor="dob">{t("personalInfo.dateOfBirth.label")}</Label>
             <Input
               id="dob"
               name="dob"
@@ -134,7 +146,9 @@ export function StudentForm({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="admissionDate">Admission Date</Label>
+            <Label htmlFor="admissionDate">
+              {t("personalInfo.admissionDate.label")}
+            </Label>
             <Input
               id="admissionDate"
               name="admissionDate"
@@ -148,24 +162,28 @@ export function StudentForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Parent Info</CardTitle>
+          <CardTitle>{t("parentInfo.title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="fatherName">Father name</Label>
+            <Label htmlFor="fatherName">
+              {t("parentInfo.fatherName.label")}
+            </Label>
             <Input
               id="fatherName"
               name="fatherName"
-              placeholder="Father name"
+              placeholder={t("parentInfo.fatherName.placeholder")}
               defaultValue={initialData?.fatherName ?? ""}
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="motherName">Mother name</Label>
+            <Label htmlFor="motherName">
+              {t("parentInfo.motherName.label")}
+            </Label>
             <Input
               id="motherName"
               name="motherName"
-              placeholder="Mother name"
+              placeholder={t("parentInfo.motherName.placeholder")}
               defaultValue={initialData?.motherName ?? ""}
             />
           </div>
@@ -174,24 +192,24 @@ export function StudentForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Contact Info</CardTitle>
+          <CardTitle>{t("contactInfo.title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="phone">Phone</Label>
+            <Label htmlFor="phone">{t("contactInfo.phone.label")}</Label>
             <Input
               id="phone"
               name="phone"
               defaultValue={initialData?.phone ?? ""}
-              placeholder="09xxxxxxxx"
+              placeholder={t("contactInfo.phone.placeholder")}
             />
           </div>
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="address">Address</Label>
+            <Label htmlFor="address">{t("contactInfo.address.label")}</Label>
             <Textarea
               id="address"
               name="address"
-              placeholder="Address"
+              placeholder={t("contactInfo.address.placeholder")}
               defaultValue={initialData?.address ?? ""}
             />
           </div>
@@ -200,22 +218,24 @@ export function StudentForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Status</CardTitle>
+          <CardTitle>{t("status.title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="status">Status</Label>
+            <Label htmlFor="status">{t("status.label")}</Label>
             <Select
               name="status"
               defaultValue={initialData?.status ?? "ACTIVE"}
             >
               <SelectTrigger id="status" className="w-full">
-                <SelectValue placeholder="Select status" />
+                <SelectValue placeholder={t("status.placeholder")} />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="ACTIVE">Active</SelectItem>
-                <SelectItem value="INACTIVE">Inactive</SelectItem>
-                <SelectItem value="GRADUATED">Graduated</SelectItem>
+                <SelectItem value="ACTIVE">{t("status.active")}</SelectItem>
+                <SelectItem value="INACTIVE">{t("status.inactive")}</SelectItem>
+                <SelectItem value="GRADUATED">
+                  {t("status.graduated")}
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -224,7 +244,7 @@ export function StudentForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Account (Optional)</CardTitle>
+          <CardTitle>{t("account.title")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {mode === "create" ? (
@@ -235,20 +255,20 @@ export function StudentForm({
                 checked={createAccount}
                 onChange={(event) => setCreateAccount(event.target.checked)}
               />
-              Create a linked user account
+              {t("account.createAccountLabel")}
             </label>
           ) : (
             <p className="text-sm text-muted-foreground">
               {hasLinkedAccount
-                ? "Update email for the linked student login account. Password changes are managed separately."
-                : "This student has no linked account yet. Provide email and password to create one."}
+                ? t("account.hasAccountMessage")
+                : t("account.noAccountMessage")}
             </p>
           )}
 
           {mode === "create" && !createAccount ? null : (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("account.email.label")}</Label>
                 <Input
                   id="email"
                   name="email"
@@ -258,7 +278,9 @@ export function StudentForm({
               </div>
               {mode === "create" || (mode === "edit" && !hasLinkedAccount) ? (
                 <div className="grid gap-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">
+                    {t("account.password.label")}
+                  </Label>
                   <PasswordInput id="password" name="password" />
                 </div>
               ) : null}
@@ -269,8 +291,14 @@ export function StudentForm({
 
       <div className="flex items-center justify-end gap-2">
         <SubmitButton
-          label={mode === "create" ? "Create Student" : "Save Changes"}
-          loadingLabel={mode === "create" ? "Creating..." : "Saving..."}
+          label={
+            mode === "create"
+              ? t("buttons.createStudent")
+              : t("buttons.saveChanges")
+          }
+          loadingLabel={
+            mode === "create" ? t("buttons.creating") : t("buttons.saving")
+          }
         />
       </div>
       {state.status === "error" ? (

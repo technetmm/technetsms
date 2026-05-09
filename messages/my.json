@@ -228,6 +228,8 @@
   "VerifyEmailPage": {
     "title": "သင့် အီးမေးလ် ကို အတည်ပြုပါ",
     "description": "သင့်အကောင့်ကို ဖွင့်ရန် အီးမေလ် သို့ ပို့ထားသော ဂဏန်း 6 လုံး code ကို ထည့်ပါ။",
+    "emailChangeTitle": "သင့်အီးမေးလ်အသစ်ကို အတည်ပြုပါ",
+    "emailChangeDescription": "အီးမေးလ်ပြောင်းလဲမှုကို ပြီးမြောက်စေရန် သင့်အီးမေးလ်အသစ်သို့ ပို့ထားသော ဂဏန်း 6 လုံး code ကို ထည့်ပါ။",
     "alreadyVerified": "အတည်ပြုပြီးပြီလား?",
     "signIn": "အကောင့်ဝင်မည်"
   },
@@ -765,7 +767,9 @@
       "room": "အခန်း {room}",
       "now": "လက်ရှိ",
       "upcoming": "မကြာမီ",
-      "finished": "ပြီးဆုံး"
+      "finished": "ပြီးဆုံး",
+      "openLink": "လင့်ခ် ဖွင့်မည်",
+      "viewSectionDetails": "Section အသေးစိတ်ကြည့်မည်"
     },
     "deviceApprovals": {
       "title": "ဝန်ထမ်းနှင့် ကျောင်းသား Device အတည်ပြုရန် တောင်းဆိုမှုများ"
@@ -1213,7 +1217,17 @@
       "create": {
         "title": "ဘာသာရပ်အသစ် ဖန်တီးမည်",
         "description": "ဘာသာရပ်အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "ဘာသာရပ်များသို့ ပန်ကန်"
+        "back": "ဘာသာရပ်များသို့ ပန်ကန်",
+        "form": {
+          "nameLabel": "ဘာသာရပ်အမည်",
+          "namePlaceholder": "အင်္ဂလိ",
+          "createButton": "ဘာသာရပ်အသစ်ထည့်မည်",
+          "createLoading": "ဖန်တီးနေသည်...",
+          "editButton": "ပြောင်းလဲမှုများမည်",
+          "editLoading": "သိမ်းနေသည်...",
+          "saveError": "ဘာသာရပ်ကို မသိမ်းနိုင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ"
+        }
       },
       "edit": {
         "title": "ဘာသာရပ် အချက်အလက် ပြင်ဆင်မည်",
@@ -1526,6 +1540,7 @@
         "title": "အချိန်ဇယား",
         "description": "တစ်ပတ်စာ အချိန်ဇယားများကို စီမံပြီး ဝန်ထမ်းအချိန်တိုက်မိမှုများကို ကာကွယ်ပါ။",
         "new": "Slot ဖန်တီးမည်",
+        "newReplacement": "အစားထိုးအတန်းများ ဖန်တီးမည်",
         "filters": "Filter များ",
         "activeTimetable": {
           "title": "လက်ရှိ အချိန်ဇယား",
@@ -1691,7 +1706,32 @@
           "late": "နောက်ကျ",
           "leave": "ခွင့်"
         },
-        "leave": "ခွင့်"
+        "dateFrom": "စတင်ရက်",
+        "dateTo": "ဆုံးရက်"
+      },
+      "table": {
+        "columns": {
+          "date": "ရက်စွဲ",
+          "student": "ကျောင်းသား",
+          "section": "Section",
+          "status": "အခြေအနေ",
+          "remark": "မှတ်ချက်",
+          "createdBy": "ဖန်တီးသူ",
+          "actions": "လုပ်ဆောင်ချက်များ"
+        },
+        "statusOptions": {
+          "present": "တက်",
+          "absent": "ပျက်ကွက်",
+          "late": "နောက်ကျ",
+          "leave": "ခွင့်"
+        },
+        "delete": {
+          "title": "တက်ရောက်မှု ဖျက်မည်",
+          "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+          "cancel": "ပယ်ဖျက်မည်",
+          "confirm": "ဖျက်မည်"
+        },
+        "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
       },
       "delete": {
         "title": "တက်ရောက်မှု ဖျက်မည်",
@@ -2062,11 +2102,13 @@
     },
     "buttons": {
       "submit": "Update Email",
-      "updating": "Updating..."
+      "updating": "Updating...",
+      "sending": "ပို့နေသည်..."
     },
     "messages": {
       "updated": "Email updated",
-      "updateFailed": "Email ကို update မလုပ်နိုင်ပါ"
+      "updateFailed": "Email ကို update မလုပ်နိုင်ပါ",
+      "verificationSent": "သင့် email အသစ်သို့ verification code ပို့ပြီးပါပြီ"
     }
   },
   "SettingsChangePasswordForm": {
@@ -2234,7 +2276,13 @@
       "schoolOwnerOnly": "School owner admin သာ school info ကို update လုပ်နိုင်ပါသည်။",
       "schoolContextNotFound": "School context မတွေ့ပါ။",
       "invalidSchoolSlug": "မှန်ကန်သော school slug ကို ထည့်ပါ။",
-      "slugTaken": "Slug ကို အသုံးပြုပြီးသား ဖြစ်သည်။"
+      "slugTaken": "Slug ကို အသုံးပြုပြီးသား ဖြစ်သည်။",
+      "emailSendFailed": "Verification email ကို ပို့နိုင်မည် မဟုတ်ပါ။",
+      "codeLength": "Verification code သည် ဂဏန်း 6 လုံး ဖြစ်ရမည်။",
+      "codeMissing": "Verification code မတွေ့ပါ။",
+      "codeExpired": "Verification code သက်တမ်းကုန်ဆုံးပါပြီ။",
+      "codeInvalid": "Verification code မမှန်ကန်ပါ။",
+      "cooldown": "အခြား code တောင်းဆိုမီ ခဏစောင့်ပါ။"
     },
     "success": {
       "profilePhotoUpdated": "Profile photo updated",
@@ -2244,7 +2292,9 @@
       "twoFactorDisabled": "2FA disabled.",
       "emailUpdated": "Email ကို အောင်မြင်စွာ update လုပ်ပြီးပါပြီ။",
       "passwordUpdated": "Password ကို အောင်မြင်စွာ update လုပ်ပြီးပါပြီ။",
-      "schoolProfileUpdated": "School profile updated."
+      "schoolProfileUpdated": "School profile updated.",
+      "emailChangeVerificationSent": "သင့် email အသစ်သို့ verification code ပို့ပြီးပါပြီ။",
+      "verificationCodeResent": "Verification code ကို အောင်မြင်စွာ ပြန်ပို့ပြီးပါပြီ။"
     }
   },
   "Notifications": {
@@ -2318,5 +2368,105 @@
     "title": "ခွင့်ပြုချက် မရှိပါ",
     "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
     "goDashboard": "Dashboard သို့ သွားမည်"
+  },
+  "StudentForm": {
+    "personalInfo": {
+      "title": "ကိုယ်ရေးအချက်အလက်",
+      "fullName": {
+        "label": "အပြည့်အစုံအမည်",
+        "placeholder": "ကျောင်းသားအမည်"
+      },
+      "otherName": {
+        "label": "အခြားအမည် (မြန်မာ)",
+        "placeholder": "မြန်မာအမည်"
+      },
+      "gender": {
+        "label": "ကျား/မ",
+        "placeholder": "ကျား/မ ရွေးပါ",
+        "male": "ကျား",
+        "female": "မ",
+        "other": "အခြား"
+      },
+      "dateOfBirth": {
+        "label": "မွေးနေ့"
+      },
+      "admissionDate": {
+        "label": "တက်ရောက်သည့်နေ့"
+      }
+    },
+    "parentInfo": {
+      "title": "မိဘအချက်အလက်",
+      "fatherName": {
+        "label": "အဖအမည်",
+        "placeholder": "အဖအမည်"
+      },
+      "motherName": {
+        "label": "အမိအမည်",
+        "placeholder": "အမိအမည်"
+      }
+    },
+    "contactInfo": {
+      "title": "ဆက်သွယ်ရေးအချက်အလက်",
+      "phone": {
+        "label": "ဖုန်း",
+        "placeholder": "09xxxxxxxx"
+      },
+      "address": {
+        "label": "လိပ်စာ",
+        "placeholder": "လိပ်စာ"
+      }
+    },
+    "status": {
+      "title": "အခြေအနေ",
+      "label": "အခြေအနေ",
+      "placeholder": "အခြေအနေ ရွေးပါ",
+      "active": "တက်လက်ရှိသော",
+      "inactive": "ရပ်နားသော",
+      "graduated": "ဘွဲ့ရပြီးသော"
+    },
+    "account": {
+      "title": "အကောင့် (ရွေးချယ်ခွင့်)",
+      "createAccountLabel": "ချိတ်ဆက်ထားသော အသုံးပြုသူအကောင့် ဖန်တီးမည်",
+      "hasAccountMessage": "ချိတ်ဆက်ထားသော ကျောင်းသားအကောင့်ဝင်ရန် email ကို အပ်ဒိတ်လုပ်ပါ။ စကားဝှက်ပြောင်းလဲမှုကို သီးခြားစီမံပါသည်။",
+      "noAccountMessage": "ဤကျောင်းသားတွင် ချိတ်ဆက်ထားသော အကောင့် မရှိပါ။ အကောင့်တစ်ခု ဖန်တီးရန် email နှင့် စကားဝှက်ကို ထည့်ပါ။",
+      "email": {
+        "label": "အီးမေးလ်"
+      },
+      "password": {
+        "label": "စကားဝှက်"
+      }
+    },
+    "buttons": {
+      "createStudent": "ကျောင်းသား ဖန်တီးမည်",
+      "saveChanges": "ပြောင်းလဲမှုများ သိမ်းဆည်းမည်",
+      "creating": "ဖန်တီးနေသည်...",
+      "saving": "သိမ်းဆည်းနေသည်..."
+    },
+    "messages": {
+      "studentSaved": "ကျောင်းသား သိမ်းဆည်းပြီးပါပြီ",
+      "unableToSave": "ကျောင်းသားကို သိမ်းဆည်း၍ မရပါ"
+    }
+  },
+  "StudentDetail": {
+    "title": "ကျောင်းသားပရိုဖိုင်အချက်အလက်",
+    "edit": "ပြင်ဆင်မည်",
+    "personal": {
+      "title": "ကိုယ်ရေး",
+      "otherName": "အခြားအမည် (မြန်မာ)",
+      "gender": "ကျား/မ",
+      "dateOfBirth": "မွေးနေ့",
+      "admissionDate": "တက်ရောက်သည့်နေ့",
+      "status": "အခြေအနေ"
+    },
+    "parents": {
+      "title": "မိဘ",
+      "father": "အဖ",
+      "mother": "အမိ"
+    },
+    "contact": {
+      "title": "ဆက်သွယ်ရေး",
+      "phone": "ဖုန်း",
+      "address": "လိပ်စာ"
+    }
   }
 }

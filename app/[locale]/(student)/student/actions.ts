@@ -164,6 +164,7 @@ export async function getStudentDashboard() {
               : (["MON", "TUE", "WED", "THU", "FRI", "SAT"][
                   today.getDay() - 1
                 ] as any),
+          cancellations: { none: {} },
         },
         include: {
           section: {
@@ -204,6 +205,11 @@ export async function getStudentDashboard() {
 export async function getStudentTimetable() {
   const scope = await getStudentScope();
   if (!scope.studentId) return null;
+  const nowInScope = new Date(
+    new Date().toLocaleString("en-US", { timeZone: scope.timeZone }),
+  );
+  const todayKeyInScope = nowInScope.toISOString().slice(0, 10);
+  const todayCancelDate = new Date(`${todayKeyInScope}T00:00:00.000Z`);
 
   const timetables = await prisma.timetable.findMany({
     where: {
@@ -229,11 +235,19 @@ export async function getStudentTimetable() {
           },
         },
       },
+      cancellations: {
+        where: { cancelDate: todayCancelDate },
+        select: { id: true },
+      },
     },
     orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
   });
+  const mappedTimetables = timetables.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.length > 0,
+  }));
 
-  return { timetables, timeZone: scope.timeZone };
+  return { timetables: mappedTimetables, timeZone: scope.timeZone };
 }
 
 export async function exportStudentTimetableToExcel(): Promise<ExportState> {

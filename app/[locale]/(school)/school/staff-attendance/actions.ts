@@ -11,6 +11,10 @@ import {
   attendanceUpdateSchema,
 } from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
+import {
+  hasActiveClassForSectionOnDate,
+  toUtcMidnight,
+} from "@/lib/attendance-schedule";
 
 export type StaffAttendanceActionState = {
   status: "idle" | "success" | "error";
@@ -177,6 +181,22 @@ export async function markStaffAttendance(
     };
   }
 
+  const canMarkForDate = await hasActiveClassForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: parsed.data.sectionId,
+    staffId: parsed.data.staffId,
+    date: parsed.data.date,
+  });
+
+  if (!canMarkForDate) {
+    return {
+      status: "error",
+      message:
+        "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
+      msgID: Date.now(),
+    };
+  }
+
   const existingAttendance = await prisma.staffAttendance.findFirst({
     where: {
       staffId: parsed.data.staffId,
@@ -272,6 +292,50 @@ export async function getSectionsByStaffAndDay(
   });
 
   return sections;
+}
+
+export async function getSectionsByStaffAndDate(
+  staffId: string,
+  dateInput: string,
+) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  if (!staffId || !dateInput) return [];
+
+  const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
+  if (Number.isNaN(targetDate.getTime())) return [];
+
+  const sections = await prisma.section.findMany({
+    where: {
+      schoolId,
+      staffMappings: {
+        some: {
+          staffId,
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const eligible = await Promise.all(
+    sections.map(async (section) => {
+      const canMark = await hasActiveClassForSectionOnDate(prisma, {
+        schoolId,
+        sectionId: section.id,
+        staffId,
+        date: targetDate,
+      });
+      return canMark ? section : null;
+    }),
+  );
+
+  return eligible.filter((section): section is { id: string; name: string } =>
+    Boolean(section),
+  );
 }
 
 export async function deleteStaffAttendance(

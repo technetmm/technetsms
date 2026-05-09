@@ -14,6 +14,11 @@ import { prisma } from "@/lib/prisma/client";
 import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { generateMonthlyInvoices } from "@/lib/monthly-invoices";
+import { createNotification } from "@/lib/notifications/notifications";
+import {
+  notifyStudentInvoiceGenerated,
+  notifyStudentPaymentAdded,
+} from "@/lib/notifications/school-notifications";
 import {
   buildDueDateForPeriod,
   calculateDiscountAmount,
@@ -127,6 +132,7 @@ async function requireStaffOrAdmin() {
   return {
     ok: true as const,
     schoolId: session.user.schoolId,
+    userId: session.user.id,
     role: session.user.role,
   };
 }
@@ -376,12 +382,19 @@ export async function addPayment(
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
+    const txResult = await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findFirst({
         where: { id: parsed.data.invoiceId, schoolId: actor.schoolId },
         select: {
           id: true,
           finalAmount: true,
+          student: {
+            select: {
+              id: true,
+              userId: true,
+              name: true,
+            },
+          },
         },
       });
 
@@ -419,7 +432,7 @@ export async function addPayment(
         throw new Error("Payment exceeds remaining balance.");
       }
 
-      await tx.payment.create({
+      const payment = await tx.payment.create({
         data: {
           schoolId: actor.schoolId,
           invoiceId: invoice.id,
@@ -439,7 +452,54 @@ export async function addPayment(
           ),
         },
       });
+
+      if (invoice.student.userId) {
+        const formattedAmount = amount.toFixed(2);
+        const sourceKey = `invoice-payment:${payment.id}`;
+        await createNotification(tx, {
+          userId: invoice.student.userId,
+          type: "invoice.payment_added",
+          title: "Invoice payment received",
+          message: `A payment of ${formattedAmount} was added to your invoice by admin.`,
+          sourceKey,
+          metadata: {
+            invoiceId: invoice.id,
+            paymentId: payment.id,
+            studentId: invoice.student.id,
+            studentName: invoice.student.name,
+            amount: formattedAmount,
+            method: parsed.data.method,
+          },
+        });
+
+        return {
+          studentUserId: invoice.student.userId,
+          studentId: invoice.student.id,
+          studentName: invoice.student.name,
+          invoiceId: invoice.id,
+          paymentId: payment.id,
+          formattedAmount,
+          method: parsed.data.method,
+        };
+      }
+
+      return null;
     });
+
+    // Fire-and-forget: send push notification outside the transaction.
+    if (txResult) {
+      void notifyStudentPaymentAdded(prisma, {
+        schoolId: actor.schoolId,
+        actorId: actor.userId,
+        studentUserId: txResult.studentUserId,
+        studentId: txResult.studentId,
+        studentName: txResult.studentName,
+        invoiceId: txResult.invoiceId,
+        paymentId: txResult.paymentId,
+        amount: txResult.formattedAmount,
+        method: txResult.method,
+      });
+    }
   } catch (error) {
     return {
       status: "error",
@@ -578,6 +638,35 @@ export async function generateStudentMonthlyInvoice(
 
   revalidateLocalizedPath("/school/invoices");
   revalidateLocalizedPath("/school/payments");
+
+  // Fire-and-forget: notify the student about the new invoice.
+  prisma.invoice
+    .findFirst({
+      where: {
+        schoolId: actor.schoolId,
+        studentId: parsed.data.studentId,
+        invoiceType: "MONTHLY",
+      },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        finalAmount: true,
+        student: { select: { userId: true } },
+      },
+    })
+    .then((invoice) => {
+      if (invoice?.student.userId) {
+        void notifyStudentInvoiceGenerated(prisma, {
+          schoolId: actor.schoolId,
+          actorId: actor.userId,
+          studentId: parsed.data.studentId,
+          invoiceId: invoice.id,
+          amount: invoice.finalAmount.toFixed(2),
+        });
+      }
+    })
+    .catch((err) => console.error("Invoice noti lookup failed", err));
+
   return {
     status: "success",
     message: "Invoice generated for student.",
@@ -829,6 +918,7 @@ export async function generateMissingMonthlyInvoices(
     const result = await generateMonthlyInvoices({
       now: new Date(),
       schoolId: actor.schoolId,
+      actorId: actor.userId,
       currentPeriodOnly: false,
       respectCurrentPeriodDueDateGate: false,
     });

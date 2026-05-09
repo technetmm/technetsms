@@ -759,7 +759,9 @@
       "room": "Room {room}",
       "now": "Now",
       "upcoming": "Upcoming",
-      "finished": "Finished"
+      "finished": "Finished",
+      "openLink": "Open link",
+      "viewSectionDetails": "View Section Details"
     },
     "deviceApprovals": {
       "title": "Staff & Student Device Approval Requests"
@@ -1207,7 +1209,17 @@
       "create": {
         "title": "Create Subject",
         "description": "Add a new subject to your school catalog.",
-        "back": "Back to Subjects"
+        "back": "Back to Subjects",
+        "form": {
+          "nameLabel": "Subject name",
+          "namePlaceholder": "English",
+          "createButton": "Create Subject",
+          "createLoading": "Creating...",
+          "editButton": "Save Changes",
+          "editLoading": "Saving...",
+          "saveError": "Unable to save subject",
+          "saveSuccess": "Saved"
+        }
       },
       "edit": {
         "title": "Edit Subject",
@@ -1520,6 +1532,7 @@
         "title": "Timetable",
         "description": "Manage weekly schedules and prevent staff conflicts.",
         "new": "Create Slot",
+        "newReplacement": "Create Replacement",
         "filters": "Filters",
         "activeTimetable": {
           "title": "Active Timetable",
@@ -2340,5 +2353,105 @@
     "title": "Forbidden",
     "description": "You do not have permission to access this page.",
     "goDashboard": "Go to Dashboard"
+  },
+  "StudentForm": {
+    "personalInfo": {
+      "title": "Personal Info",
+      "fullName": {
+        "label": "Full name",
+        "placeholder": "Student name"
+      },
+      "otherName": {
+        "label": "Other name (Myanmar)",
+        "placeholder": "မြန်မာအမည်"
+      },
+      "gender": {
+        "label": "Gender",
+        "placeholder": "Select gender",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      },
+      "dateOfBirth": {
+        "label": "Date of birth"
+      },
+      "admissionDate": {
+        "label": "Admission Date"
+      }
+    },
+    "parentInfo": {
+      "title": "Parent Info",
+      "fatherName": {
+        "label": "Father name",
+        "placeholder": "Father name"
+      },
+      "motherName": {
+        "label": "Mother name",
+        "placeholder": "Mother name"
+      }
+    },
+    "contactInfo": {
+      "title": "Contact Info",
+      "phone": {
+        "label": "Phone",
+        "placeholder": "09xxxxxxxx"
+      },
+      "address": {
+        "label": "Address",
+        "placeholder": "Address"
+      }
+    },
+    "status": {
+      "title": "Status",
+      "label": "Status",
+      "placeholder": "Select status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "graduated": "Graduated"
+    },
+    "account": {
+      "title": "Account (Optional)",
+      "createAccountLabel": "Create a linked user account",
+      "hasAccountMessage": "Update email for the linked student login account. Password changes are managed separately.",
+      "noAccountMessage": "This student has no linked account yet. Provide email and password to create one.",
+      "email": {
+        "label": "Email"
+      },
+      "password": {
+        "label": "Password"
+      }
+    },
+    "buttons": {
+      "createStudent": "Create Student",
+      "saveChanges": "Save Changes",
+      "creating": "Creating...",
+      "saving": "Saving..."
+    },
+    "messages": {
+      "studentSaved": "Student saved",
+      "unableToSave": "Unable to save student"
+    }
+  },
+  "StudentDetail": {
+    "title": "Student profile information.",
+    "edit": "Edit",
+    "personal": {
+      "title": "Personal",
+      "otherName": "Other name (Myanmar)",
+      "gender": "Gender",
+      "dateOfBirth": "Date of birth",
+      "admissionDate": "Admission Date",
+      "status": "Status"
+    },
+    "parents": {
+      "title": "Parents",
+      "father": "Father",
+      "mother": "Mother"
+    },
+    "contact": {
+      "title": "Contact",
+      "phone": "Phone",
+      "address": "Address"
+    }
   }
 }

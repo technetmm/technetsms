@@ -106,7 +106,10 @@ export default async function DashboardPage({
       take: 5,
     }),
     prisma.timetable.findMany({
-      where: { schoolId, dayOfWeek: todayTimetableDay },
+      where: {
+        schoolId,
+        dayOfWeek: todayTimetableDay,
+      },
       orderBy: [{ startTime: "asc" }],
       select: {
         id: true,

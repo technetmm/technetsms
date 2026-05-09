@@ -33,6 +33,9 @@ type TimetableSlot = {
     name: string;
     gender: Gender;
   };
+  isCancelled?: boolean;
+  isReplacement?: boolean;
+  hasPendingRequest?: boolean;
 };
 
 export function TimetableSlotCard({
@@ -60,6 +63,8 @@ export function TimetableSlotCard({
       className={cn(
         "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
+        slot.isCancelled &&
+          "border-red-500 hover:border-red-500 ring-red-500/20 bg-red-100/70 dark:border-red-800 dark:bg-red-950/40 hover:bg-red-100/40",
       )}
     >
       <div className="font-bold">
@@ -89,6 +94,16 @@ export function TimetableSlotCard({
       <div className="text-[11px] text-muted-foreground mt-1">
         {slot.section.class.name}
       </div>
+      {slot.isReplacement && (
+        <Badge className="mt-1" variant="default">
+          Replacement
+        </Badge>
+      )}
+      {slot.hasPendingRequest && (
+        <Badge className="mt-1 bg-yellow-100 text-yellow-800 border-yellow-200" variant="outline">
+          Pending Request
+        </Badge>
+      )}
       {remaining != null ? (
         <Badge
           className="mt-2 border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"

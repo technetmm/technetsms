@@ -164,6 +164,26 @@ export function DeviceApprovalListener({
     };
   }, [applyRequests, fetchPending]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const onPushNotification = (event: Event) => {
+      const customEvent = event as CustomEvent<{ payloadType?: string }>;
+      const payloadType = customEvent.detail?.payloadType ?? "";
+      if (!payloadType.startsWith("device-approval")) {
+        return;
+      }
+      void fetchPending();
+    };
+
+    window.addEventListener("sms:push-notification", onPushNotification);
+    return () => {
+      window.removeEventListener("sms:push-notification", onPushNotification);
+    };
+  }, [fetchPending]);
+
   async function respond(action: "approve" | "deny") {
     if (!request || loading) return;
     setLoading(action);

@@ -55,7 +55,8 @@ export default async function StudentTimetablePage() {
       {/* Today's Schedule Detail */}
       <TodaySchedule
         timetableSlots={timetables.filter(
-          (t) => t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today],
+          (t) =>
+            t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today] && !t.isCancelled,
         )}
         timeZone={timeZone}
       />

@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 import { TimetableSlot } from "./TimetableGrid";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
-import { formatTimetableTime } from "@/lib/formatter";
-import { useLocale } from "next-intl";
+import { formatTimetableTime, teacherNameFormatter } from "@/lib/formatter";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -26,6 +26,7 @@ export function TodaySchedule({
   sectionHrefPrefix?: string;
 }) {
   const nowContext = useTimetableNowContext(timeZone);
+  const t = useTranslations("SchoolDashboard.todaySchedule");
   const locale = useLocale();
   const { data: session } = useSession();
 
@@ -36,14 +37,12 @@ export function TodaySchedule({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Calendar className="h-5 w-5" />
-          Today&apos;s Schedule
+          {t("title")}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {timetableSlots.length === 0 ? (
-          <p className="text-muted-foreground">
-            No classes scheduled for today
-          </p>
+          <p className="text-muted-foreground">{t("empty")}</p>
         ) : (
           <div className="space-y-3">
             {timetableSlots.map((timetable) => {
@@ -85,9 +84,10 @@ export function TodaySchedule({
                               <div>
                                 {timetable.section.staffMappings
                                   .map((s) =>
-                                    s.staff.gender === "MALE"
-                                      ? "Sir. " + s.staff.name
-                                      : "Tr. " + s.staff.name,
+                                    teacherNameFormatter(
+                                      s.staff.name,
+                                      s.staff.gender,
+                                    ),
                                   )
                                   .map((name) => (
                                     <div key={name}>{name}</div>
@@ -103,7 +103,7 @@ export function TodaySchedule({
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">
-                          Room {timetable.room}
+                          {t("room", { room: timetable.room })}
                         </div>
                       )}
                     </div>
@@ -114,30 +114,30 @@ export function TodaySchedule({
                         href={timetable.section.meetingLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={"Open link"}
-                        title={"Open link"}
+                        aria-label={t("openLink")}
+                        title={t("openLink")}
                         className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
                       >
                         <ExternalLink className="size-4" />
-                        <span className="sr-only">Open link</span>
+                        <span className="sr-only">{t("openLink")}</span>
                       </Link>
                     )}
                     <Link
                       href={`${sectionHrefPrefix}/${timetable.section.id}`}
                       rel="noopener noreferrer"
-                      aria-label={"View Section Details"}
-                      title={"View Section Details"}
+                      aria-label={t("viewSectionDetails")}
+                      title={t("viewSectionDetails")}
                       className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
                     >
                       <Info className="size-4" />
-                      <span className="sr-only">View Section Details</span>
+                      <span className="sr-only">{t("viewSectionDetails")}</span>
                     </Link>
                     {slotState === "active" && (
                       <Badge
                         variant="default"
                         className="bg-emerald-600 text-white dark:bg-emerald-800 dark:text-white"
                       >
-                        Now
+                        {t("now")}
                       </Badge>
                     )}
                     {slotState === "upcoming" && (
@@ -145,11 +145,11 @@ export function TodaySchedule({
                         variant="default"
                         className="bg-sky-600 text-white dark:bg-sky-800 dark:text-white"
                       >
-                        Upcoming
+                        {t("upcoming")}
                       </Badge>
                     )}
                     {slotState === "past" && (
-                      <Badge variant="default">Finished</Badge>
+                      <Badge variant="default">{t("finished")}</Badge>
                     )}
                   </div>
                 </div>

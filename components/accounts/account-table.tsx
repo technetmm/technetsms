@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { formatUserDateTime } from "@/lib/formatter";
+import { dateFormatter, formatUserDateTime } from "@/lib/formatter";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AccountSecurityActions } from "@/components/accounts/account-security-actions";
@@ -62,7 +62,9 @@ export async function AccountTable({
               <TableHead>{t("columns.created")}</TableHead>
               <TableHead>{t("columns.status")}</TableHead>
               {showActionsColumn ? (
-                <TableHead className="text-right">{t("columns.actions")}</TableHead>
+                <TableHead className="text-right">
+                  {t("columns.actions")}
+                </TableHead>
               ) : null}
             </TableRow>
           </TableHeader>

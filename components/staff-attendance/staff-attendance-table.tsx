@@ -40,6 +40,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { dateFormatter } from "@/lib/formatter";
 
 export type StaffAttendanceTableProps = {
   page: number;
@@ -123,7 +124,7 @@ export function StaffAttendanceTable({
             {logs.items.map((log) => (
               <TableRow key={log.id}>
                 <TableCell className="font-medium">
-                  {formatter.format(log.date)}
+                  {dateFormatter(locale).format(log.date)}
                 </TableCell>
                 <TableCell>{log.staff.name}</TableCell>
                 <TableCell>
