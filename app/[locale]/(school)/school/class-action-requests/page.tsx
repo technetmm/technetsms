@@ -40,6 +40,7 @@ export default async function AdminClassActionRequestsPage() {
           <ClassActionRequestList
             requests={processedRequests as any}
             isAdmin={false} // Don't show actions in history
+            showReviewBy={true}
           />
         </TabsContent>
       </Tabs>

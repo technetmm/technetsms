@@ -57,12 +57,14 @@ export function ClassActionRequestList({
   requests,
   isAdmin = false,
   showRequestBy = true,
+  showReviewBy = false,
   onApprove,
   onReject,
 }: {
   requests: Request[];
   isAdmin?: boolean;
   showRequestBy?: boolean;
+  showReviewBy?: boolean;
   onApprove?: (
     id: string,
     remark?: string,
@@ -142,7 +144,7 @@ export function ClassActionRequestList({
             <TableHead>Reason</TableHead>
             {showRequestBy && <TableHead>Requested By</TableHead>}
             <TableHead>Date</TableHead>
-            {isAdmin && <TableHead>Reviewed By</TableHead>}
+            {showReviewBy && <TableHead>Reviewed By</TableHead>}
             <TableHead>Status</TableHead>
             {isAdmin && <TableHead className="text-right">Actions</TableHead>}
           </TableRow>
@@ -221,7 +223,7 @@ export function ClassActionRequestList({
                   {formatUserDateTime(req.createdAt, locale, timeZone)}
                 </div>
               </TableCell>
-              {isAdmin && (
+              {showRequestBy && (
                 <TableCell>
                   {req.status !== ClassActionStatus.PENDING && (
                     <div className="text-xs">
