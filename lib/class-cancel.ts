@@ -172,7 +172,6 @@ export async function cancelTimetableClassOccurrence(
           },
         }),
       ),
-      { timeout: 15000 }
     );
   }
 
