@@ -57,12 +57,14 @@ export function ClassActionRequestList({
   requests,
   isAdmin = false,
   showRequestBy = true,
+  showReviewBy = false,
   onApprove,
   onReject,
 }: {
   requests: Request[];
   isAdmin?: boolean;
   showRequestBy?: boolean;
+  showReviewBy?: boolean;
   onApprove?: (
     id: string,
     remark?: string,
@@ -142,7 +144,7 @@ export function ClassActionRequestList({
             <TableHead>Reason</TableHead>
             {showRequestBy && <TableHead>Requested By</TableHead>}
             <TableHead>Date</TableHead>
-            <TableHead>Reviewed By</TableHead>
+            {showReviewBy && <TableHead>Reviewed By</TableHead>}
             <TableHead>Status</TableHead>
             {isAdmin && <TableHead className="text-right">Actions</TableHead>}
           </TableRow>
@@ -218,24 +220,25 @@ export function ClassActionRequestList({
               )}
               <TableCell>
                 <div className="text-xs text-muted-foreground">
-                  {/* {format(new Date(req.createdAt), "MMM d, HH:mm")} */}
                   {formatUserDateTime(req.createdAt, locale, timeZone)}
                 </div>
               </TableCell>
-              <TableCell>
-                {req.status !== ClassActionStatus.PENDING && (
-                  <div className="text-xs">
-                    <div className="text-muted-foreground">
-                      By: {req.reviewedBy?.name || "Admin"}
-                    </div>
-                    {req.reviewRemark && (
-                      <div className="italic">
-                        &quot;{req.reviewRemark}&quot;
+              {showRequestBy && (
+                <TableCell>
+                  {req.status !== ClassActionStatus.PENDING && (
+                    <div className="text-xs">
+                      <div className="text-muted-foreground">
+                        By: {req.reviewedBy?.name || "Admin"}
                       </div>
-                    )}
-                  </div>
-                )}
-              </TableCell>
+                      {req.reviewRemark && (
+                        <div className="italic">
+                          &quot;{req.reviewRemark}&quot;
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </TableCell>
+              )}
               <TableCell>{getStatusBadge(req.status)}</TableCell>
               {isAdmin && (
                 <TableCell className="text-right">
