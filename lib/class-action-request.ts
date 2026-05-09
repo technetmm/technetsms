@@ -213,7 +213,7 @@ export async function approveClassActionRequest(
         reviewedAt: new Date(),
       }
     });
-  });
+  }, { timeout: 20000 });
 
   // Notify Teacher
   const title = "Request Approved";
