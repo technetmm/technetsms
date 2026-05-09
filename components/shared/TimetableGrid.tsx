@@ -366,7 +366,7 @@ export function TimetableGrid({
                                   >
                                     Remove replacement class
                                   </ContextMenuItem>
-                                ) : (
+                                ) : slot.isCancelled ? (
                                   <ContextMenuItem
                                     onClick={() => {
                                       setSlotToReplace({
@@ -397,20 +397,22 @@ export function TimetableGrid({
                                   >
                                     Schedule replacement class
                                   </ContextMenuItem>
-                                )}
-                                {slot.isCancelled ? (
-                                  <ContextMenuItem
-                                    onClick={() => openUncancelDialog(slot)}
-                                  >
-                                    Undo cancel class
-                                  </ContextMenuItem>
-                                ) : (
-                                  <ContextMenuItem
-                                    onClick={() => openCancelDialog(slot)}
-                                  >
-                                    Cancel class for date
-                                  </ContextMenuItem>
-                                )}
+                                ) : null}
+                                {!slot.isReplacement ? (
+                                  slot.isCancelled ? (
+                                    <ContextMenuItem
+                                      onClick={() => openUncancelDialog(slot)}
+                                    >
+                                      Undo cancel class
+                                    </ContextMenuItem>
+                                  ) : (
+                                    <ContextMenuItem
+                                      onClick={() => openCancelDialog(slot)}
+                                    >
+                                      Cancel class for date
+                                    </ContextMenuItem>
+                                  )
+                                ) : null}
                               </ContextMenuContent>
                             </ContextMenu>
                           ) : (
@@ -505,7 +507,7 @@ export function TimetableGrid({
                                             >
                                               Remove replacement class
                                             </ContextMenuItem>
-                                          ) : (
+                                          ) : slot.isCancelled ? (
                                             <ContextMenuItem
                                               onClick={() => {
                                                 setSlotToReplace({
@@ -542,25 +544,27 @@ export function TimetableGrid({
                                             >
                                               Schedule replacement class
                                             </ContextMenuItem>
-                                          )}
-                                          {slot.isCancelled ? (
-                                            <ContextMenuItem
-                                              onClick={() =>
-                                                openUncancelDialog(slot)
-                                              }
-                                            >
-                                              Undo cancel class
-                                            </ContextMenuItem>
-                                          ) : (
-                                            <ContextMenuItem
-                                              variant="destructive"
-                                              onClick={() =>
-                                                openCancelDialog(slot)
-                                              }
-                                            >
-                                              Cancel class
-                                            </ContextMenuItem>
-                                          )}
+                                          ) : null}
+                                          {!slot.isReplacement ? (
+                                            slot.isCancelled ? (
+                                              <ContextMenuItem
+                                                onClick={() =>
+                                                  openUncancelDialog(slot)
+                                                }
+                                              >
+                                                Undo cancel class
+                                              </ContextMenuItem>
+                                            ) : (
+                                              <ContextMenuItem
+                                                variant="destructive"
+                                                onClick={() =>
+                                                  openCancelDialog(slot)
+                                                }
+                                              >
+                                                Cancel class
+                                              </ContextMenuItem>
+                                            )
+                                          ) : null}
                                         </ContextMenuContent>
                                       </ContextMenu>
                                     ) : (

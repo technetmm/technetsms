@@ -495,7 +495,7 @@ export function DragDropWeekTimetable({
                                     >
                                       Remove replacement class
                                     </ContextMenuItem>
-                                  ) : (
+                                  ) : slot.isCancelled ? (
                                     <ContextMenuItem
                                       disabled={pending}
                                       onClick={() => {
@@ -525,22 +525,24 @@ export function DragDropWeekTimetable({
                                     >
                                       Schedule replacement class
                                     </ContextMenuItem>
-                                  )}
-                                  {slot.isCancelled ? (
-                                    <ContextMenuItem
-                                      disabled={pending}
-                                      onClick={() => openUncancelDialog(slot)}
-                                    >
-                                      Undo cancel class
-                                    </ContextMenuItem>
-                                  ) : (
-                                    <ContextMenuItem
-                                      disabled={pending}
-                                      onClick={() => openCancelDialog(slot)}
-                                    >
-                                      Cancel class
-                                    </ContextMenuItem>
-                                  )}
+                                  ) : null}
+                                  {!slot.isReplacement ? (
+                                    slot.isCancelled ? (
+                                      <ContextMenuItem
+                                        disabled={pending}
+                                        onClick={() => openUncancelDialog(slot)}
+                                      >
+                                        Undo cancel class
+                                      </ContextMenuItem>
+                                    ) : (
+                                      <ContextMenuItem
+                                        disabled={pending}
+                                        onClick={() => openCancelDialog(slot)}
+                                      >
+                                        Cancel class
+                                      </ContextMenuItem>
+                                    )
+                                  ) : null}
                                   <ContextMenuItem
                                     variant="destructive"
                                     disabled={pending}
@@ -743,7 +745,7 @@ export function DragDropWeekTimetable({
                                             >
                                               Remove replacement class
                                             </ContextMenuItem>
-                                          ) : (
+                                          ) : slot.isCancelled ? (
                                             <ContextMenuItem
                                               disabled={pending}
                                               onClick={() => {
@@ -778,26 +780,28 @@ export function DragDropWeekTimetable({
                                             >
                                               Schedule replacement class
                                             </ContextMenuItem>
-                                          )}
-                                          {slot.isCancelled ? (
-                                            <ContextMenuItem
-                                              disabled={pending}
-                                              onClick={() =>
-                                                openUncancelDialog(slot)
-                                              }
-                                            >
-                                              Undo cancel class
-                                            </ContextMenuItem>
-                                          ) : (
-                                            <ContextMenuItem
-                                              disabled={pending}
-                                              onClick={() =>
-                                                openCancelDialog(slot)
-                                              }
-                                            >
-                                              Cancel class for date
-                                            </ContextMenuItem>
-                                          )}
+                                          ) : null}
+                                          {!slot.isReplacement ? (
+                                            slot.isCancelled ? (
+                                              <ContextMenuItem
+                                                disabled={pending}
+                                                onClick={() =>
+                                                  openUncancelDialog(slot)
+                                                }
+                                              >
+                                                Undo cancel class
+                                              </ContextMenuItem>
+                                            ) : (
+                                              <ContextMenuItem
+                                                disabled={pending}
+                                                onClick={() =>
+                                                  openCancelDialog(slot)
+                                                }
+                                              >
+                                                Cancel class for date
+                                              </ContextMenuItem>
+                                            )
+                                          ) : null}
                                           <ContextMenuItem
                                             variant="destructive"
                                             disabled={pending}
