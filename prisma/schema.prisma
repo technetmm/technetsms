@@ -132,6 +132,19 @@ enum LoginApprovalStatus {
   CONSUMED
 }
 
+enum ClassActionType {
+  CANCEL
+  UNDO_CANCEL
+  REPLACEMENT
+  DELETE_REPLACEMENT
+}
+
+enum ClassActionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                     String    @id @default(cuid())
   name                   String?
@@ -165,6 +178,8 @@ model User {
   staffAttendanceCreated StaffAttendance[]
   classCancellationsCreated TimetableCancellation[] @relation("TimetableCancellationCancelledBy")
   replacementClassesCreated ReplacementClass[] @relation("ReplacementClassCreatedBy")
+  classActionRequests       ClassActionRequest[]    @relation("ClassActionRequestedBy")
+  classActionReviews        ClassActionRequest[]    @relation("ClassActionReviewedBy")
 }
 
 model Tenant {
@@ -201,6 +216,7 @@ model Tenant {
   replacementClasses  ReplacementClass[]
   payrolls           Payroll[]
   payrollAdjustments PayrollAdjustment[]
+  classActionRequests ClassActionRequest[]
 }
 
 model Branch {
@@ -407,6 +423,7 @@ model Timetable {
   staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
   cancellations TimetableCancellation[]
   replacementClasses ReplacementClass[]
+  classActionRequests ClassActionRequest[]
 
   @@index([schoolId])
   @@index([staffId, dayOfWeek])
@@ -789,4 +806,45 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model ClassActionRequest {
+  id               String            @id @default(cuid())
+  schoolId         String
+  type             ClassActionType
+  status           ClassActionStatus @default(PENDING)
+
+  // Common fields
+  timetableId      String
+  reason           String?           @db.Text
+
+  // Specific to CANCEL / UNDO_CANCEL
+  cancelDate       DateTime?
+
+  // Specific to REPLACEMENT / DELETE_REPLACEMENT
+  originalDate     DateTime?
+  replacementDate  DateTime?
+  startTime        String?
+  endTime          String?
+  room             String?
+
+  // For DELETE_REPLACEMENT/UPDATE (if we store the id of the target replacement class)
+  replacementClassId String?
+
+  requestedByUserId String
+  reviewedByUserId  String?
+  reviewRemark      String?           @db.Text
+  reviewedAt       DateTime?
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  tenant           Tenant            @relation(fields: [schoolId], references: [id])
+  timetable        Timetable         @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  requestedBy      User              @relation("ClassActionRequestedBy", fields: [requestedByUserId], references: [id])
+  reviewedBy       User?             @relation("ClassActionReviewedBy", fields: [reviewedByUserId], references: [id])
+
+  @@index([schoolId, status])
+  @@index([requestedByUserId])
+  @@index([timetableId])
 }
