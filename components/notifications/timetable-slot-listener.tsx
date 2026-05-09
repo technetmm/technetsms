@@ -3,6 +3,8 @@
 import { useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { useRouter, usePathname } from "next/navigation";
+import { SMSNotificationsDB } from "@/lib/notifications/indexeddb";
+import { initializeSMSNotificationsDB } from "@/lib/notifications/init";
 
 /**
  * Listens for incoming push notification events (forwarded from the service
@@ -159,42 +161,25 @@ export function TimetableSlotListener() {
     if (typeof window === "undefined") return;
 
     try {
-      const request = indexedDB.open("SMSNotificationsDB", 1);
-      request.onsuccess = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains("notifications")) return;
+      const notifications = await SMSNotificationsDB.getAllNotifications();
+      
+      if (notifications.length > 0) {
+        // Process each stored notification
+        notifications.forEach((notification) => {
+          const customEvent = new CustomEvent("sms:push-notification", {
+            detail: {
+              payloadType: notification.payloadType,
+              title: notification.title,
+              body: notification.body,
+            },
+          });
+          onPushNotification(customEvent);
+        });
 
-        const transaction = db.transaction(["notifications"], "readwrite");
-        const store = transaction.objectStore("notifications");
-        const getAllRequest = store.getAll();
-
-        getAllRequest.onsuccess = () => {
-          const notifications = getAllRequest.result;
-          if (notifications.length > 0) {
-            // Process each stored notification
-            notifications.forEach((notification: any) => {
-              const customEvent = new CustomEvent("sms:push-notification", {
-                detail: {
-                  payloadType: notification.payloadType,
-                  title: notification.title,
-                  body: notification.body,
-                },
-              });
-              onPushNotification(customEvent);
-            });
-
-            // Clear processed notifications
-            const clearRequest = store.clear();
-            clearRequest.onsuccess = () => {
-              console.log("Processed and cleared background notifications");
-            };
-          }
-        };
-      };
-
-      request.onerror = () => {
-        console.error("Failed to open notifications database:", request.error);
-      };
+        // Clear processed notifications
+        await SMSNotificationsDB.clearNotifications();
+        console.log("Processed and cleared background notifications");
+      }
     } catch (error) {
       console.error("Error checking stored notifications:", error);
     }
@@ -204,6 +189,11 @@ export function TimetableSlotListener() {
     if (typeof window === "undefined") {
       return;
     }
+
+    // Initialize SMSNotificationsDB on component mount
+    initializeSMSNotificationsDB().catch((error) => {
+      console.error("Failed to initialize SMSNotificationsDB:", error);
+    });
 
     // Listen for custom events (for manual testing)
     window.addEventListener("sms:push-notification", onPushNotification);
