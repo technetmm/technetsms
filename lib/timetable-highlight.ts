@@ -30,6 +30,16 @@ export const WEEKDAY_SHORT_TO_TIMETABLE_DAY: Record<string, DayOfWeek> = {
   Sat: DayOfWeek.SAT,
 };
 
+export const DAY_TO_JS_INDEX: Record<DayOfWeek, number> = {
+  SUN: 0,
+  MON: 1,
+  TUE: 2,
+  WED: 3,
+  THU: 4,
+  FRI: 5,
+  SAT: 6,
+};
+
 export const DAYS_OF_WEEK = [
   { key: "MON", label: "Monday" },
   { key: "TUE", label: "Tuesday" },
@@ -63,17 +73,21 @@ export function createTimetableNowContext(
       const minute = Number(
         parts.find((part) => part.type === "minute")?.value,
       );
+      const dayIndex = Object.entries(JS_DAY_TO_TIMETABLE_DAY).find(
+        ([, day]) => day === WEEKDAY_SHORT_TO_TIMETABLE_DAY[weekday ?? ""],
+      )?.[0];
 
       if (
         weekday &&
         WEEKDAY_SHORT_TO_TIMETABLE_DAY[weekday] &&
         Number.isFinite(hour) &&
-        Number.isFinite(minute)
+        Number.isFinite(minute) &&
+        dayIndex !== undefined
       ) {
         return {
           dayOfWeek: WEEKDAY_SHORT_TO_TIMETABLE_DAY[weekday],
           nowMinutes: hour * 60 + minute,
-          dayIndex: now.getDay(),
+          dayIndex: Number(dayIndex),
         };
       }
     } catch {
@@ -196,3 +210,66 @@ export function getTimetableDayBackgroundClass(
       : "bg-muted/40",
   );
 }
+
+export const nextDateForDay = (
+  dayOfWeek: DayOfWeek,
+  timeZone?: string,
+  daysOffset: number = 0,
+) => {
+  const now = new Date();
+  const getLocalIsoDate = (date: Date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
+
+  if (!timeZone) {
+    const todayIndex = now.getDay();
+    const targetIndex = DAY_TO_JS_INDEX[dayOfWeek];
+    const diff = (targetIndex - todayIndex + 7) % 7;
+    const result = new Date(now);
+    result.setDate(now.getDate() + diff + daysOffset);
+    return getLocalIsoDate(result);
+  }
+
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const weekday = parts.find((part) => part.type === "weekday")?.value;
+    const year = Number(parts.find((part) => part.type === "year")?.value);
+    const month = Number(parts.find((part) => part.type === "month")?.value);
+    const day = Number(parts.find((part) => part.type === "day")?.value);
+    const todayDayOfWeek = weekday
+      ? WEEKDAY_SHORT_TO_TIMETABLE_DAY[weekday]
+      : undefined;
+
+    if (
+      todayDayOfWeek &&
+      Number.isFinite(year) &&
+      Number.isFinite(month) &&
+      Number.isFinite(day)
+    ) {
+      const todayIndex = DAY_TO_JS_INDEX[todayDayOfWeek];
+      const targetIndex = DAY_TO_JS_INDEX[dayOfWeek];
+      const diff = (targetIndex - todayIndex + 7) % 7;
+      const zonedBaseUtc = new Date(Date.UTC(year, month - 1, day));
+      zonedBaseUtc.setUTCDate(zonedBaseUtc.getUTCDate() + diff + daysOffset);
+      return zonedBaseUtc.toISOString().slice(0, 10);
+    }
+  } catch {
+    // Fall back to browser-local date if timezone is invalid/unavailable.
+  }
+
+  const fallbackTodayIndex = now.getDay();
+  const fallbackTargetIndex = DAY_TO_JS_INDEX[dayOfWeek];
+  const fallbackDiff = (fallbackTargetIndex - fallbackTodayIndex + 7) % 7;
+  const fallbackDate = new Date(now);
+  fallbackDate.setDate(now.getDate() + fallbackDiff + daysOffset);
+  return getLocalIsoDate(fallbackDate);
+};

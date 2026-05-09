@@ -37,6 +37,7 @@ import {
   undoCancelTimetableClassForDateAsTeacher,
 } from "@/app/(teacher)/teacher/actions";
 import { useRouter } from "next/navigation";
+import { nextDateForDay } from "@/lib/timetable-highlight";
 
 export type TimetableSlot = {
   id: string;
@@ -79,16 +80,6 @@ const isDateMatchingDay = (date: string, dayOfWeek: DayOfWeek) => {
   const parsed = new Date(`${date}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return false;
   return parsed.getDay() === dayToJsIndex[dayOfWeek];
-};
-
-const nextDateForDay = (dayOfWeek: DayOfWeek) => {
-  const now = new Date();
-  const todayIndex = now.getDay();
-  const targetIndex = dayToJsIndex[dayOfWeek];
-  const diff = (targetIndex - todayIndex + 7) % 7;
-  const result = new Date(now);
-  result.setDate(now.getDate() + diff);
-  return result.toISOString().slice(0, 10);
 };
 
 // Generate time slots dynamically based on timetable data
@@ -177,13 +168,13 @@ export function TimetableGrid({
 
   const openCancelDialog = (slot: TimetableSlot) => {
     setSlotToCancel(slot);
-    setCancelDate(nextDateForDay(slot.dayOfWeek));
+    setCancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
     setCancelReason("");
   };
 
   const openUncancelDialog = (slot: TimetableSlot) => {
     setSlotToUncancel(slot);
-    setUncancelDate(nextDateForDay(slot.dayOfWeek));
+    setUncancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
   };
 
   const onCancelSlot = () => {
@@ -381,13 +372,22 @@ export function TimetableGrid({
                                       setSlotToReplace({
                                         ...slot,
                                         timetableId: slot.id,
-                                        originalDate: new Date().toISOString().slice(0, 10),
+                                        originalDate: new Date()
+                                          .toISOString()
+                                          .slice(0, 10),
                                       });
                                       setReplacementOriginalDate(
-                                        new Date().toISOString().slice(0, 10),
+                                        nextDateForDay(
+                                          slot.dayOfWeek,
+                                          timeZone,
+                                        ),
                                       );
                                       setReplacementDate(
-                                        nextDateForDay(slot.dayOfWeek),
+                                        nextDateForDay(
+                                          slot.dayOfWeek,
+                                          timeZone,
+                                          1,
+                                        ),
                                       );
                                       setReplacementStartTime(slot.startTime);
                                       setReplacementEndTime(slot.endTime);
@@ -511,14 +511,21 @@ export function TimetableGrid({
                                                 setSlotToReplace({
                                                   ...slot,
                                                   timetableId: slot.id,
-                                                  originalDate: new Date().toISOString().slice(0, 10),
+                                                  originalDate: new Date()
+                                                    .toISOString()
+                                                    .slice(0, 10),
                                                 });
                                                 setReplacementOriginalDate(
-                                                  new Date().toISOString().slice(0, 10),
+                                                  nextDateForDay(
+                                                    slot.dayOfWeek,
+                                                    timeZone,
+                                                  ),
                                                 );
                                                 setReplacementDate(
                                                   nextDateForDay(
                                                     slot.dayOfWeek,
+                                                    timeZone,
+                                                    1,
                                                   ),
                                                 );
                                                 setReplacementStartTime(

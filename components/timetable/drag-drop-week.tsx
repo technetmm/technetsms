@@ -44,6 +44,7 @@ import {
 import {
   getTimetableSlotBackgroundClass,
   getTimetableSlotState,
+  nextDateForDay,
 } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
@@ -79,65 +80,6 @@ const isDateMatchingDay = (date: string, dayOfWeek: DayOfWeek) => {
   const parsed = new Date(`${date}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return false;
   return parsed.getDay() === dayToJsIndex[dayOfWeek];
-};
-
-const nextDateForDay = (dayOfWeek: DayOfWeek, timezone?: string) => {
-  const now = new Date();
-  
-  if (timezone) {
-    // Use specific timezone
-    const options: Intl.DateTimeFormatOptions = {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      weekday: 'long'
-    };
-    const formatter = new Intl.DateTimeFormat('en-US', options);
-    const parts = formatter.formatToParts(now);
-    const weekdayPart = parts.find(part => part.type === 'weekday');
-    const weekdayName = weekdayPart?.value;
-    
-    // Convert weekday name to day index
-    const weekdayToIndex: Record<string, number> = {
-      'Monday': 1, 'Tuesday': 2, 'Wednesday': 3, 'Thursday': 4,
-      'Friday': 5, 'Saturday': 6, 'Sunday': 0
-    };
-    const todayIndex = weekdayToIndex[weekdayName || ''] ?? now.getDay();
-    
-    const targetIndex = dayToJsIndex[dayOfWeek];
-    const diff = (targetIndex - todayIndex + 7) % 7;
-    
-    const result = new Date(now);
-    result.setDate(now.getDate() + diff);
-    
-    const resultOptions: Intl.DateTimeFormatOptions = {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    };
-    const resultFormatter = new Intl.DateTimeFormat('en-US', resultOptions);
-    const resultParts = resultFormatter.formatToParts(result);
-    
-    const year = resultParts.find(part => part.type === 'year')?.value || '';
-    const month = resultParts.find(part => part.type === 'month')?.value || '';
-    const day = resultParts.find(part => part.type === 'day')?.value || '';
-    
-    return `${year}-${month}-${day}`;
-  } else {
-    // Use local timezone (original logic)
-    const todayIndex = now.getDay();
-    const targetIndex = dayToJsIndex[dayOfWeek];
-    const diff = (targetIndex - todayIndex + 7) % 7;
-    const result = new Date(now);
-    result.setDate(now.getDate() + diff);
-    // Use local date components to avoid timezone shift
-    const year = result.getFullYear();
-    const month = String(result.getMonth() + 1).padStart(2, '0');
-    const day = String(result.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
 };
 
 const generateTimeSlots = (slots: Slot[]) => {
@@ -289,13 +231,13 @@ export function DragDropWeekTimetable({
 
   const openCancelDialog = (slot: Slot) => {
     setSlotToCancel(slot);
-    setCancelDate(nextDateForDay(slot.dayOfWeek));
+    setCancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
     setCancelReason("");
   };
 
   const openUncancelDialog = (slot: Slot) => {
     setSlotToUncancel(slot);
-    setUncancelDate(nextDateForDay(slot.dayOfWeek));
+    setUncancelDate(nextDateForDay(slot.dayOfWeek, timeZone));
   };
 
   const onUncancelSlot = () => {
@@ -563,10 +505,17 @@ export function DragDropWeekTimetable({
                                           originalDate: todayInputDate(),
                                         });
                                         setReplacementOriginalDate(
-                                          todayInputDate(),
+                                          nextDateForDay(
+                                            slot.dayOfWeek,
+                                            timeZone,
+                                          ),
                                         );
                                         setReplacementDate(
-                                          nextDateForDay(slot.dayOfWeek),
+                                          nextDateForDay(
+                                            slot.dayOfWeek,
+                                            timeZone,
+                                            1,
+                                          ),
                                         );
                                         setReplacementStartTime(slot.startTime);
                                         setReplacementEndTime(slot.endTime);
@@ -805,11 +754,16 @@ export function DragDropWeekTimetable({
                                                     todayInputDate(),
                                                 });
                                                 setReplacementOriginalDate(
-                                                  todayInputDate(),
+                                                  nextDateForDay(
+                                                    slot.dayOfWeek,
+                                                    timeZone,
+                                                  ),
                                                 );
                                                 setReplacementDate(
                                                   nextDateForDay(
                                                     slot.dayOfWeek,
+                                                    timeZone,
+                                                    1,
                                                   ),
                                                 );
                                                 setReplacementStartTime(
@@ -1113,7 +1067,6 @@ export function DragDropWeekTimetable({
               <label className="text-xs font-medium text-muted-foreground">
                 Cancel date
               </label>
-              {cancelDate.toString()}
               <Input
                 type="date"
                 value={cancelDate}
