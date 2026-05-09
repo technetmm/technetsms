@@ -223,7 +223,7 @@ export function ClassActionRequestList({
                   {formatUserDateTime(req.createdAt, locale, timeZone)}
                 </div>
               </TableCell>
-              {showRequestBy && (
+              {showReviewBy && (
                 <TableCell>
                   {req.status !== ClassActionStatus.PENDING && (
                     <div className="text-xs">
