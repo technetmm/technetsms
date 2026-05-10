@@ -159,6 +159,19 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
+            <Label htmlFor="formDate">{t("date")}</Label>
+            <Input
+              id="formDate"
+              name="date"
+              type="date"
+              value={selectedDate}
+              max={new Date().toISOString().split("T")[0]}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid gap-2">
             <Label htmlFor="formSectionId">{t("section")}</Label>
             <NativeSelect
               name="sectionId"
@@ -175,19 +188,6 @@ export function EnrollmentAttendanceForm({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="formDate">{t("date")}</Label>
-            <Input
-              id="formDate"
-              name="date"
-              type="date"
-              value={selectedDate}
-              max={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              required
-            />
           </div>
 
           <div className="grid gap-2">

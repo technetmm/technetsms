@@ -523,6 +523,7 @@ export async function cleanupExpiredCancellations(db: PrismaClient) {
     ),
   );
 
+  // Only remove cancellation records, keep attendance records intact
   const result = await db.timetableCancellation.deleteMany({
     where: {
       cancelDate: {
