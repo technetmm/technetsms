@@ -265,7 +265,8 @@
       "schedule": "Schedule",
       "finance": "Finance",
       "tools": "Tools",
-      "account": "Account"
+      "account": "Account",
+      "accounting": "Accounting"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -293,7 +294,8 @@
       "fees": "Fees",
       "notifications": "Notifications",
       "downloads": "Downloads",
-      "settings": "Settings"
+      "settings": "Settings",
+      "reporting": "Reporting"
     }
   },
   "NavUser": {
@@ -2452,6 +2454,20 @@
       "title": "Contact",
       "phone": "Phone",
       "address": "Address"
+    }
+  },
+  "ReportingPage": {
+    "title": "Reporting",
+    "description": "View and generate school reports.",
+    "reports": {
+      "staffAttendance": {
+        "title": "Staff Attendance Report",
+        "description": "View attendance reports for staff members."
+      },
+      "studentAttendance": {
+        "title": "Student Attendance Report",
+        "description": "View attendance reports for students."
+      }
     }
   }
 }

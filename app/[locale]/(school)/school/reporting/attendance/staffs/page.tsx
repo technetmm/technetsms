@@ -1,0 +1,290 @@
+import { requireSchoolAdminAccess } from "@/lib/rbac";
+import { PageHeader } from "@/components/shared/page-header";
+import { getTranslations } from "next-intl/server";
+import { MonthYearFilter } from "@/components/reporting/month-year-filter";
+import { StaffFilter } from "@/components/reporting/staff-filter";
+import { prisma } from "@/lib/prisma/client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export default async function StaffAttendanceReportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string; year?: string; staffId?: string }>;
+}) {
+  const user = await requireSchoolAdminAccess();
+  const t = await getTranslations("ReportingPage");
+
+  const params = await searchParams;
+  const currentMonth = new Date().getMonth() + 1;
+  const currentYear = new Date().getFullYear();
+
+  const month = params.month ? parseInt(params.month) : currentMonth;
+  const year = params.year ? parseInt(params.year) : currentYear;
+
+  const startDate = new Date(Date.UTC(year, month - 1, 1));
+  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+
+  const daysInMonth = endDate.getUTCDate();
+
+  const staffList = await prisma.staff.findMany({
+    where: { schoolId: user.schoolId! },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+
+  const staffId =
+    params.staffId || (staffList.length > 0 ? staffList[0].id : undefined);
+
+  let sections: { id: string; name: string; className: string }[] = [];
+  let attendanceRecords: any[] = [];
+  let timetables: { sectionId: string; dayOfWeek: string }[] = [];
+
+  if (staffId) {
+    const staffWithSections = await prisma.staff.findUnique({
+      where: { id: staffId },
+      include: {
+        sections: {
+          include: {
+            section: {
+              include: { class: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (staffWithSections) {
+      sections = staffWithSections.sections.map((s) => ({
+        id: s.section.id,
+        name: s.section.name,
+        className: s.section.class.name,
+      }));
+    }
+
+    attendanceRecords = await prisma.staffAttendance.findMany({
+      where: {
+        schoolId: user.schoolId!,
+        staffId: staffId,
+        date: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+    });
+
+    timetables = await prisma.timetable.findMany({
+      where: {
+        schoolId: user.schoolId!,
+        staffId: staffId,
+      },
+      select: {
+        sectionId: true,
+        dayOfWeek: true,
+      },
+    });
+  }
+
+  // Group attendance by sectionId -> date (day of month) -> status
+  const attendanceMap: Record<string, Record<number, string>> = {};
+  attendanceRecords.forEach((record) => {
+    const day = record.date.getUTCDate();
+    if (!attendanceMap[record.sectionId]) {
+      attendanceMap[record.sectionId] = {};
+    }
+    attendanceMap[record.sectionId][day] = record.status;
+  });
+
+  // Group timetables by sectionId -> dayOfWeek
+  const timetableMap: Record<string, Set<string>> = {};
+  timetables.forEach((t) => {
+    if (!timetableMap[t.sectionId]) {
+      timetableMap[t.sectionId] = new Set();
+    }
+    timetableMap[t.sectionId].add(t.dayOfWeek);
+  });
+
+  const getStatusLabel = (status: string, hasTimetable: boolean) => {
+    if (!status) return "-";
+    if (status === "PRESENT" && !hasTimetable) return "R";
+
+    switch (status) {
+      case "PRESENT":
+        return "P";
+      case "ABSENT":
+        return "A";
+      case "LATE":
+        return "L";
+      case "LEAVE":
+        return "V";
+      default:
+        return "-";
+    }
+  };
+
+  const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+  return (
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <PageHeader
+        title={t("reports.staffAttendance.title")}
+        description={t("reports.staffAttendance.description")}
+      />
+
+      <div className="flex items-center gap-4 mb-4">
+        <StaffFilter staffList={staffList} defaultStaffId={staffId} />
+        <MonthYearFilter
+          defaultMonth={currentMonth}
+          defaultYear={currentYear}
+        />
+      </div>
+
+      <div className="rounded-md border overflow-x-auto bg-card">
+        <Table className="min-w-max">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="sticky left-0 bg-muted w-50 z-10">
+                Section
+              </TableHead>
+              {daysArray.map((day) => (
+                <TableHead key={day} className="text-center w-10 px-1">
+                  {day}
+                </TableHead>
+              ))}
+              <TableHead className="text-center min-w-15">Present</TableHead>
+              <TableHead className="text-center min-w-15">Absent</TableHead>
+              <TableHead className="text-center min-w-15">Late</TableHead>
+              <TableHead className="text-center min-w-15">Leave</TableHead>
+              <TableHead className="text-center min-w-15">
+                Replacement
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!staffId ? (
+              <TableRow>
+                <TableCell
+                  colSpan={daysInMonth + 5}
+                  className="text-center py-8 text-muted-foreground"
+                >
+                  Please select a staff member.
+                </TableCell>
+              </TableRow>
+            ) : sections.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={daysInMonth + 5}
+                  className="text-center py-8 text-muted-foreground"
+                >
+                  This staff member is not assigned to any sections.
+                </TableCell>
+              </TableRow>
+            ) : (
+              sections.map((section) => {
+                let presentCount = 0;
+                let absentCount = 0;
+                let lateCount = 0;
+                let leaveCount = 0;
+                let replacementCount = 0;
+
+                const sectionRecords = attendanceMap[section.id] || {};
+
+                return (
+                  <TableRow key={section.id}>
+                    <TableCell className="sticky left-0 bg-background font-medium z-10 shadow-[1px_0_0_0_#e5e7eb] dark:shadow-[1px_0_0_0_#1f2937]">
+                      {section.className} - {section.name}
+                    </TableCell>
+                    {daysArray.map((day) => {
+                      const status = sectionRecords[day];
+                      if (status === "PRESENT") presentCount++;
+                      if (status === "ABSENT") absentCount++;
+                      if (status === "LATE") lateCount++;
+                      if (status === "LEAVE") leaveCount++;
+
+                      const date = new Date(Date.UTC(year, month - 1, day));
+                      const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
+                      const hasTimetable =
+                        timetableMap[section.id]?.has(dayOfWeekStr);
+                      if (status === "PRESENT" && !hasTimetable)
+                        replacementCount++;
+
+                      return (
+                        <TableCell
+                          key={day}
+                          className={`text-center px-1 border-x ${hasTimetable ? "dark:bg-cyan-900/60 bg-cyan-900/10" : ""}`}
+                        >
+                          <span
+                            className={`text-xs font-medium ${
+                              status === "PRESENT" && !hasTimetable
+                                ? "text-purple-600 dark:text-purple-400"
+                                : status === "PRESENT"
+                                  ? "text-green-600 dark:text-green-400"
+                                  : status === "ABSENT"
+                                    ? "text-red-600 dark:text-red-400"
+                                    : status === "LATE"
+                                      ? "text-yellow-600 dark:text-yellow-400"
+                                      : status === "LEAVE"
+                                        ? "text-blue-600 dark:text-blue-400"
+                                        : "text-muted-foreground"
+                            }`}
+                          >
+                            {status
+                              ? getStatusLabel(status, hasTimetable)
+                              : "-"}
+                          </span>
+                        </TableCell>
+                      );
+                    })}
+                    <TableCell className="text-center font-bold text-green-600 dark:text-green-400">
+                      {presentCount}
+                    </TableCell>
+                    <TableCell className="text-center font-bold text-red-600 dark:text-red-400">
+                      {absentCount}
+                    </TableCell>
+                    <TableCell className="text-center font-bold text-yellow-600 dark:text-yellow-400">
+                      {lateCount}
+                    </TableCell>
+                    <TableCell className="text-center font-bold text-blue-600 dark:text-blue-400">
+                      {leaveCount}
+                    </TableCell>
+                    <TableCell className="text-center font-bold text-purple-600 dark:text-purple-400">
+                      {replacementCount}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex gap-4 text-sm text-muted-foreground mt-4">
+        <span>
+          <strong className="text-green-600 dark:text-green-400">P:</strong>{" "}
+          Present
+        </span>
+        <span>
+          <strong className="text-red-600 dark:text-red-400">A:</strong> Absent
+        </span>
+        <span>
+          <strong className="text-yellow-600 dark:text-yellow-400">L:</strong>{" "}
+          Late
+        </span>
+        <span>
+          <strong className="text-blue-600 dark:text-blue-400">V:</strong> Leave
+        </span>
+        <span>
+          <strong className="text-purple-600 dark:text-purple-400">R:</strong>{" "}
+          Replacement
+        </span>
+      </div>
+    </div>
+  );
+}

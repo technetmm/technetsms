@@ -717,6 +717,7 @@ export async function cleanupExpiredReplacementClasses(db: PrismaClient) {
     ),
   );
 
+  // Only remove replacement class records, keep attendance records intact
   const result = await db.replacementClass.deleteMany({
     where: {
       replacementDate: {
