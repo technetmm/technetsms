@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ExportStaffAttendanceButton } from "./export-button";
 
 export default async function StaffAttendanceReportPage({
   searchParams,
@@ -43,6 +44,7 @@ export default async function StaffAttendanceReportPage({
     params.staffId || (staffList.length > 0 ? staffList[0].id : undefined);
 
   let sections: { id: string; name: string; className: string }[] = [];
+  let staffName = "";
   let attendanceRecords: any[] = [];
   let timetables: { sectionId: string; dayOfWeek: string }[] = [];
 
@@ -61,6 +63,7 @@ export default async function StaffAttendanceReportPage({
     });
 
     if (staffWithSections) {
+      staffName = staffWithSections.name;
       sections = staffWithSections.sections.map((s) => ({
         id: s.section.id,
         name: s.section.name,
@@ -138,12 +141,25 @@ export default async function StaffAttendanceReportPage({
         description={t("reports.staffAttendance.description")}
       />
 
-      <div className="flex items-center gap-4 mb-4">
-        <StaffFilter staffList={staffList} defaultStaffId={staffId} />
-        <MonthYearFilter
-          defaultMonth={currentMonth}
-          defaultYear={currentYear}
-        />
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          <StaffFilter staffList={staffList} defaultStaffId={staffId} />
+          <MonthYearFilter
+            defaultMonth={currentMonth}
+            defaultYear={currentYear}
+          />
+        </div>
+        {staffId && sections.length > 0 && (
+          <ExportStaffAttendanceButton
+            staffName={staffName}
+            sections={sections}
+            attendanceMap={attendanceMap}
+            timetableMap={timetableMap}
+            daysArray={daysArray}
+            month={month}
+            year={year}
+          />
+        )}
       </div>
 
       <div className="rounded-md border overflow-x-auto bg-card">
