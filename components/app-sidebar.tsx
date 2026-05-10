@@ -187,6 +187,16 @@ export function AppSidebar({
         },
       ],
     },
+    {
+      label: t("groups.accounting"),
+      items: [
+        {
+          title: t("items.reporting"),
+          url: "/school/reporting",
+          icon: <FileTextIcon />,
+        },
+      ],
+    },
   ];
 
   const teacherNavGroups = [
@@ -223,11 +233,11 @@ export function AppSidebar({
           url: "/teacher/timetable",
           icon: <CalendarClockIcon />,
         },
-        {
-          title: t("items.attendance"),
-          url: "/teacher/attendance",
-          icon: <CalendarDaysIcon />,
-        },
+        // {
+        //   title: t("items.attendance"),
+        //   url: "/teacher/attendance",
+        //   icon: <CalendarDaysIcon />,
+        // },
         {
           title: t("items.studentAttendance"),
           url: "/teacher/student-attendance",
@@ -256,11 +266,11 @@ export function AppSidebar({
           url: "/student/timetable",
           icon: <CalendarClockIcon />,
         },
-        {
-          title: t("items.attendance"),
-          url: "/student/attendance",
-          icon: <CalendarDaysIcon />,
-        },
+        // {
+        //   title: t("items.attendance"),
+        //   url: "/student/attendance",
+        //   icon: <CalendarDaysIcon />,
+        // },
       ],
     },
     {
