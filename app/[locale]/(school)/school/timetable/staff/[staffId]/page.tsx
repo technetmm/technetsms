@@ -19,7 +19,7 @@ import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
-import { APP_TIME_ZONE } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { BackButton } from "@/components/shared/back-button";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
@@ -52,6 +52,7 @@ export default async function StaffWeeklyTimetablePage({
     DayOfWeek.SUN,
   ] as const);
 
+  const today = getAppStartOfDayUtc();
   const [t, staff, slots, viewer, replacementClasses] = await Promise.all([
     getTranslations("SchoolEntities.timetable.list"),
     prisma.staff.findFirst({
@@ -63,7 +64,7 @@ export default async function StaffWeeklyTimetablePage({
       where: { id: sessionUser.id },
       select: { timeZone: true },
     }),
-    getReplacementClasses(),
+    getReplacementClasses({ staffId, replacementDateFrom: today }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
   const mappedSlots = slots.map(({ cancellations, ...slot }) => ({

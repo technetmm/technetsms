@@ -13,7 +13,6 @@ export function AttendanceFilters({
   studentId,
   sectionId,
   status,
-  date,
   dateFrom,
   dateTo,
   students,
@@ -23,7 +22,6 @@ export function AttendanceFilters({
   studentId?: string;
   sectionId?: string;
   status?: string;
-  date?: string;
   dateFrom?: string;
   dateTo?: string;
   students: { id: string; name: string }[];
@@ -69,11 +67,6 @@ export function AttendanceFilters({
           label: section.name,
         }))}
       />
-
-      <div className="grid gap-2">
-        <Label htmlFor="date">{t("date")}</Label>
-        <Input id="date" name="date" type="date" defaultValue={date ?? ""} />
-      </div>
 
       <TableFilterSelect
         id="status"

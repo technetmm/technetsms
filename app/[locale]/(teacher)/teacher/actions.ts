@@ -27,15 +27,6 @@ import {
   timetablePdfRows,
 } from "@/lib/export/timetable";
 import { getLocale } from "next-intl/server";
-import {
-  cancelTimetableClassOccurrence,
-  undoTimetableClassCancellation,
-} from "@/lib/class-cancel";
-import {
-  createReplacementClass,
-  deleteReplacementClass,
-  updateReplacementClass,
-} from "@/lib/replacement-class";
 import { replacementClassCreateSchema } from "@/lib/validators";
 import {
   hasActiveClassForSectionOnDate,
@@ -564,13 +555,18 @@ export async function updateReplacementClassAsTeacher(input: {
   return { status: "success" as const, message: "Update request submitted to admin for approval.", msgID: Date.now() };
 }
 
-export async function getTeacherReplacementClasses() {
+export async function getTeacherReplacementClasses(filters?: {
+  replacementDateFrom?: Date;
+}) {
   const scope = await getTeacherScope();
   if (!scope.schoolId || !scope.staffId) return [];
   return prisma.replacementClass.findMany({
     where: {
       schoolId: scope.schoolId,
       staffId: scope.staffId,
+      ...(filters?.replacementDateFrom
+        ? { replacementDate: { gte: filters.replacementDateFrom } }
+        : {}),
     },
     orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
     select: {

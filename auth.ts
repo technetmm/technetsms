@@ -110,7 +110,21 @@ function resolveTwoFactorError(input: {
 type SessionLockState = {
   activeSessionId: string | null;
   activeSessionExpiresAt: Date | null;
+  activeSessionUserAgent?: string | null;
+  activeSessionIp?: string | null;
 };
+
+function isRecoverablePrismaConnectionError(error: unknown) {
+  const message =
+    error instanceof Error ? error.message : String(error ?? "");
+
+  return (
+    message.includes("Server has closed the connection") ||
+    message.includes("Connection terminated") ||
+    message.includes("ECONNRESET") ||
+    message.includes("Can't reach database server")
+  );
+}
 
 function getHeaderValue(req: unknown, headerName: string) {
   const request = req as
@@ -580,19 +594,32 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
-      const dbUser = (await (
-        prisma.user as unknown as {
-          findUnique: (args: unknown) => Promise<SessionLockState | null>;
+      let dbUser: SessionLockState | null;
+      try {
+        dbUser = (await (
+          prisma.user as unknown as {
+            findUnique: (args: unknown) => Promise<SessionLockState | null>;
+          }
+        ).findUnique({
+          where: { id: tokenUserId },
+          select: {
+            activeSessionId: true,
+            activeSessionExpiresAt: true,
+            activeSessionUserAgent: true,
+            activeSessionIp: true,
+          },
+        })) as SessionLockState | null;
+      } catch (error) {
+        if (!isRecoverablePrismaConnectionError(error)) {
+          throw error;
         }
-      ).findUnique({
-        where: { id: tokenUserId },
-        select: {
-          activeSessionId: true,
-          activeSessionExpiresAt: true,
-          activeSessionUserAgent: true,
-          activeSessionIp: true,
-        },
-      })) as SessionLockState | null;
+
+        console.error("Skipped session lock check after database reconnect error", {
+          userId: tokenUserId,
+          error,
+        });
+        return token;
+      }
 
       const now = new Date();
       const lastActivity = token.lastActivity
@@ -660,7 +687,8 @@ export const authOptions: NextAuthOptions = {
 
       // Implement sliding session expiration
       if (
-        shouldRefreshSession(dbUser.activeSessionExpiresAt!, lastActivity, now)
+        dbUser?.activeSessionExpiresAt &&
+        shouldRefreshSession(dbUser.activeSessionExpiresAt, lastActivity, now)
       ) {
         const newExpiresAt = new Date(now.getTime() + SESSION_LOCK_TTL_MS);
 

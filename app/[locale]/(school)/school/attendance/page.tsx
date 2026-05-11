@@ -85,7 +85,6 @@ export default async function AttendancePage({
             studentId={params.studentId}
             sectionId={params.sectionId}
             status={status}
-            date={params.date}
             dateFrom={params.dateFrom}
             dateTo={params.dateTo}
             students={students}

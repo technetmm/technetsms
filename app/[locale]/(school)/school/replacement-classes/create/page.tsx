@@ -29,7 +29,7 @@ export default async function CreateSchoolReplacementClassPage() {
     <div className="space-y-6">
       <PageHeader
         title="Create Replacement Class"
-        description="Schedule a temporary class for a cancelled slot."
+        description="Schedule a temporary class for an existing timetable slot."
       />
       <ReplacementClassForm
         mode="create"

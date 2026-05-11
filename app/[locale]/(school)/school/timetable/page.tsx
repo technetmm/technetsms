@@ -16,7 +16,7 @@ import { TimetableFilters } from "@/components/timetable/timetable-filters";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma/client";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
-import { APP_TIME_ZONE } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
 
 export default async function TimetablePage({
@@ -38,9 +38,10 @@ export default async function TimetablePage({
     DayOfWeek.SAT,
     DayOfWeek.SUN,
   ] as const);
+  const today = getAppStartOfDayUtc();
   const [slots, replacementClasses, viewer] = await Promise.all([
     getTimetable(),
-    getReplacementClasses(),
+    getReplacementClasses({ replacementDateFrom: today }),
     prisma.user.findUnique({
       where: { id: sessionUser.id },
       select: { timeZone: true },

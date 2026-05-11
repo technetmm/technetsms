@@ -99,19 +99,6 @@ export async function createReplacementClass(
     throw new Error("Original date does not match the timetable slot day.");
   }
 
-  const cancellation = await db.timetableCancellation.findUnique({
-    where: {
-      timetableId_cancelDate: {
-        timetableId: slot.id,
-        cancelDate: originalDate,
-      },
-    },
-    select: { id: true },
-  });
-  if (!cancellation) {
-    throw new Error("Create a class cancellation for the original date first.");
-  }
-
   const existingReplacement = await db.replacementClass.findUnique({
     where: {
       timetableId_originalDate: {
@@ -124,7 +111,7 @@ export async function createReplacementClass(
 
   if (existingReplacement) {
     throw new Error(
-      "A replacement class already exists for this cancelled class.",
+      "A replacement class already exists for this class date.",
     );
   }
 
@@ -522,7 +509,7 @@ export async function updateReplacementClass(
   });
   if (duplicate) {
     throw new Error(
-      "A replacement class already exists for this cancelled class.",
+      "A replacement class already exists for this class date.",
     );
   }
 

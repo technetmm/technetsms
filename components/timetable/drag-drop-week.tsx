@@ -495,7 +495,7 @@ export function DragDropWeekTimetable({
                                     >
                                       Remove replacement class
                                     </ContextMenuItem>
-                                  ) : slot.isCancelled ? (
+                                  ) : (
                                     <ContextMenuItem
                                       disabled={pending}
                                       onClick={() => {
@@ -525,7 +525,7 @@ export function DragDropWeekTimetable({
                                     >
                                       Schedule replacement class
                                     </ContextMenuItem>
-                                  ) : null}
+                                  )}
                                   {!slot.isReplacement ? (
                                     slot.isCancelled ? (
                                       <ContextMenuItem
@@ -745,7 +745,7 @@ export function DragDropWeekTimetable({
                                             >
                                               Remove replacement class
                                             </ContextMenuItem>
-                                          ) : slot.isCancelled ? (
+                                          ) : (
                                             <ContextMenuItem
                                               disabled={pending}
                                               onClick={() => {
@@ -780,7 +780,7 @@ export function DragDropWeekTimetable({
                                             >
                                               Schedule replacement class
                                             </ContextMenuItem>
-                                          ) : null}
+                                          )}
                                           {!slot.isReplacement ? (
                                             slot.isCancelled ? (
                                               <ContextMenuItem
@@ -914,13 +914,13 @@ export function DragDropWeekTimetable({
           <AlertDialogHeader>
             <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
             <AlertDialogDescription>
-              Create a temporary replacement class for this cancelled class.
+              Create a temporary replacement class for this timetable slot.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">
-                Original cancelled date
+                Original class date
               </label>
               <Input
                 type="date"
