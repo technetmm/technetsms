@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AttendanceStatus } from "@/app/generated/prisma/enums";
 import { getTeacherAttendance } from "@/app/[locale]/(teacher)/teacher/actions";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -12,11 +11,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDate } from "@/lib/timezone";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Calendar,
   CheckCircle,
   Clock,
+  Repeat,
   TrendingUp,
   XCircle,
 } from "lucide-react";
@@ -28,11 +35,26 @@ type TeacherAttendanceData = {
     status: AttendanceStatus;
     remark?: string | null;
     section: {
+      id: string;
       name: string;
       class: {
         name: string;
       };
     };
+  }>;
+  sections: Array<{
+    id: string;
+    name: string;
+    className: string;
+  }>;
+  timetables: Array<{
+    sectionId: string;
+    dayOfWeek: string;
+  }>;
+  replacementClasses: Array<{
+    id: string;
+    sectionId: string;
+    replacementDate: Date;
   }>;
   stats: Record<string, number>;
   month: number;
@@ -95,7 +117,8 @@ export default function TeacherAttendancePage() {
     );
   }
 
-  const { attendanceList, stats, timeZone } = attendanceData;
+  const { attendanceList, stats } = attendanceData;
+  const { sections, timetables, replacementClasses } = attendanceData;
 
   const totalPresent = stats.PRESENT || 0;
   const totalAbsent = stats.ABSENT || 0;
@@ -105,35 +128,52 @@ export default function TeacherAttendancePage() {
   const attendanceRate =
     totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
 
-  const getStatusIcon = (status: string) => {
+  const getStatusLabel = (
+    status: string | undefined,
+    isReplacement: boolean,
+  ) => {
+    if (!status) return "-";
+    if (status === AttendanceStatus.PRESENT && isReplacement) return "R";
+
     switch (status) {
-      case "PRESENT":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case "ABSENT":
-        return <XCircle className="h-4 w-4 text-red-600" />;
-      case "LATE":
-        return <Clock className="h-4 w-4 text-yellow-600" />;
-      case "LEAVE":
-        return <Calendar className="h-4 w-4 text-blue-600" />;
+      case AttendanceStatus.PRESENT:
+        return "P";
+      case AttendanceStatus.ABSENT:
+        return "A";
+      case AttendanceStatus.LATE:
+        return "L";
+      case AttendanceStatus.LEAVE:
+        return "V";
       default:
-        return null;
+        return "-";
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "PRESENT":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "ABSENT":
-        return "bg-red-100 text-red-800 border-red-200";
-      case "LATE":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "LEAVE":
-        return "bg-blue-100 text-blue-800 border-blue-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
+  const attendanceMap: Record<string, Record<number, AttendanceStatus>> = {};
+  attendanceList.forEach((record) => {
+    const day = new Date(record.date).getUTCDate();
+    attendanceMap[record.section.id] ??= {};
+    attendanceMap[record.section.id][day] = record.status;
+  });
+
+  const timetableMap: Record<string, Set<string>> = {};
+  timetables.forEach((timetable) => {
+    timetableMap[timetable.sectionId] ??= new Set();
+    timetableMap[timetable.sectionId].add(timetable.dayOfWeek);
+  });
+
+  const replacementMap: Record<string, Set<number>> = {};
+  replacementClasses.forEach((replacement) => {
+    const day = new Date(replacement.replacementDate).getUTCDate();
+    replacementMap[replacement.sectionId] ??= new Set();
+    replacementMap[replacement.sectionId].add(day);
+  });
+
+  const daysInMonth = new Date(
+    Date.UTC(selectedYear, selectedMonth, 0),
+  ).getUTCDate();
+  const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
   const months = [
     "January",
@@ -193,7 +233,7 @@ export default function TeacherAttendancePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -252,6 +292,18 @@ export default function TeacherAttendancePage() {
             <div className="text-2xl font-bold text-blue-600">{totalLeave}</div>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Replacement</CardTitle>
+            <Repeat className="h-4 w-4 text-purple-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-purple-600">
+              {replacementClasses.length}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -259,44 +311,156 @@ export default function TeacherAttendancePage() {
           <CardTitle>Attendance History</CardTitle>
         </CardHeader>
         <CardContent>
-          {attendanceList.length === 0 ? (
-            <p className="text-muted-foreground">
-              No attendance records found.
-            </p>
+          {sections.length === 0 ? (
+            <p className="text-muted-foreground">No assigned sections found.</p>
           ) : (
-            <div className="space-y-3">
-              {attendanceList.map((attendance) => (
-                <div
-                  key={attendance.id}
-                  className="flex items-center justify-between rounded-lg border p-4"
-                >
-                  <div className="space-y-1">
-                    <div className="font-medium">
-                      {formatDate(attendance.date, timeZone)}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {attendance.section.class.name} -{" "}
-                      {attendance.section.name}
-                    </div>
-                    {attendance.remark ? (
-                      <div className="text-xs text-muted-foreground">
-                        Note: {attendance.remark}
-                      </div>
-                    ) : null}
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className={`${getStatusColor(attendance.status)} flex items-center gap-1`}
-                  >
-                    {getStatusIcon(attendance.status)}
-                    {attendance.status}
-                  </Badge>
-                </div>
-              ))}
+            <div className="rounded-md border overflow-x-auto bg-card">
+              <Table className="min-w-max">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="sticky left-0 bg-muted w-50 z-10">
+                      Section
+                    </TableHead>
+                    {daysArray.map((day) => (
+                      <TableHead key={day} className="text-center w-10 px-1">
+                        {day}
+                      </TableHead>
+                    ))}
+                    <TableHead className="text-center min-w-15">
+                      Present
+                    </TableHead>
+                    <TableHead className="text-center min-w-15">
+                      Absent
+                    </TableHead>
+                    <TableHead className="text-center min-w-15">Late</TableHead>
+                    <TableHead className="text-center min-w-15">
+                      Leave
+                    </TableHead>
+                    <TableHead className="text-center min-w-15">
+                      Replacement
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sections.map((section) => {
+                    let presentCount = 0;
+                    let absentCount = 0;
+                    let lateCount = 0;
+                    let leaveCount = 0;
+                    let replacementCount = 0;
+                    const sectionRecords = attendanceMap[section.id] || {};
+                    const sectionReplacements = replacementMap[section.id];
+
+                    return (
+                      <TableRow key={section.id}>
+                        <TableCell className="sticky left-0 bg-background font-medium z-10 shadow-[1px_0_0_0_#e5e7eb] dark:shadow-[1px_0_0_0_#1f2937]">
+                          {section.className} - {section.name}
+                        </TableCell>
+                        {daysArray.map((day) => {
+                          const status = sectionRecords[day];
+                          if (status === AttendanceStatus.PRESENT) {
+                            presentCount++;
+                          }
+                          if (status === AttendanceStatus.ABSENT) absentCount++;
+                          if (status === AttendanceStatus.LATE) lateCount++;
+                          if (status === AttendanceStatus.LEAVE) leaveCount++;
+
+                          const date = new Date(
+                            Date.UTC(selectedYear, selectedMonth - 1, day),
+                          );
+                          const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
+                          const hasTimetable =
+                            timetableMap[section.id]?.has(dayOfWeekStr);
+                          // const isReplacement =
+                          //   sectionReplacements?.has(day) ?? false;
+                          const isReplacement =
+                            status === "PRESENT" && !hasTimetable;
+                          if (
+                            status === AttendanceStatus.PRESENT &&
+                            isReplacement
+                          ) {
+                            replacementCount++;
+                          }
+
+                          return (
+                            <TableCell
+                              key={day}
+                              className={`text-center px-1 border-x ${
+                                isReplacement
+                                  ? "bg-purple-50 dark:bg-purple-950/30"
+                                  : hasTimetable
+                                    ? "dark:bg-cyan-900/60 bg-cyan-900/10"
+                                    : ""
+                              }`}
+                            >
+                              <span
+                                className={`text-xs font-medium ${
+                                  status === AttendanceStatus.PRESENT &&
+                                  isReplacement
+                                    ? "text-purple-600 dark:text-purple-400"
+                                    : status === AttendanceStatus.PRESENT
+                                      ? "text-green-600 dark:text-green-400"
+                                      : status === AttendanceStatus.ABSENT
+                                        ? "text-red-600 dark:text-red-400"
+                                        : status === AttendanceStatus.LATE
+                                          ? "text-yellow-600 dark:text-yellow-400"
+                                          : status === AttendanceStatus.LEAVE
+                                            ? "text-blue-600 dark:text-blue-400"
+                                            : isReplacement
+                                              ? "text-purple-500 dark:text-purple-300"
+                                              : "text-muted-foreground"
+                                }`}
+                              >
+                                {getStatusLabel(status, isReplacement)}
+                              </span>
+                            </TableCell>
+                          );
+                        })}
+                        <TableCell className="text-center font-bold text-green-600 dark:text-green-400">
+                          {presentCount}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-red-600 dark:text-red-400">
+                          {absentCount}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-yellow-600 dark:text-yellow-400">
+                          {lateCount}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-blue-600 dark:text-blue-400">
+                          {leaveCount}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-purple-600 dark:text-purple-400">
+                          {replacementCount}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>
       </Card>
+
+      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <span>
+          <strong className="text-green-600 dark:text-green-400">P:</strong>{" "}
+          Present
+        </span>
+        <span>
+          <strong className="text-red-600 dark:text-red-400">A:</strong> Absent
+        </span>
+        <span>
+          <strong className="text-yellow-600 dark:text-yellow-400">L:</strong>{" "}
+          Late
+        </span>
+        <span>
+          <strong className="text-blue-600 dark:text-blue-400">V:</strong> Leave
+        </span>
+        <span>
+          <strong className="text-purple-600 dark:text-purple-400">R:</strong>{" "}
+          Replacement attendance
+        </span>
+      </div>
     </div>
   );
 }

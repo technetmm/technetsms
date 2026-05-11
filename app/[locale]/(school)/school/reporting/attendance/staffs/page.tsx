@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ExportStaffAttendanceButton } from "./export-button";
+import { getServerAuth } from "@/auth";
 
 export default async function StaffAttendanceReportPage({
   searchParams,
@@ -35,7 +36,11 @@ export default async function StaffAttendanceReportPage({
   const daysInMonth = endDate.getUTCDate();
 
   const staffList = await prisma.staff.findMany({
-    where: { schoolId: user.schoolId! },
+    where: {
+      schoolId: user.schoolId!,
+      sections: { some: {} },
+      timetables: { some: { schoolId: user.schoolId ?? "" } },
+    },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
@@ -58,6 +63,10 @@ export default async function StaffAttendanceReportPage({
               include: { class: true },
             },
           },
+          orderBy: [
+            { section: { class: { name: "asc" } } },
+            { section: { name: "asc" } },
+          ],
         },
       },
     });
