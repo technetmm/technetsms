@@ -35,7 +35,10 @@ export default async function StudentAttendanceReportPage({
   const daysInMonth = endDate.getUTCDate();
 
   const studentList = await prisma.student.findMany({
-    where: { schoolId: user.schoolId! },
+    where: {
+      schoolId: user.schoolId!,
+      enrollments: { some: { status: "ACTIVE" } },
+    },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });
@@ -157,7 +160,10 @@ export default async function StudentAttendanceReportPage({
 
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <StudentFilter studentList={studentList} defaultStudentId={studentId} />
+          <StudentFilter
+            studentList={studentList}
+            defaultStudentId={studentId}
+          />
           <MonthYearFilter
             defaultMonth={currentMonth}
             defaultYear={currentYear}

@@ -10,6 +10,7 @@ import { payrollGenerateSchema } from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
 import { z } from "zod";
 import { logAction } from "@/lib/audit-log";
+import { notifyPayrollGenerated } from "@/lib/notifications/school-notifications";
 
 export type PayrollActionState = {
   status: "idle" | "success" | "error";
@@ -169,6 +170,8 @@ export async function generatePayroll(
     },
   });
 
+  let generated = 0;
+
   await prisma.$transaction(async (tx) => {
     for (const staff of staffMembers) {
       // Get all timetables for the staff member to calculate their scheduled hours
@@ -254,7 +257,15 @@ export async function generatePayroll(
           totalAmount,
         },
       });
+
+      generated += 1;
     }
+  });
+
+  await notifyPayrollGenerated(prisma, {
+    schoolId,
+    month,
+    generatedCount: generated,
   });
 
   revalidateLocalizedPath("/school/payroll");

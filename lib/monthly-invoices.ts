@@ -13,7 +13,10 @@ import {
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
-import { notifyStudentInvoiceGenerated } from "@/lib/notifications/school-notifications";
+import {
+  notifyMonthlyInvoicesGenerated,
+  notifyStudentInvoiceGenerated,
+} from "@/lib/notifications/school-notifications";
 
 type BillingPeriod = {
   billingYear: number;
@@ -107,6 +110,20 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
   let created = 0;
   let existing = 0;
   let gated = 0;
+  const schoolSummaries = new Map<
+    string,
+    { created: number; existing: number; gated: number }
+  >();
+
+  function trackSchool(
+    schoolId: string,
+    field: "created" | "existing" | "gated",
+  ) {
+    const summary =
+      schoolSummaries.get(schoolId) ?? { created: 0, existing: 0, gated: 0 };
+    summary[field] += 1;
+    schoolSummaries.set(schoolId, summary);
+  }
 
   for (const [studentId, studentEnrollments] of enrollmentsByStudent) {
     const primaryEnrollment = studentEnrollments[0];
@@ -164,6 +181,7 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
       const periodKey = `${period.billingYear}-${period.billingMonth}`;
       if (existingPeriods.has(periodKey)) {
         existing += 1;
+        trackSchool(primaryEnrollment.schoolId, "existing");
         continue;
       }
 
@@ -180,6 +198,7 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
         now < dueDate
       ) {
         gated += 1;
+        trackSchool(primaryEnrollment.schoolId, "gated");
         continue;
       }
 
@@ -206,12 +225,27 @@ export async function generateMonthlyInvoices(options: GenerateMonthlyInvoicesOp
         studentId,
         invoiceId: invoice.id,
         amount: finalAmount.toFixed(2),
+        notifyAdmins: false,
       });
 
       existingPeriods.add(periodKey);
       created += 1;
+      trackSchool(primaryEnrollment.schoolId, "created");
     }
   }
+
+  await Promise.all(
+    Array.from(schoolSummaries.entries()).map(([schoolId, summary]) =>
+      notifyMonthlyInvoicesGenerated(prisma, {
+        schoolId,
+        billingYear: currentPeriod.billingYear,
+        billingMonth: currentPeriod.billingMonth,
+        createdCount: summary.created,
+        skippedCount: summary.existing,
+        gatedCount: summary.gated,
+      }),
+    ),
+  );
 
   return {
     created,

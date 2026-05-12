@@ -1,6 +1,6 @@
 "use server";
 
-import { UserRole } from "@/app/generated/prisma/enums";
+import { AttendanceStatus, UserRole } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma/client";
 import { requireRole } from "@/lib/permissions";
 import { paginateQuery } from "@/lib/pagination";
@@ -29,7 +29,7 @@ import {
 import { getLocale } from "next-intl/server";
 import { replacementClassCreateSchema } from "@/lib/validators";
 import {
-  hasActiveClassForSectionOnDate,
+  getAttendanceClassStateForSectionOnDate,
   toUtcMidnight,
 } from "@/lib/attendance-schedule";
 import { createClassActionRequest } from "@/lib/class-action-request";
@@ -925,18 +925,29 @@ export async function markTeacherAttendance(
     };
   }
 
-  const canMarkForDate = await hasActiveClassForSectionOnDate(prisma, {
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
     schoolId: scope.schoolId,
     sectionId: parsed.data.sectionId,
     staffId: scope.staffId,
     date: parsed.data.date,
   });
 
-  if (!canMarkForDate) {
+  if (!classState.canMarkAttendance) {
     return {
       status: "error",
       message:
         "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
+      msgID: Date.now(),
+    };
+  }
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
       msgID: Date.now(),
     };
   }
@@ -1087,7 +1098,7 @@ export async function getTeacherAttendanceEditData(attendanceId: string) {
   const scope = await getTeacherScope();
   if (!scope.schoolId || !scope.staffId) return null;
 
-  return prisma.attendance.findFirst({
+  const attendance = await prisma.attendance.findFirst({
     where: {
       id: attendanceId,
       schoolId: scope.schoolId,
@@ -1118,6 +1129,20 @@ export async function getTeacherAttendanceEditData(attendanceId: string) {
       },
     },
   });
+
+  if (!attendance) return null;
+
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId: scope.schoolId,
+    sectionId: attendance.enrollment.section.id,
+    staffId: scope.staffId,
+    date: attendance.date,
+  });
+
+  return {
+    ...attendance,
+    requiresLeaveStatus: classState.requiresLeaveStatus,
+  };
 }
 
 export async function updateTeacherAttendance(
@@ -1155,12 +1180,38 @@ export async function updateTeacherAttendance(
         },
       },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      date: true,
+      enrollment: {
+        select: {
+          sectionId: true,
+        },
+      },
+    },
   });
   if (!existing) {
     return {
       status: "error",
       message: "Attendance record not found.",
+      msgID: Date.now(),
+    };
+  }
+
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId: scope.schoolId,
+    sectionId: existing.enrollment.sectionId,
+    staffId: scope.staffId,
+    date: existing.date,
+  });
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
       msgID: Date.now(),
     };
   }
@@ -1406,18 +1457,23 @@ export async function getTeacherSectionsByStudentAndDate(
 
   const eligible = await Promise.all(
     sections.map(async (section) => {
-      const canMark = await hasActiveClassForSectionOnDate(prisma, {
+      const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
         schoolId: scope.schoolId,
         sectionId: section.id,
         staffId,
         date: targetDate,
       });
-      return canMark ? section : null;
+      return classState.canMarkAttendance
+        ? { ...section, requiresLeaveStatus: classState.requiresLeaveStatus }
+        : null;
     }),
   );
 
-  return eligible.filter((section): section is { id: string; name: string } =>
-    Boolean(section),
+  return eligible.filter(
+    (
+      section,
+    ): section is { id: string; name: string; requiresLeaveStatus: boolean } =>
+      Boolean(section),
   );
 }
 

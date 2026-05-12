@@ -48,6 +48,9 @@ export default function NextClass({
           timetables.map((timetable) => (
             <Link
               key={timetable.id}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={"Open Link"}
               href={
                 timetable.section.meetingLink ||
                 `/teacher/sections/${timetable.section.id}`

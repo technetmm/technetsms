@@ -29,6 +29,19 @@ export async function hasActiveClassForSectionOnDate(
     staffId?: string;
   },
 ) {
+  const state = await getAttendanceClassStateForSectionOnDate(db, input);
+  return state.hasActiveClass;
+}
+
+export async function getAttendanceClassStateForSectionOnDate(
+  db: PrismaClient,
+  input: {
+    schoolId: string;
+    sectionId: string;
+    date: Date;
+    staffId?: string;
+  },
+) {
   const targetDate = toUtcMidnight(input.date);
   const dayOfWeek = dayOfWeekFromUtcDate(targetDate);
 
@@ -62,6 +75,22 @@ export async function hasActiveClassForSectionOnDate(
   const hasRegularNonCancelled = regularSlots.some(
     (slot) => slot.cancellations.length === 0,
   );
+  const hasRegularClass = regularSlots.length > 0;
+  const hasCancelledRegularClass = regularSlots.some(
+    (slot) => slot.cancellations.length > 0,
+  );
+  const hasReplacementClass = replacements.length > 0;
+  const requiresLeaveStatus =
+    hasRegularClass &&
+    hasCancelledRegularClass &&
+    !hasRegularNonCancelled &&
+    !hasReplacementClass;
 
-  return hasRegularNonCancelled || replacements.length > 0;
+  return {
+    hasActiveClass: hasRegularNonCancelled || hasReplacementClass,
+    canMarkAttendance:
+      hasRegularNonCancelled || hasReplacementClass || requiresLeaveStatus,
+    requiresLeaveStatus,
+    hasReplacementClass,
+  };
 }
