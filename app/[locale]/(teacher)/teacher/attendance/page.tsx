@@ -128,21 +128,18 @@ export default function TeacherAttendancePage() {
   const attendanceRate =
     totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
 
-  const getStatusLabel = (
-    status: string | undefined,
-    isReplacement: boolean,
-  ) => {
+  const getStatusLabel = (status: string, hasTimetable: boolean) => {
     if (!status) return "-";
-    if (status === AttendanceStatus.PRESENT && isReplacement) return "R";
+    if (status === "PRESENT" && !hasTimetable) return "R";
 
     switch (status) {
-      case AttendanceStatus.PRESENT:
+      case "PRESENT":
         return "P";
-      case AttendanceStatus.ABSENT:
+      case "ABSENT":
         return "A";
-      case AttendanceStatus.LATE:
+      case "LATE":
         return "L";
-      case AttendanceStatus.LEAVE:
+      case "LEAVE":
         return "V";
       default:
         return "-";
@@ -375,6 +372,7 @@ export default function TeacherAttendancePage() {
                             sectionReplacements?.has(day) ?? false;
                           if (
                             status === AttendanceStatus.PRESENT &&
+                            !hasTimetable &&
                             isReplacement
                           ) {
                             replacementCount++;
@@ -394,22 +392,26 @@ export default function TeacherAttendancePage() {
                               <span
                                 className={`text-xs font-medium ${
                                   status === AttendanceStatus.PRESENT &&
+                                  !hasTimetable &&
                                   isReplacement
                                     ? "text-purple-600 dark:text-purple-400"
-                                    : status === AttendanceStatus.PRESENT
+                                    : status === "PRESENT"
                                       ? "text-green-600 dark:text-green-400"
-                                      : status === AttendanceStatus.ABSENT
+                                      : status === "ABSENT"
                                         ? "text-red-600 dark:text-red-400"
-                                        : status === AttendanceStatus.LATE
+                                        : status === "LATE"
                                           ? "text-yellow-600 dark:text-yellow-400"
-                                          : status === AttendanceStatus.LEAVE
+                                          : status === "LEAVE"
                                             ? "text-blue-600 dark:text-blue-400"
-                                            : isReplacement
-                                              ? "text-purple-500 dark:text-purple-300"
-                                              : "text-muted-foreground"
+                                            : "text-muted-foreground"
                                 }`}
                               >
-                                {getStatusLabel(status, isReplacement)}
+                                {status
+                                  ? getStatusLabel(
+                                      status,
+                                      hasTimetable && !isReplacement,
+                                    )
+                                  : "-"}
                               </span>
                             </TableCell>
                           );
