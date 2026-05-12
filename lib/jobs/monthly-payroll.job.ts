@@ -1,5 +1,6 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma/client";
+import { notifyPayrollGenerated } from "@/lib/notifications/school-notifications";
 
 function monthStartUTC(value: Date) {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
@@ -57,6 +58,7 @@ export async function generatePayrollForMonth(options?: {
   });
 
   let generated = 0;
+  const generatedBySchool = new Map<string, number>();
 
   await prisma.$transaction(async (tx) => {
     for (const staff of staffMembers) {
@@ -136,8 +138,22 @@ export async function generatePayrollForMonth(options?: {
       });
 
       generated += 1;
+      generatedBySchool.set(
+        staff.schoolId,
+        (generatedBySchool.get(staff.schoolId) ?? 0) + 1,
+      );
     }
   });
+
+  await Promise.all(
+    Array.from(generatedBySchool.entries()).map(([schoolId, generatedCount]) =>
+      notifyPayrollGenerated(prisma, {
+        schoolId,
+        month,
+        generatedCount,
+      }),
+    ),
+  );
 
   return {
     generated,

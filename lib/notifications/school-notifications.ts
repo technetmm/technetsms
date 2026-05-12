@@ -97,6 +97,111 @@ async function notifyAdmins(
   }
 }
 
+async function createAdminSummaryNotifications(
+  db: PrismaClient,
+  input: {
+    schoolId: string;
+    type: string;
+    title: string;
+    message: string;
+    sourceKeyPrefix: string;
+    metadata?: Prisma.JsonObject;
+  },
+) {
+  const admins = await getSchoolAdmins(db, input.schoolId);
+
+  for (const admin of admins) {
+    await createNotification(db, {
+      userId: admin.id,
+      type: input.type,
+      title: input.title,
+      message: input.message,
+      sourceKey: `${input.sourceKeyPrefix}:admin:${admin.id}`,
+      metadata: input.metadata,
+    });
+  }
+}
+
+function formatYearMonth(year: number, month: number) {
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+function formatMonthDateKey(month: Date) {
+  return `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+// ─── Bulk generation summaries ───────────────────────────────────────────
+
+export async function notifyMonthlyInvoicesGenerated(
+  db: PrismaClient,
+  input: {
+    schoolId: string;
+    billingYear: number;
+    billingMonth: number;
+    createdCount: number;
+    skippedCount?: number;
+    gatedCount?: number;
+  },
+) {
+  if (input.createdCount <= 0) return;
+
+  try {
+    const period = formatYearMonth(input.billingYear, input.billingMonth);
+    const skippedCount = input.skippedCount ?? 0;
+    const gatedCount = input.gatedCount ?? 0;
+    const extra =
+      skippedCount > 0 || gatedCount > 0
+        ? ` Skipped ${skippedCount}${gatedCount > 0 ? `, gated ${gatedCount}` : ""}.`
+        : "";
+
+    await createAdminSummaryNotifications(db, {
+      schoolId: input.schoolId,
+      type: "invoice.generated",
+      title: "Monthly invoices generated",
+      message: `${input.createdCount} monthly invoice${input.createdCount === 1 ? "" : "s"} generated for ${period}.${extra}`,
+      sourceKeyPrefix: `monthly-invoices-generated:${input.schoolId}:${period}:${Date.now()}`,
+      metadata: {
+        billingYear: input.billingYear,
+        billingMonth: input.billingMonth,
+        createdCount: input.createdCount,
+        skippedCount,
+        gatedCount,
+      },
+    });
+  } catch (error) {
+    console.error("notifyMonthlyInvoicesGenerated failed", error);
+  }
+}
+
+export async function notifyPayrollGenerated(
+  db: PrismaClient,
+  input: {
+    schoolId: string;
+    month: Date;
+    generatedCount: number;
+  },
+) {
+  if (input.generatedCount <= 0) return;
+
+  try {
+    const period = formatMonthDateKey(input.month);
+
+    await createAdminSummaryNotifications(db, {
+      schoolId: input.schoolId,
+      type: "payroll.generated",
+      title: "Payroll generated",
+      message: `${input.generatedCount} payroll record${input.generatedCount === 1 ? "" : "s"} generated for ${period}.`,
+      sourceKeyPrefix: `payroll-generated:${input.schoolId}:${period}:${Date.now()}`,
+      metadata: {
+        month: period,
+        generatedCount: input.generatedCount,
+      },
+    });
+  } catch (error) {
+    console.error("notifyPayrollGenerated failed", error);
+  }
+}
+
 // ─── Section → Teacher assigned ──────────────────────────────────────────
 
 export async function notifyTeacherSectionAssigned(
@@ -480,6 +585,7 @@ export async function notifyStudentInvoiceGenerated(
     studentId: string;
     invoiceId: string;
     amount: string;
+    notifyAdmins?: boolean;
   },
 ) {
   try {
@@ -520,17 +626,19 @@ export async function notifyStudentInvoiceGenerated(
       );
     }
 
-    // Notify Admins.
-    await notifyAdmins(db, {
-      schoolId: input.schoolId,
-      actorId: input.actorId,
-      type: "invoice.generated",
-      title,
-      message,
-      sourceKeyPrefix: `invoice-generated-admin:${input.invoiceId}`,
-      url: "/school/invoices",
-      metadata: { invoiceId: input.invoiceId, amount: input.amount },
-    });
+    if (input.notifyAdmins ?? true) {
+      // Notify Admins.
+      await notifyAdmins(db, {
+        schoolId: input.schoolId,
+        actorId: input.actorId,
+        type: "invoice.generated",
+        title,
+        message,
+        sourceKeyPrefix: `invoice-generated-admin:${input.invoiceId}`,
+        url: "/school/invoices",
+        metadata: { invoiceId: input.invoiceId, amount: input.amount },
+      });
+    }
   } catch (error) {
     console.error("notifyStudentInvoiceGenerated failed", error);
   }
