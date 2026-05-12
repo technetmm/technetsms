@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ExportStudentAttendanceButton } from "./export-button";
+import { AttendanceStatus } from "@/app/generated/prisma/enums";
 
 export default async function StudentAttendanceReportPage({
   searchParams,
@@ -56,6 +57,7 @@ export default async function StudentAttendanceReportPage({
   let studentName = "";
   let attendanceRecords: any[] = [];
   let timetables: { sectionId: string; dayOfWeek: string }[] = [];
+  let replacementClasses: any[] = [];
 
   if (studentId) {
     const studentWithEnrollments = await prisma.student.findUnique({
@@ -108,6 +110,24 @@ export default async function StudentAttendanceReportPage({
         dayOfWeek: true,
       },
     });
+
+    replacementClasses = await prisma.replacementClass.findMany({
+      where: {
+        schoolId: user.schoolId!,
+        replacementDate: {
+          gte: startDate,
+          lte: endDate,
+        },
+        section: {
+          enrollments: { some: { studentId: studentId } },
+        },
+      },
+      select: {
+        id: true,
+        sectionId: true,
+        replacementDate: true,
+      },
+    });
   }
 
   // Group attendance by enrollmentId -> date (day of month) -> status
@@ -128,6 +148,13 @@ export default async function StudentAttendanceReportPage({
       timetableMap[t.sectionId] = new Set();
     }
     timetableMap[t.sectionId].add(t.dayOfWeek);
+  });
+
+  const replacementMap: Record<string, Set<number>> = {};
+  replacementClasses.forEach((replacement) => {
+    const day = new Date(replacement.replacementDate).getUTCDate();
+    replacementMap[replacement.sectionId] ??= new Set();
+    replacementMap[replacement.sectionId].add(day);
   });
 
   const getStatusLabel = (status: string, hasTimetable: boolean) => {
@@ -232,6 +259,7 @@ export default async function StudentAttendanceReportPage({
 
                 const sectionRecords =
                   attendanceMap[section.enrollmentId] || {};
+                const sectionReplacements = replacementMap[section.id];
 
                 return (
                   <TableRow key={section.id}>
@@ -249,17 +277,32 @@ export default async function StudentAttendanceReportPage({
                       const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
                       const hasTimetable =
                         timetableMap[section.id]?.has(dayOfWeekStr);
-                      if (status === "PRESENT" && !hasTimetable)
+                      const isReplacement =
+                        sectionReplacements?.has(day) ?? false;
+                      if (
+                        status === AttendanceStatus.PRESENT &&
+                        !hasTimetable &&
+                        isReplacement
+                      ) {
                         replacementCount++;
+                      }
 
                       return (
                         <TableCell
                           key={day}
-                          className={`text-center px-1 border-x ${hasTimetable ? "dark:bg-cyan-900/60 bg-cyan-900/10" : ""}`}
+                          className={`text-center px-1 border-x ${
+                            isReplacement
+                              ? "bg-purple-50 dark:bg-purple-950/30"
+                              : hasTimetable
+                                ? "dark:bg-cyan-900/60 bg-cyan-900/10"
+                                : ""
+                          }`}
                         >
                           <span
                             className={`text-xs font-medium ${
-                              status === "PRESENT" && !hasTimetable
+                              status === AttendanceStatus.PRESENT &&
+                              !hasTimetable &&
+                              isReplacement
                                 ? "text-purple-600 dark:text-purple-400"
                                 : status === "PRESENT"
                                   ? "text-green-600 dark:text-green-400"
