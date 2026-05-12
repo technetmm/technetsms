@@ -120,8 +120,6 @@ export default async function StaffAttendanceReportPage({
     });
   }
 
-  console.log(replacementClasses);
-
   // Group attendance by sectionId -> date (day of month) -> status
   const attendanceMap: Record<string, Record<number, string>> = {};
   attendanceRecords.forEach((record) => {
