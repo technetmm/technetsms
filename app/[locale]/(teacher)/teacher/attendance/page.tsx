@@ -371,10 +371,8 @@ export default function TeacherAttendancePage() {
                           const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
                           const hasTimetable =
                             timetableMap[section.id]?.has(dayOfWeekStr);
-                          // const isReplacement =
-                          //   sectionReplacements?.has(day) ?? false;
                           const isReplacement =
-                            status === "PRESENT" && !hasTimetable;
+                            sectionReplacements?.has(day) ?? false;
                           if (
                             status === AttendanceStatus.PRESENT &&
                             isReplacement
