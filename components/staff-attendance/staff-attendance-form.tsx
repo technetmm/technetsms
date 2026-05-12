@@ -39,6 +39,7 @@ import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 const initialState: StaffAttendanceActionState = { status: "idle" };
 
 type Option = { id: string; name: string };
+type SectionOption = Option & { requiresLeaveStatus?: boolean };
 
 type Props = {
   action: (
@@ -63,15 +64,24 @@ export function StaffAttendanceForm({ action, staff }: Props) {
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus>(
     AttendanceStatus.PRESENT,
   );
-  const [filteredSections, setFilteredSections] = useState<Option[]>([]);
+  const [selectedSectionId, setSelectedSectionId] = useState("");
+  const [filteredSections, setFilteredSections] = useState<SectionOption[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+  const selectedSection = filteredSections.find(
+    (section) => section.id === selectedSectionId,
+  );
+  const isCancelledOnlyClass = Boolean(selectedSection?.requiresLeaveStatus);
+  const displayedStatus = isCancelledOnlyClass
+    ? AttendanceStatus.LEAVE
+    : selectedStatus;
 
   const resetForm = useCallback(() => {
     setRemarkLength(0);
     setSelectedStaff(null);
     setSelectedDate(today);
     setSelectedStatus(AttendanceStatus.PRESENT);
+    setSelectedSectionId("");
     setFilteredSections([]);
   }, [today]);
 
@@ -113,9 +123,11 @@ export function StaffAttendanceForm({ action, staff }: Props) {
         );
 
         setFilteredSections(staffSections);
+        setSelectedSectionId("");
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
+        setSelectedSectionId("");
       }
     };
 
@@ -172,6 +184,8 @@ export function StaffAttendanceForm({ action, staff }: Props) {
               name="sectionId"
               id="formSectionId"
               className="w-full"
+              value={selectedSectionId}
+              onChange={(event) => setSelectedSectionId(event.target.value)}
               disabled={
                 !selectedStaff || !selectedDate || filteredSections.length === 0
               }
@@ -189,12 +203,20 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
+            {isCancelledOnlyClass ? (
+              <input
+                type="hidden"
+                name="status"
+                value={AttendanceStatus.LEAVE}
+              />
+            ) : null}
             <Select
-              name="status"
-              value={selectedStatus}
+              name={isCancelledOnlyClass ? undefined : "status"}
+              value={displayedStatus}
               onValueChange={(value) =>
                 setSelectedStatus(value as AttendanceStatus)
               }
+              disabled={isCancelledOnlyClass}
             >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />

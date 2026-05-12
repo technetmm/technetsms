@@ -1089,7 +1089,6 @@ export function DragDropWeekTimetable({
                   setCancelDate(value);
                 }}
                 disabled={pending}
-                min={cancelDate}
                 step={7}
               />
               {slotToCancel ? (

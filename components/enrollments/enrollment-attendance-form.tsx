@@ -43,6 +43,7 @@ const initialState: EnrollmentActionState = { status: "idle" };
 type Option = {
   id: string;
   name: string;
+  requiresLeaveStatus?: boolean;
 };
 
 export function EnrollmentAttendanceForm({
@@ -63,16 +64,25 @@ export function EnrollmentAttendanceForm({
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
   const [selectedStatus, setSelectedStatus] =
     useState<AttendanceStatus>("PRESENT");
+  const [selectedSectionId, setSelectedSectionId] = useState("");
 
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+  const selectedSection = filteredSections.find(
+    (section) => section.id === selectedSectionId,
+  );
+  const isCancelledOnlyClass = Boolean(selectedSection?.requiresLeaveStatus);
+  const displayedStatus = isCancelledOnlyClass
+    ? AttendanceStatus.LEAVE
+    : selectedStatus;
 
   const resetForm = useCallback(() => {
     setRemarkLength(0);
     setSelectedStudent(null);
     setSelectedDate(defaultDate);
     setFilteredSections([]);
+    setSelectedSectionId("");
     setSelectedStatus("PRESENT");
   }, [defaultDate]);
 
@@ -96,9 +106,11 @@ export function EnrollmentAttendanceForm({
         );
 
         setFilteredSections(studentSections);
+        setSelectedSectionId("");
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
+        setSelectedSectionId("");
       }
     };
 
@@ -178,6 +190,8 @@ export function EnrollmentAttendanceForm({
               id="formSectionId"
               disabled={!selectedStudent || filteredSections.length === 0}
               className="w-full"
+              value={selectedSectionId}
+              onChange={(event) => setSelectedSectionId(event.target.value)}
             >
               <NativeSelectOption value="">
                 {t("selectSection")}
@@ -192,12 +206,20 @@ export function EnrollmentAttendanceForm({
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
+            {isCancelledOnlyClass ? (
+              <input
+                type="hidden"
+                name="status"
+                value={AttendanceStatus.LEAVE}
+              />
+            ) : null}
             <Select
-              name="status"
-              value={selectedStatus}
+              name={isCancelledOnlyClass ? undefined : "status"}
+              value={displayedStatus}
               onValueChange={(value) =>
                 setSelectedStatus(value as AttendanceStatus)
               }
+              disabled={isCancelledOnlyClass}
             >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
