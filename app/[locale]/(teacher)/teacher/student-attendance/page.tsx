@@ -25,7 +25,6 @@ export default async function TeacherAttendancePage({
   searchParams: Promise<{
     studentId?: string;
     sectionId?: string;
-    date?: string;
     q?: string;
     status?: string;
     dateFrom?: string;
@@ -58,7 +57,6 @@ export default async function TeacherAttendancePage({
       filters: {
         studentId: params.studentId || undefined,
         sectionId: params.sectionId || undefined,
-        date: params.date ? new Date(`${params.date}T00:00:00Z`) : undefined,
         q,
         status,
         dateFrom,
@@ -91,7 +89,6 @@ export default async function TeacherAttendancePage({
             studentId={params.studentId}
             sectionId={params.sectionId}
             status={status}
-            date={params.date}
             dateFrom={params.dateFrom}
             dateTo={params.dateTo}
             students={formOptions.students}
@@ -108,7 +105,6 @@ export default async function TeacherAttendancePage({
         searchParams={{
           studentId: params.studentId,
           sectionId: params.sectionId,
-          date: params.date,
           q: params.q,
           status: params.status,
           dateFrom: params.dateFrom,

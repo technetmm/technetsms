@@ -35,6 +35,7 @@ import {
   updateReplacementClass,
 } from "@/lib/replacement-class";
 import { UserRole } from "@/app/generated/prisma/enums";
+import { getAppStartOfDayUtc } from "@/lib/app-time";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
@@ -66,6 +67,7 @@ export async function getTimetable(
 ) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
+  const today = getAppStartOfDayUtc();
 
   return prisma.timetable.findMany({
     where: {
@@ -94,6 +96,11 @@ export async function getTimetable(
         },
       },
       cancellations: {
+        where: {
+          cancelDate: {
+            gte: today,
+          },
+        },
         select: {
           id: true,
           cancelDate: true,
@@ -891,7 +898,10 @@ export async function updateReplacementClassAsAdmin(input: {
   return { status: "success" as const, message: "Replacement class updated.", msgID: Date.now() };
 }
 
-export async function getReplacementClasses(filters?: { staffId?: string }) {
+export async function getReplacementClasses(filters?: {
+  staffId?: string;
+  replacementDateFrom?: Date;
+}) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
@@ -899,6 +909,9 @@ export async function getReplacementClasses(filters?: { staffId?: string }) {
     where: {
       schoolId,
       ...(filters?.staffId ? { staffId: filters.staffId } : {}),
+      ...(filters?.replacementDateFrom
+        ? { replacementDate: { gte: filters.replacementDateFrom } }
+        : {}),
     },
     orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
     select: {

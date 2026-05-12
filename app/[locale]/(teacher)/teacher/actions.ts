@@ -27,15 +27,6 @@ import {
   timetablePdfRows,
 } from "@/lib/export/timetable";
 import { getLocale } from "next-intl/server";
-import {
-  cancelTimetableClassOccurrence,
-  undoTimetableClassCancellation,
-} from "@/lib/class-cancel";
-import {
-  createReplacementClass,
-  deleteReplacementClass,
-  updateReplacementClass,
-} from "@/lib/replacement-class";
 import { replacementClassCreateSchema } from "@/lib/validators";
 import {
   hasActiveClassForSectionOnDate,
@@ -564,13 +555,18 @@ export async function updateReplacementClassAsTeacher(input: {
   return { status: "success" as const, message: "Update request submitted to admin for approval.", msgID: Date.now() };
 }
 
-export async function getTeacherReplacementClasses() {
+export async function getTeacherReplacementClasses(filters?: {
+  replacementDateFrom?: Date;
+}) {
   const scope = await getTeacherScope();
   if (!scope.schoolId || !scope.staffId) return [];
   return prisma.replacementClass.findMany({
     where: {
       schoolId: scope.schoolId,
       staffId: scope.staffId,
+      ...(filters?.replacementDateFrom
+        ? { replacementDate: { gte: filters.replacementDateFrom } }
+        : {}),
     },
     orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
     select: {
@@ -692,10 +688,13 @@ export async function getTeacherAttendance(month?: number, year?: number) {
   const targetMonth = month ?? now.getMonth() + 1;
   const targetYear = year ?? now.getFullYear();
 
-  const startDate = new Date(targetYear, targetMonth - 1, 1);
-  const endDate = new Date(targetYear, targetMonth, 0, 23, 59, 59);
+  const startDate = new Date(Date.UTC(targetYear, targetMonth - 1, 1));
+  const endDate = new Date(
+    Date.UTC(targetYear, targetMonth, 0, 23, 59, 59, 999),
+  );
 
-  const [attendanceList, attendanceStats] = await Promise.all([
+  const [attendanceList, attendanceStats, sections, timetables, replacementClasses] =
+    await Promise.all([
     prisma.staffAttendance.findMany({
       where: {
         schoolId: scope.schoolId,
@@ -726,6 +725,50 @@ export async function getTeacherAttendance(month?: number, year?: number) {
       },
       _count: true,
     }),
+    prisma.sectionStaff.findMany({
+      where: {
+        staffId: scope.staffId,
+        section: { schoolId: scope.schoolId },
+      },
+      orderBy: [
+        { section: { class: { name: "asc" } } },
+        { section: { name: "asc" } },
+      ],
+      select: {
+        section: {
+          select: {
+            id: true,
+            name: true,
+            class: { select: { name: true } },
+          },
+        },
+      },
+    }),
+    prisma.timetable.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+      },
+      select: {
+        sectionId: true,
+        dayOfWeek: true,
+      },
+    }),
+    prisma.replacementClass.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        replacementDate: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      select: {
+        id: true,
+        sectionId: true,
+        replacementDate: true,
+      },
+    }),
   ]);
 
   const stats = attendanceStats.reduce(
@@ -738,6 +781,13 @@ export async function getTeacherAttendance(month?: number, year?: number) {
 
   return {
     attendanceList,
+    sections: sections.map(({ section }) => ({
+      id: section.id,
+      name: section.name,
+      className: section.class.name,
+    })),
+    timetables,
+    replacementClasses,
     stats,
     month: targetMonth,
     year: targetYear,

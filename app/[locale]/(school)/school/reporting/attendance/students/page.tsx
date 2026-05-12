@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ExportStudentAttendanceButton } from "./export-button";
 
 export default async function StudentAttendanceReportPage({
   searchParams,
@@ -49,6 +50,7 @@ export default async function StudentAttendanceReportPage({
     className: string;
     enrollmentId: string;
   }[] = [];
+  let studentName = "";
   let attendanceRecords: any[] = [];
   let timetables: { sectionId: string; dayOfWeek: string }[] = [];
 
@@ -67,6 +69,7 @@ export default async function StudentAttendanceReportPage({
     });
 
     if (studentWithEnrollments) {
+      studentName = studentWithEnrollments.name;
       sections = studentWithEnrollments.enrollments.map((e) => ({
         id: e.section.id,
         name: e.section.name,
@@ -152,12 +155,25 @@ export default async function StudentAttendanceReportPage({
         description={t("reports.studentAttendance.description")}
       />
 
-      <div className="flex items-center gap-4 mb-4">
-        <StudentFilter studentList={studentList} defaultStudentId={studentId} />
-        <MonthYearFilter
-          defaultMonth={currentMonth}
-          defaultYear={currentYear}
-        />
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          <StudentFilter studentList={studentList} defaultStudentId={studentId} />
+          <MonthYearFilter
+            defaultMonth={currentMonth}
+            defaultYear={currentYear}
+          />
+        </div>
+        {studentId && sections.length > 0 && (
+          <ExportStudentAttendanceButton
+            studentName={studentName}
+            sections={sections}
+            attendanceMap={attendanceMap}
+            timetableMap={timetableMap}
+            daysArray={daysArray}
+            month={month}
+            year={year}
+          />
+        )}
       </div>
 
       <div className="rounded-md border overflow-x-auto bg-card">

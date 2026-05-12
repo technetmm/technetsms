@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -76,7 +76,7 @@ export function ReplacementClassForm({
         }}
       >
         <div className="space-y-2">
-          <Label htmlFor="timetableId">Cancelled timetable slot</Label>
+          <Label htmlFor="timetableId">Timetable slot</Label>
           <select
             id="timetableId"
             className="w-full rounded-md border bg-background px-3 py-2 text-sm"
@@ -107,7 +107,7 @@ export function ReplacementClassForm({
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="originalDate">Original cancelled date</Label>
+            <Label htmlFor="originalDate">Original class date</Label>
             <Input
               id="originalDate"
               type="date"

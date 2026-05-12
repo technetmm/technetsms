@@ -60,6 +60,11 @@ export function getAppIsoDate(now = new Date()) {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+export function getAppStartOfDayUtc(now = new Date()) {
+  const { year, month, day } = getAppDateTimeParts(now);
+  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+}
+
 export function getAppStartOfMonthUtc(now = new Date()) {
   const { year, month } = getAppDateTimeParts(now);
   return new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));

@@ -367,7 +367,7 @@ export function TimetableGrid({
                                   >
                                     Remove replacement class
                                   </ContextMenuItem>
-                                ) : slot.isCancelled ? (
+                                ) : (
                                   <ContextMenuItem
                                     onClick={() => {
                                       setSlotToReplace({
@@ -398,7 +398,7 @@ export function TimetableGrid({
                                   >
                                     Schedule replacement class
                                   </ContextMenuItem>
-                                ) : null}
+                                )}
                                 {!slot.isReplacement ? (
                                   slot.isCancelled ? (
                                     <ContextMenuItem
@@ -508,7 +508,7 @@ export function TimetableGrid({
                                             >
                                               Remove replacement class
                                             </ContextMenuItem>
-                                          ) : slot.isCancelled ? (
+                                          ) : (
                                             <ContextMenuItem
                                               onClick={() => {
                                                 setSlotToReplace({
@@ -545,7 +545,7 @@ export function TimetableGrid({
                                             >
                                               Schedule replacement class
                                             </ContextMenuItem>
-                                          ) : null}
+                                          )}
                                           {!slot.isReplacement ? (
                                             slot.isCancelled ? (
                                               <ContextMenuItem
@@ -758,13 +758,13 @@ export function TimetableGrid({
           <AlertDialogHeader>
             <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
             <AlertDialogDescription>
-              Create a temporary replacement class for this cancelled class.
+              Create a temporary replacement class for this timetable slot.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">
-                Original cancelled date
+                Original class date
               </label>
               <Input
                 type="date"

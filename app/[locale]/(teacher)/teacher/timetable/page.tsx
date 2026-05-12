@@ -16,6 +16,7 @@ import {
   JS_DAY_TO_TIMETABLE_DAY,
 } from "@/lib/timetable-highlight";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
+import { getAppStartOfDayUtc } from "@/lib/app-time";
 
 export default async function TeacherTimetablePage() {
   const [t, scope] = await Promise.all([
@@ -29,6 +30,7 @@ export default async function TeacherTimetablePage() {
 
   const today = new Date().getDay();
   const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
+  const todayDate = getAppStartOfDayUtc();
 
   const [timetableSlots, replacementClasses, pendingRequests] = await Promise.all([
     prisma.timetable.findMany({
@@ -55,6 +57,11 @@ export default async function TeacherTimetablePage() {
           },
         },
         cancellations: {
+          where: {
+            cancelDate: {
+              gte: todayDate,
+            },
+          },
           select: {
             id: true,
             cancelDate: true,
@@ -62,7 +69,7 @@ export default async function TeacherTimetablePage() {
         },
       },
     }),
-    getTeacherReplacementClasses(),
+    getTeacherReplacementClasses({ replacementDateFrom: todayDate }),
     prisma.classActionRequest.findMany({
       where: {
         requestedByUserId: scope.userId,

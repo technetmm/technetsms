@@ -33,6 +33,7 @@ import {
   TvMinimalIcon,
   DollarSignIcon,
   AwardIcon,
+  GalleryVerticalEnd,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -163,7 +164,7 @@ export function AppSidebar({
         {
           title: "Class Requests",
           url: "/school/class-action-requests",
-          icon: <ListChecksIcon />,
+          icon: <GalleryVerticalEnd />,
         },
       ],
     },
@@ -233,11 +234,11 @@ export function AppSidebar({
           url: "/teacher/timetable",
           icon: <CalendarClockIcon />,
         },
-        // {
-        //   title: t("items.attendance"),
-        //   url: "/teacher/attendance",
-        //   icon: <CalendarDaysIcon />,
-        // },
+        {
+          title: t("items.attendance"),
+          url: "/teacher/attendance",
+          icon: <CalendarDaysIcon />,
+        },
         {
           title: t("items.studentAttendance"),
           url: "/teacher/student-attendance",
@@ -246,7 +247,7 @@ export function AppSidebar({
         {
           title: "My Requests",
           url: "/teacher/requests",
-          icon: <ListChecksIcon />,
+          icon: <GalleryVerticalEnd />,
         },
       ],
     },
@@ -266,11 +267,11 @@ export function AppSidebar({
           url: "/student/timetable",
           icon: <CalendarClockIcon />,
         },
-        // {
-        //   title: t("items.attendance"),
-        //   url: "/student/attendance",
-        //   icon: <CalendarDaysIcon />,
-        // },
+        {
+          title: t("items.attendance"),
+          url: "/student/attendance",
+          icon: <CalendarDaysIcon />,
+        },
       ],
     },
     {
