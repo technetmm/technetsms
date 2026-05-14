@@ -171,6 +171,12 @@ export default function TeacherAttendancePage() {
   ).getUTCDate();
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const currentDate = new Date();
+  const today =
+    selectedMonth === currentDate.getMonth() + 1 &&
+    selectedYear === currentDate.getFullYear()
+      ? currentDate.getDate()
+      : null;
 
   const months = [
     "January",
@@ -320,7 +326,12 @@ export default function TeacherAttendancePage() {
                     </TableHead>
                     {daysArray.map((day) => (
                       <TableHead key={day} className="text-center w-10 px-1">
-                        {day}
+                        <div className="flex flex-col items-center">
+                          <span>{day}</span>
+                          {today === day ? (
+                            <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                          ) : null}
+                        </div>
                       </TableHead>
                     ))}
                     <TableHead className="text-center min-w-15">
