@@ -77,7 +77,7 @@ export function TodaySchedule({
                     </div>
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-2 font-medium">
-                        <span className="min-w-0 break-words">
+                        <span className="min-w-0 wrap-break-word">
                           {timetable.section.name}
                         </span>
                         <Badge variant={"outline"} className="shrink-0">
@@ -86,12 +86,12 @@ export function TodaySchedule({
                       </div>
                       <div className="mt-1 text-sm text-muted-foreground">
                         {isStudent && (
-                          <span className="break-words">
+                          <span className="wrap-break-word">
                             {staffNames.join(", ")}
                           </span>
                         )}
                         {isTeacher && (
-                          <span className="break-words">
+                          <span className="wrap-break-word">
                             {studentNames.join(", ")}
                           </span>
                         )}
@@ -102,7 +102,7 @@ export function TodaySchedule({
                                 <div key={name}>{name}</div>
                               ))}
                             </div>
-                            <div className="break-words">
+                            <div className="wrap-break-word">
                               {studentNames.join(", ")}
                             </div>
                           </div>
