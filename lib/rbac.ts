@@ -1,17 +1,20 @@
+import type { Session } from "next-auth";
 import { forbidden, unauthorized } from "next/navigation";
 import { getServerAuth } from "@/auth";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma/client";
 
-async function getSessionUser() {
+async function getSessionUser(): Promise<NonNullable<Session["user"]>> {
   const session = await getServerAuth();
   if (!session?.user?.id) {
     unauthorized();
   }
-  return session.user;
+  return session.user as NonNullable<Session["user"]>;
 }
 
-export async function requireRole(role: UserRole) {
+export async function requireRole(
+  role: UserRole,
+): Promise<NonNullable<Session["user"]>> {
   const user = await getSessionUser();
   if (user.role !== role) {
     forbidden();
@@ -19,19 +22,21 @@ export async function requireRole(role: UserRole) {
   return user;
 }
 
-export async function requireSchool() {
+export async function requireSchool(): Promise<string> {
   const user = await getSessionUser();
   if (!user.schoolId) {
     forbidden();
   }
-  return user.schoolId;
+  return user.schoolId as string;
 }
 
-export async function requireTenant() {
+export async function requireTenant(): Promise<string> {
   return requireSchool();
 }
 
-export async function requireSchoolAdminAccess() {
+export async function requireSchoolAdminAccess(): Promise<
+  NonNullable<Session["user"]>
+> {
   const user = await getSessionUser();
   if (
     user.role !== UserRole.SCHOOL_SUPER_ADMIN &&
@@ -43,7 +48,9 @@ export async function requireSchoolAdminAccess() {
   return user;
 }
 
-export async function requireSuperAdminAccess() {
+export async function requireSuperAdminAccess(): Promise<
+  NonNullable<Session["user"]>
+> {
   const user = await getSessionUser();
   if (user.role !== UserRole.SUPER_ADMIN) {
     forbidden();
@@ -51,7 +58,9 @@ export async function requireSuperAdminAccess() {
   return user;
 }
 
-export async function requireSchoolOwnerAdminAccess() {
+export async function requireSchoolOwnerAdminAccess(): Promise<
+  NonNullable<Session["user"]>
+> {
   const user = await getSessionUser();
   if (
     (user.role !== UserRole.SCHOOL_SUPER_ADMIN &&
