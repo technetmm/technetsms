@@ -14,7 +14,7 @@ export const teacherReminderCron = inngest.createFunction(
 );
 
 export const monthlyInvoiceCron = inngest.createFunction(
-  { id: "monthly-invoice-cron", triggers: [{ cron: "0 * * * *" }] },
+  { id: "monthly-invoice-cron", triggers: [{ cron: "0 0 1 * *" }] },
   async () => {
     return generateMonthlyInvoicesForCurrentPeriod();
   },
