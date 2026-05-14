@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getServerAuth } from "@/auth";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { buildInvoicePdfBuffer } from "@/lib/export/invoice-pdf";
 
 export const runtime = "nodejs";

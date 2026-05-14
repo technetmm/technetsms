@@ -14,7 +14,7 @@ import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { TimetableFilters } from "@/components/timetable/timetable-filters";
 import { getTranslations } from "next-intl/server";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
@@ -75,9 +75,9 @@ export default async function TimetablePage({
         title={t("title")}
         description={t("description")}
         actions={
-            <Button asChild>
-              <Link href="/school/timetable/create">{t("new")}</Link>
-            </Button>
+          <Button asChild>
+            <Link href="/school/timetable/create">{t("new")}</Link>
+          </Button>
         }
       />
       <DragDropWeekTimetable

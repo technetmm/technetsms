@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/app/generated/prisma/client";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { formDataToObject, emptyToUndefined } from "@/lib/form-utils";
 import { staffCreateSchema, staffUpdateSchema } from "@/lib/validators";

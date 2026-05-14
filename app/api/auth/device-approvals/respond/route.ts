@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { SESSION_LOCK_TTL_MS } from "@/lib/auth/session-lock";
 import { finalizeDeviceApprovalRequest } from "@/lib/auth/device-approval-lifecycle";
 import { canApproveDeviceRequest } from "@/lib/auth/device-approval-queue";

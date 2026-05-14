@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parsePageParam } from "@/lib/pagination";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";

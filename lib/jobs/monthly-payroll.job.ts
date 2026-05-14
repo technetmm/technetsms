@@ -1,5 +1,5 @@
 import { Prisma } from "@/app/generated/prisma/client";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { notifyPayrollGenerated } from "@/lib/notifications/school-notifications";
 
 function monthStartUTC(value: Date) {
@@ -40,7 +40,9 @@ export async function generatePayrollForMonth(options?: {
   month?: Date;
   schoolId?: string;
 }) {
-  const month = monthStartUTC(options?.month ?? previousMonthStartUTC(new Date()));
+  const month = monthStartUTC(
+    options?.month ?? previousMonthStartUTC(new Date()),
+  );
   const monthEndExclusive = new Date(
     Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1),
   );
@@ -88,7 +90,10 @@ export async function generatePayrollForMonth(options?: {
         );
 
         for (const timetable of matchingTimetables) {
-          totalHours += getDurationHours(timetable.startTime, timetable.endTime);
+          totalHours += getDurationHours(
+            timetable.startTime,
+            timetable.endTime,
+          );
         }
       }
 
@@ -99,7 +104,9 @@ export async function generatePayrollForMonth(options?: {
         const totalSections = attendanceRecords.filter(
           (attendance) => attendance.status === "PRESENT",
         ).length;
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(totalSections);
+        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(
+          totalSections,
+        );
       } else if (staff.salaryRateType === "PER_DAY") {
         const dayCount = new Set(
           attendanceRecords

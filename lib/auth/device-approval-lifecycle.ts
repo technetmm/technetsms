@@ -1,5 +1,8 @@
-import { prisma } from "@/lib/prisma/client";
-import { createNotification, type NotificationClient } from "@/lib/notifications/notifications";
+import { prisma } from "@/lib/prisma";
+import {
+  createNotification,
+  type NotificationClient,
+} from "@/lib/notifications/notifications";
 
 export type DeviceApprovalOutcome = "APPROVED" | "DENIED" | "EXPIRED";
 

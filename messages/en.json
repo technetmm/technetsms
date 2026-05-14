@@ -932,12 +932,56 @@
       "attendanceRate": "Attendance Rate",
       "present": "Present",
       "absent": "Absent",
-      "lateLeave": "Late / Leave"
+      "lateLeave": "Late / Leave",
+      "activeStudents": "Active Students",
+      "activeStudentsHint": "Students currently marked active.",
+      "activeEnrollments": "Active Enrollments",
+      "activeEnrollmentsHint": "Active section enrollments.",
+      "activeSections": "Sections",
+      "activeSectionsHint": "Sections available in this school.",
+      "activeStaff": "Active Staff",
+      "activeStaffHint": "Staff currently available."
+    },
+    "statusMix": {
+      "title": "Attendance Mix",
+      "present": "Present",
+      "absent": "Absent",
+      "late": "Late",
+      "leave": "Leave"
+    },
+    "sections": {
+      "title": "Top Sections by Attendance",
+      "recorded": "{count} records",
+      "empty": "No attendance records for sections yet."
+    },
+    "attention": {
+      "title": "Needs Attention",
+      "absenceRate": "Absence",
+      "lateRate": "Late",
+      "records": "Records",
+      "score": "{count} pts",
+      "breakdown": "Absent {absent} / Late {late} / Leave {leave}",
+      "empty": "No absence or late patterns in the selected window."
+    },
+    "teachers": {
+      "title": "Teacher Data",
+      "hours": "{count} hr",
+      "columns": {
+        "name": "Teacher",
+        "sections": "Sections",
+        "dayHours": "Hours / Day",
+        "weekHours": "Hours / Week",
+        "monthHours": "Hours / Month",
+        "salary": "Salary",
+        "attendance": "Attendance"
+      },
+      "empty": "No active teachers yet."
     },
     "notes": {
       "title": "Notes",
       "item1": "Counts include all sections for the selected tenant.",
-      "item2": "Trend shows the last 30 days with recorded attendance."
+      "item2": "Trend shows the last 30 days with recorded attendance.",
+      "item3": "Needs attention ranks absences higher than late arrivals or leave."
     }
   },
   "DeviceApprovalsPage": {

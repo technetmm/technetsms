@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 type PushSubscriptionBody = {
   token?: string;
@@ -14,11 +14,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json().catch(() => ({}))) as PushSubscriptionBody;
+  const payload = (await request
+    .json()
+    .catch(() => ({}))) as PushSubscriptionBody;
   const fcmToken = payload.token?.trim();
 
   if (!fcmToken) {
-    return NextResponse.json({ error: "Invalid subscription payload" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid subscription payload" },
+      { status: 400 },
+    );
   }
 
   await prisma.pushSubscription.upsert({
@@ -45,7 +50,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json().catch(() => ({}))) as PushSubscriptionBody;
+  const payload = (await request
+    .json()
+    .catch(() => ({}))) as PushSubscriptionBody;
   const fcmToken = payload.token?.trim();
 
   if (fcmToken) {

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { getTranslations } from "next-intl/server";
 import { MonthYearFilter } from "@/components/reporting/month-year-filter";
 import { StudentFilter } from "@/components/reporting/student-filter";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import {
   Table,
   TableBody,
@@ -24,8 +24,9 @@ export default async function StudentAttendanceReportPage({
   const t = await getTranslations("ReportingPage");
 
   const params = await searchParams;
-  const currentMonth = new Date().getMonth() + 1;
-  const currentYear = new Date().getFullYear();
+  const currentDate = new Date();
+  const currentMonth = currentDate.getMonth() + 1;
+  const currentYear = currentDate.getFullYear();
 
   const month = params.month ? parseInt(params.month) : currentMonth;
   const year = params.year ? parseInt(params.year) : currentYear;
@@ -177,6 +178,10 @@ export default async function StudentAttendanceReportPage({
 
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const today =
+    month === currentMonth && year === currentYear
+      ? currentDate.getDate()
+      : null;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -218,7 +223,12 @@ export default async function StudentAttendanceReportPage({
               </TableHead>
               {daysArray.map((day) => (
                 <TableHead key={day} className="text-center w-10 px-1">
-                  {day}
+                  <div className="flex flex-col items-center">
+                    <span>{day}</span>
+                    {today === day ? (
+                      <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                    ) : null}
+                  </div>
                 </TableHead>
               ))}
               <TableHead className="text-center min-w-15">Present</TableHead>

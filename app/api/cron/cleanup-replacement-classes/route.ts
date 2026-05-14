@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { cleanupExpiredReplacementClasses } from "@/lib/replacement-class";
 import { cleanupExpiredCancellations } from "@/lib/class-cancel";
 
