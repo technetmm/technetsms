@@ -49,57 +49,64 @@ export function TodaySchedule({
               const slotState = nowContext
                 ? getTimetableSlotState(timetable, nowContext)
                 : "default";
+              const isStudent = session.user.role === UserRole.STUDENT;
+              const isTeacher = session.user.role === UserRole.TEACHER;
+              const isSchoolAdmin =
+                session.user.role === UserRole.SCHOOL_ADMIN ||
+                session.user.role === UserRole.SCHOOL_SUPER_ADMIN;
+              const staffNames = timetable.section.staffMappings.map((s) =>
+                teacherNameFormatter(s.staff.name, s.staff.gender),
+              );
+              const studentNames = timetable.section.enrollments.map(
+                (e) => e.student.name,
+              );
 
               return (
                 <div
                   key={timetable.id}
                   className={cn(
-                    "flex items-center justify-between p-4 rounded-lg border cursor-pointer hover:bg-muted",
+                    "flex flex-col gap-4 rounded-lg border p-4 hover:bg-muted sm:flex-row sm:items-center sm:justify-between",
                     getTimetableSlotBackgroundClass(slotState),
                   )}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="text-center">
-                      <div className="text-lg font-medium">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="w-16 shrink-0 text-center sm:w-20">
+                      <div className="text-lg font-medium leading-tight">
                         {formatTimetableTime(timetable.startTime, locale)}
                       </div>
                     </div>
-                    <div>
-                      <div className="font-medium">
-                        {timetable.section.name}
-                        <Badge variant={"outline"} className="ml-2">
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 font-medium">
+                        <span className="min-w-0 break-words">
+                          {timetable.section.name}
+                        </span>
+                        <Badge variant={"outline"} className="shrink-0">
                           {timetable.section.class.name}
                         </Badge>
                       </div>
-                      <div className="text-sm text-muted-foreground">
-                        {session?.user.role === UserRole.STUDENT
-                          ? `${timetable.section.staffMappings.map((s) => (s.staff.gender === "MALE" ? "Sir. " + s.staff.name : "Tr. " + s.staff.name)).join(", ")}`
-                          : session?.user.role === UserRole.TEACHER
-                            ? `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`
-                            : null}
-                        {session?.user.role === UserRole.SCHOOL_ADMIN ||
-                          (session.user.role ===
-                            UserRole.SCHOOL_SUPER_ADMIN && (
+                      <div className="mt-1 text-sm text-muted-foreground">
+                        {isStudent && (
+                          <span className="break-words">
+                            {staffNames.join(", ")}
+                          </span>
+                        )}
+                        {isTeacher && (
+                          <span className="break-words">
+                            {studentNames.join(", ")}
+                          </span>
+                        )}
+                        {isSchoolAdmin && (
+                          <div className="space-y-1">
                             <div>
-                              <div>
-                                {timetable.section.staffMappings
-                                  .map((s) =>
-                                    teacherNameFormatter(
-                                      s.staff.name,
-                                      s.staff.gender,
-                                    ),
-                                  )
-                                  .map((name) => (
-                                    <div key={name}>{name}</div>
-                                  ))}
-                              </div>
-                              <div>
-                                {timetable.section.enrollments
-                                  .map((e) => e.student.name)
-                                  .join(", ")}
-                              </div>
+                              {staffNames.map((name) => (
+                                <div key={name}>{name}</div>
+                              ))}
                             </div>
-                          ))}
+                            <div className="break-words">
+                              {studentNames.join(", ")}
+                            </div>
+                          </div>
+                        )}
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">
@@ -108,7 +115,7 @@ export function TodaySchedule({
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 pl-20 sm:justify-end sm:pl-0">
                     {timetable.section.meetingLink && (
                       <Link
                         href={timetable.section.meetingLink}
