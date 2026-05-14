@@ -940,12 +940,56 @@
       "attendanceRate": "တက်ရောက်မှုနှုန်း",
       "present": "တက်ရောက်",
       "absent": "ပျက်ကွက်",
-      "lateLeave": "နောက်ကျ / ခွင့်"
+      "lateLeave": "နောက်ကျ / ခွင့်",
+      "activeStudents": "Active ကျောင်းသားများ",
+      "activeStudentsHint": "လက်ရှိ active အဖြစ် သတ်မှတ်ထားသော ကျောင်းသားများ။",
+      "activeEnrollments": "Active အပ်နှံမှုများ",
+      "activeEnrollmentsHint": "Active ဖြစ်နေသော section အပ်နှံမှုများ။",
+      "activeSections": "Section များ",
+      "activeSectionsHint": "ဤကျောင်းရှိ section များ။",
+      "activeStaff": "Active ဝန်ထမ်းများ",
+      "activeStaffHint": "လက်ရှိ တာဝန်ထမ်းဆောင်နေသော ဝန်ထမ်းများ။"
+    },
+    "statusMix": {
+      "title": "တက်ရောက်မှု အချိုး",
+      "present": "တက်ရောက်",
+      "absent": "ပျက်ကွက်",
+      "late": "နောက်ကျ",
+      "leave": "ခွင့်"
+    },
+    "sections": {
+      "title": "တက်ရောက်မှု အကောင်းဆုံး Section များ",
+      "recorded": "မှတ်တမ်း {count} ခု",
+      "empty": "Section များအတွက် တက်ရောက်မှုမှတ်တမ်း မရှိသေးပါ။"
+    },
+    "attention": {
+      "title": "သတိပြုရန်",
+      "absenceRate": "ပျက်ကွက်",
+      "lateRate": "နောက်ကျ",
+      "records": "မှတ်တမ်းများ",
+      "score": "{count} မှတ်",
+      "breakdown": "ပျက်ကွက် {absent} / နောက်ကျ {late} / ခွင့် {leave}",
+      "empty": "ရွေးချယ်ထားသောကာလအတွင်း ပျက်ကွက် သို့မဟုတ် နောက်ကျ pattern မရှိပါ။"
+    },
+    "teachers": {
+      "title": "ဆရာ Data",
+      "hours": "{count} နာရီ",
+      "columns": {
+        "name": "ဆရာ",
+        "sections": "Section များ",
+        "dayHours": "တစ်ရက် နာရီ",
+        "weekHours": "တစ်ပတ် နာရီ",
+        "monthHours": "တစ်လ နာရီ",
+        "salary": "လစာ",
+        "attendance": "တက်ရောက်မှု"
+      },
+      "empty": "Active ဆရာ မရှိသေးပါ။"
     },
     "notes": {
       "title": "မှတ်ချက်များ",
       "item1": "Count တွင် ရွေးချယ်ထားသော tenant ၏ section အားလုံး ပါဝင်သည်။",
-      "item2": "Trend သည် မှတ်တမ်းရှိသော နောက်ဆုံးရက် 30 ကို ပြသသည်။"
+      "item2": "Trend သည် မှတ်တမ်းရှိသော နောက်ဆုံးရက် 30 ကို ပြသသည်။",
+      "item3": "သတိပြုရန်စာရင်းတွင် ပျက်ကွက်မှုကို နောက်ကျခြင်း သို့မဟုတ် ခွင့်ထက် ပိုမိုအလေးပေးတွက်ထားသည်။"
     }
   },
   "DeviceApprovalsPage": {

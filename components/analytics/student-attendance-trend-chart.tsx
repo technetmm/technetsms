@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -35,7 +36,12 @@ export function StudentAttendanceTrendChart({
           <LineChart data={data} margin={{ top: 10, right: 12, left: 0 }}>
             <XAxis dataKey="day" stroke="var(--muted-foreground)" />
             <YAxis stroke="var(--muted-foreground)" allowDecimals={false} />
-            <Tooltip />
+            <Tooltip
+              contentStyle={{
+                background: "var(--background)",
+              }}
+            />
+            <Legend />
             <Line
               type="monotone"
               dataKey="present"
