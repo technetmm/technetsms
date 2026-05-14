@@ -31,6 +31,13 @@ function isActivePath(pathname: string, url: string) {
 
 function NavItems({ items, locale }: { items: NavItem[]; locale?: AppLocale }) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const closeMobileSidebar = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   return (
     <SidebarMenuSub>
@@ -41,7 +48,7 @@ function NavItems({ items, locale }: { items: NavItem[]; locale?: AppLocale }) {
             isActive={isActivePath(pathname, item.url)}
             locale={locale}
           >
-            <Link href={item.url}>
+            <Link href={item.url} onClick={closeMobileSidebar}>
               {item.icon}
               {item.title}
             </Link>

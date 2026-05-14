@@ -13,6 +13,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   CalendarDaysIcon,
@@ -61,6 +62,7 @@ export function AppSidebar({
     !!schoolId;
   const isTeacher = role === UserRole.TEACHER;
   const isStudent = role === UserRole.STUDENT;
+  const { isMobile, setOpenMobile } = useSidebar();
   const homeHref = isPlatform
     ? "/platform/dashboard"
     : isTeacher
@@ -71,6 +73,11 @@ export function AppSidebar({
   const subtitle = isPlatform
     ? t("platform")
     : schoolName?.trim() || t("school");
+  const closeMobileSidebar = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const schoolNavGroups = [
     {
@@ -330,7 +337,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href={homeHref}>
+              <Link href={homeHref} onClick={closeMobileSidebar}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                   <LayoutDashboardIcon className="size-4" />
                 </div>

@@ -1,13 +1,6 @@
+import type { Session } from "next-auth";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
-
-type SessionLike = {
-  user?: {
-    id?: string;
-    role?: UserRole;
-    schoolId?: string | null;
-  };
-};
 
 const schoolScopedModels = new Set([
   "tenant",
@@ -30,19 +23,24 @@ const schoolScopedModels = new Set([
 function mergeWhereWithSchool(
   where: Record<string, unknown> | undefined,
   schoolId: string,
-) {
+): Record<string, unknown> {
   if (!where) return { schoolId };
-  if ("schoolId" in where) return where;
+  if ("schoolId" in where) return where as Record<string, unknown>;
   return { ...where, schoolId };
 }
 
-export function getPrismaClient(session: SessionLike) {
-  const role = session.user?.role;
-  const schoolId = session.user?.schoolId ?? null;
+export function getPrismaClient(session: Session | null) {
+  const role = session?.user?.role as UserRole | undefined;
+  const schoolId =
+    (session?.user?.schoolId as string | null | undefined) ?? null;
   const isSuperAdmin = role === UserRole.SUPER_ADMIN;
 
   if (isSuperAdmin) {
     return prisma;
+  }
+
+  if (!session || !session.user) {
+    throw new Error("Authentication required to resolve Prisma client.");
   }
 
   if (!schoolId) {
