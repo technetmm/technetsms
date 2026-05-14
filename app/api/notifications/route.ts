@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;

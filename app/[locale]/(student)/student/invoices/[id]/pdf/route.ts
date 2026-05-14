@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { requireRole } from "@/lib/permissions";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { buildInvoicePdfBuffer } from "@/lib/export/invoice-pdf";
 
 export const runtime = "nodejs";

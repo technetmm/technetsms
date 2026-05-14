@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { ReplacementClassForm } from "@/components/shared/replacement-class-form";
 import { updateReplacementClassAsAdmin } from "@/app/(school)/school/timetable/actions";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 
 export default async function EditSchoolReplacementClassPage({
@@ -63,7 +63,9 @@ export default async function EditSchoolReplacementClassPage({
           id: replacement.id,
           timetableId: replacement.timetableId,
           originalDate: replacement.originalDate.toISOString().slice(0, 10),
-          replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+          replacementDate: replacement.replacementDate
+            .toISOString()
+            .slice(0, 10),
           startTime: replacement.startTime,
           endTime: replacement.endTime,
           room: replacement.room ?? undefined,

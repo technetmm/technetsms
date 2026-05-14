@@ -4,7 +4,7 @@ import { generatePayrollForMonth } from "@/lib/jobs/monthly-payroll.job";
 import { dispatchTeacherReminders } from "@/lib/jobs/teacher-reminder.job";
 import { cleanupExpiredReplacementClasses } from "@/lib/replacement-class";
 import { cleanupExpiredCancellations } from "@/lib/class-cancel";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 export const teacherReminderCron = inngest.createFunction(
   { id: "teacher-reminder-cron", triggers: [{ cron: "* * * * *" }] },
@@ -34,7 +34,7 @@ export const cleanupTimetableCron = inngest.createFunction(
       cleanupExpiredReplacementClasses(prisma),
       cleanupExpiredCancellations(prisma),
     ]);
-    
+
     return {
       replacementClasses: replacementResult,
       cancellations: cancellationResult,

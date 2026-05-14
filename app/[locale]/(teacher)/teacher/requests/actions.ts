@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { requireRole } from "@/lib/permissions";
 

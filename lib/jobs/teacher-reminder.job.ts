@@ -6,7 +6,7 @@ import {
 } from "@/app/generated/prisma/enums";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { createNotification } from "@/lib/notifications/notifications";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
 import { timeToMinutes } from "@/lib/time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";

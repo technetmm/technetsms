@@ -1,7 +1,7 @@
 import { forbidden, unauthorized } from "next/navigation";
 import { getServerAuth } from "@/auth";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 async function getSessionUser() {
   const session = await getServerAuth();
