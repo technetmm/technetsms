@@ -2,7 +2,7 @@
 
 import bcrypt from "bcryptjs";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { formDataToObject, emptyToUndefined } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";

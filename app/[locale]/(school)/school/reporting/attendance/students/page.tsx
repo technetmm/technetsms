@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { getTranslations } from "next-intl/server";
 import { MonthYearFilter } from "@/components/reporting/month-year-filter";
 import { StudentFilter } from "@/components/reporting/student-filter";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import {
   Table,
   TableBody,

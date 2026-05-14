@@ -1,5 +1,5 @@
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { paginateQuery } from "@/lib/pagination";
 
 export type DeviceApprovalApprover = {

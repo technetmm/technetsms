@@ -1,7 +1,10 @@
 import { PageHeader } from "@/components/shared/page-header";
 import { ReplacementClassForm } from "@/components/shared/replacement-class-form";
-import { createReplacementClassAsTeacher, requireTeacherAccess } from "@/app/(teacher)/teacher/actions";
-import { prisma } from "@/lib/prisma/client";
+import {
+  createReplacementClassAsTeacher,
+  requireTeacherAccess,
+} from "@/app/(teacher)/teacher/actions";
+import { prisma } from "@/lib/prisma";
 
 export default async function CreateTeacherReplacementClassPage() {
   const scope = await requireTeacherAccess();

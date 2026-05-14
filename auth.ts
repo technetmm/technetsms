@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import {
   buildDeviceApprovalError,
   DEVICE_APPROVAL_DENIED_CODE,
@@ -46,7 +46,10 @@ import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
 import { UserRole } from "./app/generated/prisma/enums";
-import { createRoleBasedNotifications, createUniqueNotification } from "@/lib/notifications/creator";
+import {
+  createRoleBasedNotifications,
+  createUniqueNotification,
+} from "@/lib/notifications/creator";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -115,8 +118,7 @@ type SessionLockState = {
 };
 
 function isRecoverablePrismaConnectionError(error: unknown) {
-  const message =
-    error instanceof Error ? error.message : String(error ?? "");
+  const message = error instanceof Error ? error.message : String(error ?? "");
 
   return (
     message.includes("Server has closed the connection") ||
@@ -574,11 +576,13 @@ export const authOptions: NextAuthOptions = {
         try {
           const userName = (user as typeof user & { name?: string }).name;
           const userRole = user.role as UserRole;
-          
+
           // Create role-based notifications asynchronously (don't block auth)
-          createRoleBasedNotifications(user.id, userRole, userName).catch((error) => {
-            console.error("Failed to create sign-in notifications:", error);
-          });
+          createRoleBasedNotifications(user.id, userRole, userName).catch(
+            (error) => {
+              console.error("Failed to create sign-in notifications:", error);
+            },
+          );
         } catch (error) {
           console.error("Error creating sign-in notifications:", error);
         }
@@ -614,10 +618,13 @@ export const authOptions: NextAuthOptions = {
           throw error;
         }
 
-        console.error("Skipped session lock check after database reconnect error", {
-          userId: tokenUserId,
-          error,
-        });
+        console.error(
+          "Skipped session lock check after database reconnect error",
+          {
+            userId: tokenUserId,
+            error,
+          },
+        );
         return token;
       }
 

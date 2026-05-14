@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

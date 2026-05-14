@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 export async function POST(
   request: NextRequest,
@@ -15,7 +15,10 @@ export async function POST(
 
   const { id } = await context.params;
   if (!id) {
-    return NextResponse.json({ error: "Invalid notification id" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid notification id" },
+      { status: 400 },
+    );
   }
 
   const now = new Date();
@@ -31,7 +34,10 @@ export async function POST(
   });
 
   if (result.count === 0) {
-    return NextResponse.json({ error: "Notification not found" }, { status: 404 });
+    return NextResponse.json(
+      { error: "Notification not found" },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json({ status: "OK" });

@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { Plan, SubscriptionStatus } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { logAction } from "@/lib/audit-log";
 
 export async function createOrUpdateSubscription({

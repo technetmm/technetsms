@@ -2,7 +2,7 @@ import type { Session } from "next-auth";
 import { forbidden, unauthorized } from "next/navigation";
 import { getServerAuth } from "@/auth";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 async function getSessionUser(): Promise<NonNullable<Session["user"]>> {
   const session = await getServerAuth();

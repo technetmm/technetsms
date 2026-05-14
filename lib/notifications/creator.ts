@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { UserRole } from "@/app/generated/prisma/enums";
 
 export interface CreateNotificationData {
@@ -36,7 +36,10 @@ export async function createNotification(data: CreateNotificationData) {
 /**
  * Creates a welcome notification for a new user signing in
  */
-export async function createWelcomeNotification(userId: string, userName?: string) {
+export async function createWelcomeNotification(
+  userId: string,
+  userName?: string,
+) {
   // Check if welcome notification already exists
   const hasExisting = await hasNotificationType(userId, "welcome");
   if (hasExisting) {
@@ -44,7 +47,7 @@ export async function createWelcomeNotification(userId: string, userName?: strin
     return null;
   }
 
-  const welcomeMessage = userName 
+  const welcomeMessage = userName
     ? `Welcome back, ${userName}! You've successfully signed in.`
     : "Welcome back! You've successfully signed in.";
 
@@ -64,9 +67,9 @@ export async function createWelcomeNotification(userId: string, userName?: strin
  * Creates notifications for different user roles on first sign-in
  */
 export async function createRoleBasedNotifications(
-  userId: string, 
+  userId: string,
   userRole: UserRole,
-  userName?: string
+  userName?: string,
 ) {
   const notifications: Promise<any>[] = [];
 
@@ -81,13 +84,14 @@ export async function createRoleBasedNotifications(
           userId,
           type: "onboarding",
           title: "School Setup",
-          message: "Complete your school profile and start adding staff and students.",
+          message:
+            "Complete your school profile and start adding staff and students.",
           metadata: {
             category: "onboarding",
             action: "setup_school",
             priority: "high",
           },
-        })
+        }),
       );
       break;
 
@@ -97,12 +101,13 @@ export async function createRoleBasedNotifications(
           userId,
           type: "dashboard",
           title: "Dashboard Overview",
-          message: "Check your dashboard for recent activities and system updates.",
+          message:
+            "Check your dashboard for recent activities and system updates.",
           metadata: {
             category: "dashboard",
             action: "view_overview",
           },
-        })
+        }),
       );
       break;
 
@@ -117,7 +122,7 @@ export async function createRoleBasedNotifications(
             category: "schedule",
             action: "view_timetable",
           },
-        })
+        }),
       );
       break;
 
@@ -132,15 +137,15 @@ export async function createRoleBasedNotifications(
             category: "enrollment",
             action: "view_courses",
           },
-        })
+        }),
       );
       break;
   }
 
   try {
     const results = await Promise.allSettled(notifications);
-    const successful = results.filter(r => r.status === 'fulfilled').length;
-    const failed = results.filter(r => r.status === 'rejected').length;
+    const successful = results.filter((r) => r.status === "fulfilled").length;
+    const failed = results.filter((r) => r.status === "rejected").length;
 
     if (failed > 0) {
       console.warn(`Created ${successful} notifications, ${failed} failed`);
@@ -156,7 +161,10 @@ export async function createRoleBasedNotifications(
 /**
  * Checks if user has existing notifications of a specific type
  */
-export async function hasNotificationType(userId: string, type: string): Promise<boolean> {
+export async function hasNotificationType(
+  userId: string,
+  type: string,
+): Promise<boolean> {
   try {
     const existingNotification = await prisma.notification.findFirst({
       where: {
@@ -178,7 +186,7 @@ export async function hasNotificationType(userId: string, type: string): Promise
  */
 export async function createUniqueNotification(data: CreateNotificationData) {
   const hasExisting = await hasNotificationType(data.userId, data.type);
-  
+
   if (hasExisting) {
     return null;
   }

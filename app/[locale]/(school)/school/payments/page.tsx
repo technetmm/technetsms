@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireTenantId } from "@/lib/tenant";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/formatter";

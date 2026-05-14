@@ -2,7 +2,7 @@
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import { DayOfWeek, Gender } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
@@ -872,7 +872,9 @@ export async function updateReplacementClassAsAdmin(input: {
   if (!parsed.success || !input.id?.trim()) {
     return {
       status: "error" as const,
-      message: parsed.success ? "Replacement class id is required." : parsed.error.errors[0]?.message,
+      message: parsed.success
+        ? "Replacement class id is required."
+        : parsed.error.errors[0]?.message,
       msgID: Date.now(),
     };
   }
@@ -888,14 +890,21 @@ export async function updateReplacementClassAsAdmin(input: {
   } catch (error) {
     return {
       status: "error" as const,
-      message: error instanceof Error ? error.message : "Unable to update replacement class.",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to update replacement class.",
       msgID: Date.now(),
     };
   }
 
   revalidateLocalizedPath("/school/replacement-classes");
   revalidateLocalizedPath("/school/timetable");
-  return { status: "success" as const, message: "Replacement class updated.", msgID: Date.now() };
+  return {
+    status: "success" as const,
+    message: "Replacement class updated.",
+    msgID: Date.now(),
+  };
 }
 
 export async function getReplacementClasses(filters?: {

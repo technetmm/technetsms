@@ -1,7 +1,7 @@
 "use server";
 
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { APP_TIME_ZONE } from "@/lib/app-time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";

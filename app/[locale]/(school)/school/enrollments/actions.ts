@@ -13,7 +13,7 @@ import {
   UserRole,
 } from "@/app/generated/prisma/enums";
 import { Prisma } from "@/app/generated/prisma/client";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { emptyToNull, formDataToObject } from "@/lib/form-utils";
 import {
   enrollmentAttendanceSchema,

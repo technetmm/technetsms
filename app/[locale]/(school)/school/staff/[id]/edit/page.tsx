@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/shared/page-header";
 import { StaffEditForm } from "@/components/staff/staff-edit-form";
 import { getTranslations } from "next-intl/server";

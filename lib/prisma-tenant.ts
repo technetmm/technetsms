@@ -1,6 +1,6 @@
 import type { Session } from "next-auth";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 const schoolScopedModels = new Set([
   "tenant",

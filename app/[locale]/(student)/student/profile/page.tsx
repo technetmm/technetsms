@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { ProfileOverview } from "@/components/profile/profile-overview";

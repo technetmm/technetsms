@@ -5,7 +5,7 @@ import {
   requireTeacherAccess,
   updateReplacementClassAsTeacher,
 } from "@/app/(teacher)/teacher/actions";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 
 export default async function EditTeacherReplacementClassPage({
   params,
@@ -72,7 +72,9 @@ export default async function EditTeacherReplacementClassPage({
           id: replacement.id,
           timetableId: replacement.timetableId,
           originalDate: replacement.originalDate.toISOString().slice(0, 10),
-          replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+          replacementDate: replacement.replacementDate
+            .toISOString()
+            .slice(0, 10),
           startTime: replacement.startTime,
           endTime: replacement.endTime,
           room: replacement.room ?? undefined,
