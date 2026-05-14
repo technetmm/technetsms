@@ -1,9 +1,7 @@
 import { PageHeader } from "@/components/shared/page-header";
 import { ReplacementClassForm } from "@/components/shared/replacement-class-form";
-import {
-  createReplacementClassAsAdmin,
-} from "@/app/(school)/school/timetable/actions";
-import { prisma } from "@/lib/prisma/client";
+import { createReplacementClassAsAdmin } from "@/app/(school)/school/timetable/actions";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 
 export default async function CreateSchoolReplacementClassPage() {

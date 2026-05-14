@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { sectionMultiStaffSchema } from "@/lib/validators";
@@ -383,8 +383,7 @@ export async function updateSection(
     ),
   ]);
 
-  if (!oldSection)
-    return { status: "error", message: "Section not found." };
+  if (!oldSection) return { status: "error", message: "Section not found." };
   if (!tenantCheck.ok) return { status: "error", message: tenantCheck.message };
 
   const oldStaffIds = oldSection.staffMappings.map((m) => m.staffId);

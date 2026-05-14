@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { StatCard } from "@/components/shared/stat-card";
 import {
@@ -47,8 +47,13 @@ export default async function AnalyticsPage() {
   const map = new Map<string, AttendanceTrendPoint>();
   for (const row of grouped) {
     const key = toYmd(row.date);
-    const existing =
-      map.get(key) ?? { day: key.slice(5), present: 0, absent: 0, late: 0, leave: 0 };
+    const existing = map.get(key) ?? {
+      day: key.slice(5),
+      present: 0,
+      absent: 0,
+      late: 0,
+      leave: 0,
+    };
     const count = row._count._all;
     if (row.status === "PRESENT") existing.present += count;
     if (row.status === "ABSENT") existing.absent += count;
@@ -62,7 +67,10 @@ export default async function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard title={t("stats.attendanceRate")} value={`${rate.toFixed(1)}%`} />
+        <StatCard
+          title={t("stats.attendanceRate")}
+          value={`${rate.toFixed(1)}%`}
+        />
         <StatCard title={t("stats.present")} value={present.toString()} />
         <StatCard title={t("stats.absent")} value={absent.toString()} />
         <StatCard title={t("stats.lateLeave")} value={`${late + leave}`} />
@@ -74,7 +82,9 @@ export default async function AnalyticsPage() {
           title={t("charts.attendanceTrend")}
         />
         <div className="rounded-lg border bg-background p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">{t("notes.title")}</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">
+            {t("notes.title")}
+          </h3>
           <ul className="mt-4 space-y-2 text-sm">
             <li>{t("notes.item1")}</li>
             <li>{t("notes.item2")}</li>

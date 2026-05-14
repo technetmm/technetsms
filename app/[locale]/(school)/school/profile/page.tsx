@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getServerAuth } from "@/auth";
 import { Plan, UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { ProfileOverview } from "@/components/profile/profile-overview";
 import { enumLabel, PLAN_LABELS } from "@/lib/enum-labels";
 import { dateFormatter } from "@/lib/formatter";

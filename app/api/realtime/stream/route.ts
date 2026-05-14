@@ -5,7 +5,7 @@ import {
   getPendingDeviceApprovalRows,
   type DeviceApprovalQueueRow,
 } from "@/lib/auth/device-approval-queue";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import type {
   RealtimePendingDeviceApprovalRequest,
   RealtimeReminderSlot,
