@@ -15,6 +15,65 @@ function matchesPath(pathname: string, base: string) {
 
 const handleI18nRouting = createMiddleware(routing);
 
+const protectedPaths = [
+  "/platform",
+  "/school/accounts",
+  "/school/analytics",
+  "/school/attendance",
+  "/school/cancelled-classes",
+  "/school/class-action-requests",
+  "/school/classes",
+  "/school/courses",
+  "/school/dashboard",
+  "/school/device-approvals",
+  "/school/enrollments",
+  "/school/exports",
+  "/school/invoices",
+  "/school/notifications",
+  "/school/payments",
+  "/school/payroll",
+  "/school/profile",
+  "/school/replacement-classes",
+  "/school/reporting",
+  "/school/sections",
+  "/school/settings",
+  "/school/staff",
+  "/school/staff-attendance",
+  "/school/students",
+  "/school/subjects",
+  "/school/timetable",
+  "/student",
+  "/teacher",
+];
+
+const schoolAdminOnlyPaths = [
+  "/school/accounts",
+  "/school/analytics",
+  "/school/attendance",
+  "/school/cancelled-classes",
+  "/school/class-action-requests",
+  "/school/classes",
+  "/school/courses",
+  "/school/dashboard",
+  "/school/device-approvals",
+  "/school/enrollments",
+  "/school/exports",
+  "/school/invoices",
+  "/school/notifications",
+  "/school/payments",
+  "/school/payroll",
+  "/school/profile",
+  "/school/replacement-classes",
+  "/school/reporting",
+  "/school/sections",
+  "/school/settings",
+  "/school/staff",
+  "/school/staff-attendance",
+  "/school/students",
+  "/school/subjects",
+  "/school/timetable",
+];
+
 function redirectWithLocale(
   req: NextRequest,
   locale: AppLocale,
@@ -47,29 +106,6 @@ export default async function proxy(req: NextRequest) {
       ? token.timeZone
       : APP_TIME_ZONE;
   const pathname = pathnameWithoutLocale;
-
-  const protectedPaths = [
-    "/platform",
-    "/school/dashboard",
-    "/teacher",
-    "/student",
-    "/school/analytics",
-    "/school/students",
-    "/school/subjects",
-    "/school/courses",
-    "/school/classes",
-    "/school/sections",
-    "/school/enrollments",
-    "/school/attendance",
-    "/school/staff-attendance",
-    "/school/timetable",
-    "/school/invoices",
-    "/school/payments",
-    "/school/payroll",
-    "/school/exports",
-    "/school/staff",
-    "/school/settings",
-  ];
 
   if (
     protectedPaths.some((route) => matchesPath(pathname, route)) &&
@@ -125,26 +161,6 @@ export default async function proxy(req: NextRequest) {
       return redirectWithLocale(req, resolvedLocale, "/unauthorized");
     }
   }
-
-  const schoolAdminOnlyPaths = [
-    "/school/dashboard",
-    "/school/analytics",
-    "/school/students",
-    "/school/staff",
-    "/school/subjects",
-    "/school/courses",
-    "/school/classes",
-    "/school/sections",
-    "/school/enrollments",
-    "/school/attendance",
-    "/school/staff-attendance",
-    "/school/timetable",
-    "/school/invoices",
-    "/school/payments",
-    "/school/payroll",
-    "/school/exports",
-    "/school/settings",
-  ];
 
   const isSchoolAdminRoute = schoolAdminOnlyPaths.some((route) =>
     matchesPath(pathname, route),
