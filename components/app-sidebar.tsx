@@ -18,6 +18,7 @@ import {
 import {
   CalendarDaysIcon,
   CalendarClockIcon,
+  CalendarX2Icon,
   ClipboardCheckIcon,
   CreditCardIcon,
   BarChart3Icon,
@@ -157,6 +158,16 @@ export function AppSidebar({
           title: t("items.timetable"),
           url: "/school/timetable",
           icon: <CalendarClockIcon />,
+        },
+        {
+          title: "Replacement Classes",
+          url: "/school/replacement-classes",
+          icon: <CalendarDaysIcon />,
+        },
+        {
+          title: "Cancelled Classes",
+          url: "/school/cancelled-classes",
+          icon: <CalendarX2Icon />,
         },
         {
           title: t("items.studentAttendance"),

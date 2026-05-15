@@ -1,7 +1,11 @@
 import type { PrismaClient } from "@/app/generated/prisma/client";
 import { ClassActionStatus, ClassActionType, UserRole } from "@/app/generated/prisma/enums";
 import { cancelTimetableClassOccurrence, undoTimetableClassCancellation } from "./class-cancel";
-import { createReplacementClass, deleteReplacementClass } from "./replacement-class";
+import {
+  createReplacementClass,
+  deleteReplacementClass,
+  updateReplacementClass,
+} from "./replacement-class";
 import { createNotification } from "@/lib/notifications/notifications";
 import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
 
@@ -78,7 +82,12 @@ export async function createClassActionRequest(
     select: { id: true },
   });
 
-  const typeLabel = input.type === ClassActionType.CANCEL ? "cancellation" : "replacement class";
+  const typeLabel =
+    input.type === ClassActionType.CANCEL
+      ? "cancellation"
+      : input.type === ClassActionType.UPDATE_REPLACEMENT
+        ? "replacement class update"
+        : "replacement class";
   const sectionLabel = `${request.timetable.section.name} (${request.timetable.section.class.name})`;
   const title = `New ${typeLabel} request`;
   const message = `Teacher ${request.requestedBy.name} requested a ${typeLabel} for ${sectionLabel}.`;
@@ -181,6 +190,28 @@ export async function approveClassActionRequest(
         });
         break;
 
+      case ClassActionType.UPDATE_REPLACEMENT:
+        if (!request.replacementClassId) {
+          throw new Error("Replacement class ID is required.");
+        }
+        if (!request.originalDate || !request.replacementDate || !request.startTime || !request.endTime) {
+          throw new Error("Replacement details are missing.");
+        }
+        await updateReplacementClass(tx as any, {
+          schoolId: request.schoolId,
+          replacementClassId: request.replacementClassId,
+          timetableId: request.timetableId,
+          originalDate: request.originalDate.toISOString().slice(0, 10),
+          replacementDate: request.replacementDate.toISOString().slice(0, 10),
+          startTime: request.startTime,
+          endTime: request.endTime,
+          room: request.room || undefined,
+          remark: request.reason || undefined,
+          actorUserId: request.requestedByUserId,
+          role: UserRole.TEACHER,
+        });
+        break;
+
       case ClassActionType.UNDO_CANCEL:
         if (!request.cancelDate) throw new Error("Cancel date is required.");
         await undoTimetableClassCancellation(tx as any, {
@@ -217,7 +248,12 @@ export async function approveClassActionRequest(
 
   // Notify Teacher
   const title = "Request Approved";
-  const typeLabel = request.type === ClassActionType.CANCEL ? "cancellation" : "replacement class";
+  const typeLabel =
+    request.type === ClassActionType.CANCEL
+      ? "cancellation"
+      : request.type === ClassActionType.UPDATE_REPLACEMENT
+        ? "replacement class update"
+        : "replacement class";
   const message = `Your request for ${typeLabel} has been approved.`;
 
   await createNotification(db, {

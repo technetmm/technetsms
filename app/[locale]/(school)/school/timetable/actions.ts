@@ -667,6 +667,7 @@ export async function cancelTimetableClassForDate(input: {
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/cancelled-classes");
   revalidateLocalizedPath("/school/dashboard");
   revalidateLocalizedPath("/school/notifications");
   revalidateLocalizedPath("/teacher/notifications");
@@ -714,6 +715,7 @@ export async function undoCancelTimetableClassForDate(input: {
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/cancelled-classes");
   revalidateLocalizedPath("/school/dashboard");
   revalidateLocalizedPath("/school/notifications");
   revalidateLocalizedPath("/teacher/notifications");
@@ -814,6 +816,7 @@ export async function createReplacementClassAsAdmin(input: {
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/replacement-classes");
   revalidateLocalizedPath("/teacher/timetable");
   revalidateLocalizedPath("/teacher/notifications");
   revalidateLocalizedPath("/school/notifications");
@@ -848,6 +851,7 @@ export async function deleteReplacementClassAsAdmin(id: string) {
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/replacement-classes");
   return {
     status: "success" as const,
     message: "Replacement class removed.",
@@ -931,6 +935,7 @@ export async function getReplacementClasses(filters?: {
       startTime: true,
       endTime: true,
       room: true,
+      remark: true,
       section: {
         select: {
           id: true,
@@ -946,6 +951,37 @@ export async function getReplacementClasses(filters?: {
         },
       },
       staff: { select: { id: true, name: true, gender: true } },
+    },
+  });
+}
+
+export async function getCancelledClasses() {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  return prisma.timetableCancellation.findMany({
+    where: { schoolId },
+    orderBy: [{ cancelDate: "asc" }, { createdAt: "desc" }],
+    select: {
+      id: true,
+      timetableId: true,
+      cancelDate: true,
+      reason: true,
+      cancelledBy: { select: { name: true } },
+      timetable: {
+        select: {
+          startTime: true,
+          endTime: true,
+          room: true,
+          staff: { select: { name: true } },
+          section: {
+            select: {
+              name: true,
+              class: { select: { name: true } },
+            },
+          },
+        },
+      },
     },
   });
 }

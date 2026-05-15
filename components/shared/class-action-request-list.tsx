@@ -127,6 +127,8 @@ export function ClassActionRequestList({
         return "Undo Cancel";
       case ClassActionType.REPLACEMENT:
         return "Replacement";
+      case ClassActionType.UPDATE_REPLACEMENT:
+        return "Edit Replacement";
       case ClassActionType.DELETE_REPLACEMENT:
         return "Remove Replacement";
       default:

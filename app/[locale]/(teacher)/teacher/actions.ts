@@ -556,9 +556,9 @@ export async function updateReplacementClassAsTeacher(input: {
     await createClassActionRequest(prisma, {
       schoolId: scope.schoolId,
       timetableId: parsed.data.timetableId.trim(),
-      type: ClassActionType.REPLACEMENT,
+      type: ClassActionType.UPDATE_REPLACEMENT,
       requestedByUserId: scope.userId,
-      replacementClassId: input.id.trim(), // Use this to indicate we are updating
+      replacementClassId: input.id.trim(),
       originalDate: new Date(parsed.data.originalDate),
       replacementDate: new Date(parsed.data.replacementDate),
       startTime: parsed.data.startTime,
@@ -607,6 +607,7 @@ export async function getTeacherReplacementClasses(filters?: {
       startTime: true,
       endTime: true,
       room: true,
+      remark: true,
       section: {
         select: {
           id: true,
