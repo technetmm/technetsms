@@ -160,16 +160,6 @@ export function AppSidebar({
           icon: <CalendarClockIcon />,
         },
         {
-          title: "Replacement Classes",
-          url: "/school/replacement-classes",
-          icon: <CalendarDaysIcon />,
-        },
-        {
-          title: "Cancelled Classes",
-          url: "/school/cancelled-classes",
-          icon: <CalendarX2Icon />,
-        },
-        {
           title: t("items.studentAttendance"),
           url: "/school/attendance",
           icon: <CalendarDaysIcon />,
@@ -180,9 +170,19 @@ export function AppSidebar({
           icon: <ClipboardCheckIcon />,
         },
         {
-          title: "Class Requests",
+          title: t("items.classRequests"),
           url: "/school/class-action-requests",
           icon: <GalleryVerticalEnd />,
+        },
+        {
+          title: t("items.replacementClasses"),
+          url: "/school/replacement-classes",
+          icon: <CalendarDaysIcon />,
+        },
+        {
+          title: t("items.cancelledClasses"),
+          url: "/school/cancelled-classes",
+          icon: <CalendarX2Icon />,
         },
       ],
     },

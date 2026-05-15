@@ -295,7 +295,10 @@
       "notifications": "Notifications",
       "downloads": "Downloads",
       "settings": "Settings",
-      "reporting": "Reporting"
+      "reporting": "Reporting",
+      "classRequests": "Class Requests",
+      "replacementClasses": "Replacement Classes",
+      "cancelledClasses": "Cancelled Classes"
     }
   },
   "NavUser": {

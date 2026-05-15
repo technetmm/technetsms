@@ -2,6 +2,7 @@
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import { DayOfWeek, Gender } from "@/app/generated/prisma/enums";
+import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
@@ -912,20 +913,40 @@ export async function updateReplacementClassAsAdmin(input: {
 }
 
 export async function getReplacementClasses(filters?: {
+  q?: string;
   staffId?: string;
   replacementDateFrom?: Date;
+  replacementDateTo?: Date;
 }) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
+  const where: Prisma.ReplacementClassWhereInput = { schoolId };
+
+  if (filters?.staffId) {
+    where.staffId = filters.staffId;
+  }
+
+  if (filters?.replacementDateFrom || filters?.replacementDateTo) {
+    where.replacementDate = {
+      ...(filters.replacementDateFrom
+        ? { gte: filters.replacementDateFrom }
+        : {}),
+      ...(filters.replacementDateTo ? { lte: filters.replacementDateTo } : {}),
+    };
+  }
+
+  if (filters?.q) {
+    where.OR = [
+      { staff: { name: containsInsensitive(filters.q) } },
+      { section: { name: containsInsensitive(filters.q) } },
+      { section: { class: { name: containsInsensitive(filters.q) } } },
+      { room: containsInsensitive(filters.q) },
+      { remark: containsInsensitive(filters.q) },
+    ];
+  }
 
   return prisma.replacementClass.findMany({
-    where: {
-      schoolId,
-      ...(filters?.staffId ? { staffId: filters.staffId } : {}),
-      ...(filters?.replacementDateFrom
-        ? { replacementDate: { gte: filters.replacementDateFrom } }
-        : {}),
-    },
+    where,
     orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
     select: {
       id: true,
@@ -955,12 +976,44 @@ export async function getReplacementClasses(filters?: {
   });
 }
 
-export async function getCancelledClasses() {
+export async function getCancelledClasses(filters?: {
+  q?: string;
+  staffId?: string;
+  cancelDateFrom?: Date;
+  cancelDateTo?: Date;
+}) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
+  const where: Prisma.TimetableCancellationWhereInput = { schoolId };
+
+  if (filters?.staffId) {
+    where.timetable = { staffId: filters.staffId };
+  }
+
+  if (filters?.cancelDateFrom || filters?.cancelDateTo) {
+    where.cancelDate = {
+      ...(filters.cancelDateFrom ? { gte: filters.cancelDateFrom } : {}),
+      ...(filters.cancelDateTo ? { lte: filters.cancelDateTo } : {}),
+    };
+  }
+
+  if (filters?.q) {
+    where.OR = [
+      { timetable: { staff: { name: containsInsensitive(filters.q) } } },
+      { timetable: { section: { name: containsInsensitive(filters.q) } } },
+      {
+        timetable: {
+          section: { class: { name: containsInsensitive(filters.q) } },
+        },
+      },
+      { timetable: { room: containsInsensitive(filters.q) } },
+      { reason: containsInsensitive(filters.q) },
+      { cancelledBy: { name: containsInsensitive(filters.q) } },
+    ];
+  }
 
   return prisma.timetableCancellation.findMany({
-    where: { schoolId },
+    where,
     orderBy: [{ cancelDate: "asc" }, { createdAt: "desc" }],
     select: {
       id: true,
