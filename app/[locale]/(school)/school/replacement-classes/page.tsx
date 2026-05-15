@@ -1,19 +1,53 @@
 import { PageHeader } from "@/components/shared/page-header";
+import { ClassScheduleFilters } from "@/components/shared/class-schedule-filters";
 import { ReplacementClassTable } from "@/components/shared/replacement-class-table";
 import {
   deleteReplacementClassAsAdmin,
+  getAssignedStaffs,
   getReplacementClasses,
 } from "@/app/(school)/school/timetable/actions";
 import { requireSchoolAdminAccess } from "@/lib";
 import { getLocale } from "next-intl/server";
 import {
   formatCalendarDate,
+  formatTimetableTimeRange,
   formatTimetableTimeWithTimeZone,
 } from "@/lib/formatter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  parseDateRangeParams,
+  parseTableFilterParam,
+  parseTextParam,
+} from "@/lib/table-filters";
 
-export default async function SchoolReplacementClassesPage() {
+export default async function SchoolReplacementClassesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    staffId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+  }>;
+}) {
+  const params = await searchParams;
   const school = await requireSchoolAdminAccess();
-  const rows = await getReplacementClasses();
+  const q = parseTextParam(params.q);
+  const staffId = parseTableFilterParam(params.staffId);
+  const { from: replacementDateFrom, to: replacementDateTo } =
+    parseDateRangeParams({
+      from: params.dateFrom,
+      to: params.dateTo,
+    });
+  const [rows, staff] = await Promise.all([
+    getReplacementClasses({
+      q,
+      staffId,
+      replacementDateFrom,
+      replacementDateTo,
+    }),
+    getAssignedStaffs(),
+  ]);
   const locale = await getLocale();
 
   return (
@@ -22,6 +56,24 @@ export default async function SchoolReplacementClassesPage() {
         title="Replacement Classes"
         description="Create and manage temporary replacement classes."
       />
+      <Card>
+        <CardHeader>
+          <CardTitle>Filters</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ClassScheduleFilters
+            q={q}
+            staffId={staffId}
+            dateFrom={params.dateFrom}
+            dateTo={params.dateTo}
+            staff={staff}
+            resetPath="/school/replacement-classes"
+            searchPlaceholder="Search section, class, teacher, room, or remark"
+            dateFromLabel="Replacement from"
+            dateToLabel="Replacement to"
+          />
+        </CardContent>
+      </Card>
       <ReplacementClassTable
         rows={rows.map((row) => ({
           id: row.id,
@@ -49,12 +101,8 @@ export default async function SchoolReplacementClassesPage() {
               year: "numeric",
             },
           ),
-          startTime: formatTimetableTimeWithTimeZone(
+          time: formatTimetableTimeRange(
             row.startTime,
-            locale,
-            school.timeZone,
-          ),
-          endTime: formatTimetableTimeWithTimeZone(
             row.endTime,
             locale,
             school.timeZone,

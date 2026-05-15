@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { time } from "console";
 
 type Row = {
   id: string;
@@ -22,8 +23,7 @@ type Row = {
   staffName: string;
   originalDate: string;
   replacementDate: string;
-  startTime: string;
-  endTime: string;
+  time: string;
   room: string | null;
 };
 
@@ -36,7 +36,9 @@ export function ReplacementClassTable({
   rows: Row[];
   createHref: string;
   editBaseHref: string;
-  onDelete: (id: string) => Promise<{ status: "success" | "error"; message?: string }>;
+  onDelete: (
+    id: string,
+  ) => Promise<{ status: "success" | "error"; message?: string }>;
 }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -66,12 +68,14 @@ export function ReplacementClassTable({
               <TableRow key={row.id}>
                 <TableCell>
                   <div className="font-medium">{row.sectionName}</div>
-                  <div className="text-xs text-muted-foreground">{row.className}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {row.className}
+                  </div>
                 </TableCell>
                 <TableCell>{row.staffName}</TableCell>
                 <TableCell>{row.originalDate}</TableCell>
                 <TableCell>{row.replacementDate}</TableCell>
-                <TableCell>{row.startTime}-{row.endTime}</TableCell>
+                <TableCell>{row.time}</TableCell>
                 <TableCell>{row.room || "-"}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
@@ -86,10 +90,15 @@ export function ReplacementClassTable({
                         startTransition(async () => {
                           const result = await onDelete(row.id);
                           if (result.status === "error") {
-                            toast.error(result.message ?? "Unable to delete replacement class.");
+                            toast.error(
+                              result.message ??
+                                "Unable to delete replacement class.",
+                            );
                             return;
                           }
-                          toast.success(result.message ?? "Replacement class deleted.");
+                          toast.success(
+                            result.message ?? "Replacement class deleted.",
+                          );
                           router.refresh();
                         });
                       }}
@@ -102,7 +111,10 @@ export function ReplacementClassTable({
             ))}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
+                <TableCell
+                  colSpan={7}
+                  className="py-10 text-center text-sm text-muted-foreground"
+                >
                   No replacement classes found.
                 </TableCell>
               </TableRow>

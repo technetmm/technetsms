@@ -303,7 +303,10 @@
       "notifications": "အကြောင်းကြားချက်များ",
       "downloads": "ဒေါင်းလုပ်များ",
       "settings": "ဆက်တင်များ",
-      "reporting": "အစီရင်ခံစာများ"
+      "reporting": "အစီရင်ခံစာများ",
+      "classRequests": "အတန်းအစား တောင်းဆိုချက်များ",
+      "replacementClasses": "အစားထိုးအတန်းများ",
+      "cancelledClasses": "ပျက်ထားသောအတန်းများ"
     }
   },
   "NavUser": {

@@ -31,6 +31,7 @@ type Row = {
   className: string;
   staffName: string;
   cancelDate: string;
+  cancelDateLabel: string;
   time: string;
   room: string | null;
   reason: string | null;
@@ -76,7 +77,7 @@ export function CancelledClassTable({
                 </div>
               </TableCell>
               <TableCell>{row.staffName}</TableCell>
-              <TableCell>{row.cancelDate}</TableCell>
+              <TableCell>{row.cancelDateLabel}</TableCell>
               <TableCell>{row.time}</TableCell>
               <TableCell>{row.room || "-"}</TableCell>
               <TableCell className="max-w-60 truncate">
@@ -129,7 +130,7 @@ export function CancelledClassTable({
                 {selected.sectionName} ({selected.className})
               </div>
               <div className="text-muted-foreground">
-                {selected.cancelDate} at {selected.time}
+                {selected.cancelDateLabel} at {selected.time}
               </div>
             </div>
           ) : null}
