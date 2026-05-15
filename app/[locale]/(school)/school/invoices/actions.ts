@@ -907,10 +907,7 @@ export async function generateInvoicePDF(invoiceId: string) {
   };
 }
 
-export async function generateMissingMonthlyInvoices(
-  _prevState: BillingActionState,
-  _formData: FormData,
-): Promise<BillingActionState> {
+export async function generateMissingMonthlyInvoices(): Promise<BillingActionState> {
   const actor = await requireStaffOrAdmin();
   if (!actor.ok) return { status: "error", message: actor.message };
 

@@ -46,10 +46,7 @@ import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
 import { UserRole } from "./app/generated/prisma/enums";
-import {
-  createRoleBasedNotifications,
-  createUniqueNotification,
-} from "@/lib/notifications/creator";
+import { createRoleBasedNotifications } from "@/lib/notifications/creator";
 
 const credentialsSchema = z.object({
   email: z.string().email(),

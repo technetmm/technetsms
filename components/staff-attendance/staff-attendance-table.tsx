@@ -85,8 +85,6 @@ export function StaffAttendanceTable({
   >(deleteStaffAttendance, { status: "idle" });
   const lastHandledKeyRef = useRef<string>("");
 
-  const formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
-
   useEffect(() => {
     if (deleteState.status === "idle") return;
 
