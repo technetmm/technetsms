@@ -9,8 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { TimetableGrid } from "@/components/shared/TimetableGrid";
 import { TodaySchedule } from "@/components/shared/today-schedule";
 import {
-  DAYS_OF_WEEK,
-  JS_DAY_TO_TIMETABLE_DAY,
+  createTimetableNowContext,
 } from "@/lib/timetable-highlight";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 
@@ -34,8 +33,20 @@ export default async function StudentTimetablePage() {
 
   const { timetables, timeZone } = timetableData;
 
-  const today = new Date().getDay();
-  const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
+  const todayContext = createTimetableNowContext(new Date(), timeZone);
+  const todayInStudentTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone }),
+  );
+  const todayDateKey = todayInStudentTimeZone.toISOString().slice(0, 10);
+  const todayScheduleSlots = timetables
+    .filter(
+      (t) =>
+        t.dayOfWeek === todayContext.dayOfWeek &&
+        !t.isCancelled &&
+        (!("isReplacement" in t && t.isReplacement) ||
+          t.replacementDate === todayDateKey),
+    )
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div id="student-timetable" className="min-w-0 space-y-6">
@@ -54,10 +65,7 @@ export default async function StudentTimetablePage() {
 
       {/* Today's Schedule Detail */}
       <TodaySchedule
-        timetableSlots={timetables.filter(
-          (t) =>
-            t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today] && !t.isCancelled,
-        )}
+        timetableSlots={todayScheduleSlots}
         timeZone={timeZone}
       />
 
@@ -98,11 +106,7 @@ export default async function StudentTimetablePage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {
-                timetables.filter(
-                  (t) => t.dayOfWeek === DAYS_OF_WEEK[todayIndex]?.key,
-                ).length
-              }
+              {todayScheduleSlots.length}
             </div>
             <p className="text-xs text-muted-foreground">Scheduled today</p>
           </CardContent>
