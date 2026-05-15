@@ -22,6 +22,7 @@ import Link from "next/link";
 import { createTimetableNowContext } from "@/lib/timetable-highlight";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { TodaySchedule } from "@/components/shared/today-schedule";
+import { getReplacementClasses } from "@/app/(school)/school/timetable/actions";
 
 export default async function DashboardPage({
   searchParams,
@@ -43,6 +44,12 @@ export default async function DashboardPage({
     new Date(),
     effectiveTimeZone,
   ).dayOfWeek;
+  const todayInSchoolTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone: effectiveTimeZone }),
+  );
+  const todayCancelDate = new Date(
+    `${todayInSchoolTimeZone.toISOString().slice(0, 10)}T00:00:00.000Z`,
+  );
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -65,6 +72,7 @@ export default async function DashboardPage({
     tenant,
     recentEnrollments,
     todayTimetableSlots,
+    todayReplacementClasses,
     deviceApprovalRequests,
   ] = await Promise.all([
     prisma.student.count({ where: { schoolId } }),
@@ -109,6 +117,11 @@ export default async function DashboardPage({
       where: {
         schoolId,
         dayOfWeek: todayTimetableDay,
+        cancellations: {
+          none: {
+            cancelDate: todayCancelDate,
+          },
+        },
       },
       orderBy: [{ startTime: "asc" }],
       select: {
@@ -133,6 +146,7 @@ export default async function DashboardPage({
         },
       },
     }),
+    getReplacementClasses({ replacementDateFrom: todayCancelDate }),
     getPaginatedPendingDeviceApprovalRows(
       {
         role: sessionUser.role,
@@ -210,6 +224,30 @@ export default async function DashboardPage({
     },
     empty: t("deviceTable.empty"),
   };
+  const todayReplacementSlots = todayReplacementClasses
+    .filter(
+      (replacement) =>
+        replacement.replacementDate.getTime() === todayCancelDate.getTime(),
+    )
+    .map((replacement) => ({
+      id: `replacement-${replacement.id}`,
+      dayOfWeek: todayTimetableDay,
+      startTime: replacement.startTime,
+      endTime: replacement.endTime,
+      room: replacement.room,
+      staff: replacement.staff,
+      section: replacement.section,
+      isCancelled: false,
+      isReplacement: true,
+      replacementClassId: replacement.id,
+      timetableId: replacement.timetableId,
+      originalDate: replacement.originalDate.toISOString().slice(0, 10),
+      replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    }));
+  const todayScheduleSlots = [
+    ...todayTimetableSlots,
+    ...todayReplacementSlots,
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div className="space-y-6">
@@ -260,7 +298,7 @@ export default async function DashboardPage({
       </div>
 
       <TodaySchedule
-        timetableSlots={todayTimetableSlots}
+        timetableSlots={todayScheduleSlots}
         timeZone={effectiveTimeZone}
         sectionHrefPrefix="/school/sections"
       />

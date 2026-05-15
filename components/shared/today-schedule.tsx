@@ -70,7 +70,7 @@ export function TodaySchedule({
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="w-16 shrink-0 text-center sm:w-20">
+                    <div className="w-16 shrink-0 text-center sm:w-20 md:w-auto">
                       <div className="text-lg font-medium leading-tight">
                         {formatTimetableTime(timetable.startTime, locale)}
                       </div>
@@ -83,6 +83,11 @@ export function TodaySchedule({
                         <Badge variant={"outline"} className="shrink-0">
                           {timetable.section.class.name}
                         </Badge>
+                        {timetable.isReplacement && (
+                          <Badge variant="default" className="shrink-0">
+                            {t("replacement")}
+                          </Badge>
+                        )}
                       </div>
                       <div className="mt-1 text-sm text-muted-foreground">
                         {isStudent && (

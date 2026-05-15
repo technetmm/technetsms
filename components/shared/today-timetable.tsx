@@ -68,6 +68,11 @@ export function TodayTimetable({
                     <div>
                       <div className="font-medium">
                         {timetable.section.name}
+                        {timetable.isReplacement && (
+                          <Badge variant="default" className="ml-2">
+                            {t("replacement")}
+                          </Badge>
+                        )}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {session?.user.role === UserRole.STUDENT

@@ -8,6 +8,7 @@ import { TodayTimetable } from "@/components/shared/today-timetable";
 import { dateFormatter } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
 import NextClass from "@/components/shared/next-class";
+import { createTimetableNowContext } from "@/lib/timetable-highlight";
 
 export default async function TeacherDashboardPage() {
   const scope = await requireTeacherAccess();
@@ -28,18 +29,20 @@ export default async function TeacherDashboardPage() {
   }
 
   const today = new Date();
-  const todayDay =
-    today.getDay() === 0
-      ? "SUN"
-      : (["MON", "TUE", "WED", "THU", "FRI", "SAT"][today.getDay() - 1] as
-          | "MON"
-          | "TUE"
-          | "WED"
-          | "THU"
-          | "FRI"
-          | "SAT");
+  const todayContext = createTimetableNowContext(today, scope.timeZone);
+  const todayInTeacherTimeZone = new Date(
+    today.toLocaleString("en-US", { timeZone: scope.timeZone }),
+  );
+  const todayDateKey = todayInTeacherTimeZone.toISOString().slice(0, 10);
+  const todayDate = new Date(`${todayDateKey}T00:00:00.000Z`);
 
-  const [sectionCount, monthAttendanceStats, todayTimetable, notifications] =
+  const [
+    sectionCount,
+    monthAttendanceStats,
+    todayTimetable,
+    todayReplacementClasses,
+    notifications,
+  ] =
     await Promise.all([
       prisma.sectionStaff.count({
         where: {
@@ -63,10 +66,42 @@ export default async function TeacherDashboardPage() {
         where: {
           schoolId: scope.schoolId,
           staffId: scope.staffId,
-          dayOfWeek: todayDay,
-          cancellations: { none: {} },
+          dayOfWeek: todayContext.dayOfWeek,
+          cancellations: {
+            none: {
+              cancelDate: todayDate,
+            },
+          },
         },
         include: {
+          section: {
+            include: {
+              class: { select: { name: true } },
+              enrollments: { select: { student: { select: { name: true } } } },
+              staffMappings: {
+                select: {
+                  staff: { select: { name: true, gender: true } },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { startTime: "asc" },
+      }),
+      prisma.replacementClass.findMany({
+        where: {
+          schoolId: scope.schoolId,
+          staffId: scope.staffId,
+          replacementDate: todayDate,
+        },
+        select: {
+          id: true,
+          timetableId: true,
+          originalDate: true,
+          replacementDate: true,
+          startTime: true,
+          endTime: true,
+          room: true,
           section: {
             include: {
               class: { select: { name: true } },
@@ -103,6 +138,24 @@ export default async function TeacherDashboardPage() {
   const totalClasses = totalPresent + totalAbsent + totalLate + totalLeave;
   const attendanceRate =
     totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
+  const todayReplacementSlots = todayReplacementClasses.map((replacement) => ({
+    id: `replacement-${replacement.id}`,
+    dayOfWeek: todayContext.dayOfWeek,
+    startTime: replacement.startTime,
+    endTime: replacement.endTime,
+    room: replacement.room,
+    section: replacement.section,
+    isCancelled: false,
+    isReplacement: true,
+    replacementClassId: replacement.id,
+    timetableId: replacement.timetableId,
+    originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+  }));
+  const todayScheduleSlots = [
+    ...todayTimetable,
+    ...todayReplacementSlots,
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div className="space-y-6">
@@ -150,7 +203,9 @@ export default async function TeacherDashboardPage() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{todayTimetable.length}</div>
+            <div className="text-2xl font-bold">
+              {todayScheduleSlots.length}
+            </div>
             <p className="text-xs text-muted-foreground">Scheduled today</p>
           </CardContent>
         </Card>
@@ -158,11 +213,14 @@ export default async function TeacherDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <TodayTimetable
-          timetableSlots={todayTimetable}
+          timetableSlots={todayScheduleSlots}
           timeZone={scope.timeZone}
         />
 
-        <NextClass timetableSlots={todayTimetable} timeZone={scope.timeZone} />
+        <NextClass
+          timetableSlots={todayScheduleSlots}
+          timeZone={scope.timeZone}
+        />
       </div>
 
       {notifications.length > 0 ? (
