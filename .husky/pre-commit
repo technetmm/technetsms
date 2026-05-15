@@ -1,2 +1,2 @@
 pnpm lint
-next build
+pnpm db:generate && next build
