@@ -8,11 +8,7 @@ import {
 } from "@/app/(school)/school/timetable/actions";
 import { requireSchoolAdminAccess } from "@/lib";
 import { getLocale } from "next-intl/server";
-import {
-  formatCalendarDate,
-  formatTimetableTimeRange,
-  formatTimetableTimeWithTimeZone,
-} from "@/lib/formatter";
+import { formatCalendarDate, formatTimetableTimeRange } from "@/lib/formatter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   parseDateRangeParams,

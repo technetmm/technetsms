@@ -3,10 +3,15 @@ import { ReplacementClassTable } from "@/components/shared/replacement-class-tab
 import {
   deleteReplacementClassAsTeacher,
   getTeacherReplacementClasses,
+  requireTeacherAccess,
 } from "@/app/(teacher)/teacher/actions";
+import { formatCalendarDate, formatTimetableTimeRange } from "@/lib/formatter";
+import { getLocale } from "next-intl/server";
 
 export default async function TeacherReplacementClassesPage() {
+  const teacher = await requireTeacherAccess();
   const rows = await getTeacherReplacementClasses();
+  const locale = await getLocale();
 
   return (
     <div className="space-y-6">
@@ -22,9 +27,32 @@ export default async function TeacherReplacementClassesPage() {
           className: row.section.class.name,
           staffName:
             row.section.staffMappings[0]?.staff.name ?? "Assigned teacher",
-          originalDate: row.originalDate.toISOString().slice(0, 10),
-          replacementDate: row.replacementDate.toISOString().slice(0, 10),
-          startTime: row.startTime,
+          originalDate: formatCalendarDate(
+            row.originalDate,
+            locale,
+            teacher.timeZone,
+            {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            },
+          ),
+          replacementDate: formatCalendarDate(
+            row.replacementDate,
+            locale,
+            teacher.timeZone,
+            {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            },
+          ),
+          time: formatTimetableTimeRange(
+            row.startTime,
+            row.endTime,
+            locale,
+            teacher.timeZone,
+          ),
           endTime: row.endTime,
           room: row.room,
         }))}
