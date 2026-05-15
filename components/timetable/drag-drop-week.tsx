@@ -12,6 +12,7 @@ import {
   duplicateTimetableSlot,
   moveTimetableSlot,
   undoCancelTimetableClassForDate,
+  updateReplacementClassAsAdmin,
 } from "@/app/(school)/school/timetable/actions";
 import {
   AlertDialog,
@@ -32,10 +33,19 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   convertTimetableSlotToTimeZone,
+  formatCalendarDate,
   formatTimetableTime,
   formatTimetableTimeRange,
   formatTimetableTimeWithTimeZone,
@@ -62,6 +72,9 @@ type Slot = {
   replacementClassId?: string;
   timetableId?: string;
   originalDate?: string;
+  replacementDate?: string;
+  room?: string | null;
+  remark?: string | null;
 };
 
 const days: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -110,6 +123,8 @@ export function DragDropWeekTimetable({
   const [uncancelDate, setUncancelDate] = useState(todayInputDate());
   const [cancelReason, setCancelReason] = useState("");
   const [slotToReplace, setSlotToReplace] = useState<Slot | null>(null);
+  const [slotToViewReplacement, setSlotToViewReplacement] =
+    useState<Slot | null>(null);
   const [slotToDeleteReplacement, setSlotToDeleteReplacement] =
     useState<Slot | null>(null);
   const [replacementDate, setReplacementDate] = useState(todayInputDate());
@@ -151,6 +166,25 @@ export function DragDropWeekTimetable({
     timeZone && timeZone !== sourceTimeZone
       ? convertTimetableSlotToTimeZone(slot, sourceTimeZone, timeZone)
       : slot;
+
+  const replacementDateLabel = (slot: Slot) =>
+    slot.replacementDate
+      ? formatCalendarDate(
+          `${slot.replacementDate}T00:00:00`,
+          locale,
+          timeZone,
+          { month: "2-digit", day: "2-digit", year: "numeric" },
+        )
+      : null;
+
+  const originalDateLabel = (slot: Slot) =>
+    slot.originalDate
+      ? formatCalendarDate(`${slot.originalDate}T00:00:00`, locale, timeZone, {
+          month: "2-digit",
+          day: "2-digit",
+          year: "numeric",
+        })
+      : "-";
 
   const onDropTimeSlot = (dayOfWeek: DayOfWeek, slotId: string) => {
     startTransition(async () => {
@@ -271,12 +305,14 @@ export function DragDropWeekTimetable({
     });
   };
 
-  const onCreateReplacement = () => {
+  const onSaveReplacement = () => {
     if (!slotToReplace) return;
     const timetableId = slotToReplace.timetableId ?? slotToReplace.id;
+    const isEditing = slotToReplace.isReplacement;
+    const replacementClassId = slotToReplace.replacementClassId;
 
     startTransition(async () => {
-      const result = await createReplacementClassAsAdmin({
+      const payload = {
         timetableId,
         originalDate: replacementOriginalDate,
         replacementDate,
@@ -284,17 +320,24 @@ export function DragDropWeekTimetable({
         endTime: replacementEndTime,
         room: replacementRoom || undefined,
         remark: replacementRemark || undefined,
-      });
+      };
+      const result =
+        isEditing && replacementClassId
+          ? await updateReplacementClassAsAdmin({
+              id: replacementClassId,
+              ...payload,
+            })
+          : await createReplacementClassAsAdmin(payload);
 
       if (result.status === "error") {
-        toast.error(result.message ?? "Unable to schedule replacement class.");
+        toast.error(result.message ?? "Unable to save replacement class.");
         return;
       }
 
       setSlotToReplace(null);
       setReplacementRoom("");
       setReplacementRemark("");
-      toast.success(result.message ?? "Replacement class scheduled.");
+      toast.success(result.message ?? "Replacement class saved.");
       router.refresh();
     });
   };
@@ -315,12 +358,27 @@ export function DragDropWeekTimetable({
     });
   };
 
+  const openEditReplacementDialog = (slot: Slot) => {
+    if (!slot.replacementClassId) return;
+    setSlotToReplace(slot);
+    setReplacementOriginalDate(
+      slot.originalDate ?? nextDateForDay(slot.dayOfWeek, timeZone),
+    );
+    setReplacementDate(
+      slot.replacementDate ?? nextDateForDay(slot.dayOfWeek, timeZone, 1),
+    );
+    setReplacementStartTime(slot.startTime);
+    setReplacementEndTime(slot.endTime);
+    setReplacementRoom(slot.room ?? "");
+    setReplacementRemark(slot.remark ?? "");
+  };
+
   const slotClassName = (
     slot: Slot,
     displaySlot: Pick<Slot, "dayOfWeek" | "startTime" | "endTime">,
   ) =>
     cn(
-      "cursor-grab rounded-md border bg-background p-2 text-xs shadow-sm hover:border-primary/60 hover:ring-1 hover:ring-primary/30 active:cursor-grabbing",
+      "group cursor-grab rounded-md border bg-background p-2.5 text-xs shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md hover:ring-1 hover:ring-primary/30 active:cursor-grabbing",
       getTimetableSlotBackgroundClass(
         nowContext ? getTimetableSlotState(displaySlot, nowContext) : "default",
       ),
@@ -333,9 +391,9 @@ export function DragDropWeekTimetable({
   return (
     <div
       id="drag-drop-timetable"
-      className="rounded-lg border bg-background p-4"
+      className="overflow-hidden rounded-lg border bg-background shadow-sm"
     >
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 border-b bg-muted/30 px-4 py-3">
         <div>
           <h3 className="text-sm font-medium">{t("title")}</h3>
           <p className="text-xs text-muted-foreground">{t("description")}</p>
@@ -355,507 +413,671 @@ export function DragDropWeekTimetable({
         </div>
       </div>
 
-      {slots.length === 0 ? (
-        <p className="rounded-md border border-dashed bg-background/60 p-6 text-center text-sm text-muted-foreground">
-          {t("empty")}
-        </p>
-      ) : (
-        <>
-          <div className="space-y-3 md:hidden">
-            {days.map((day) => {
-              const daySlots = byDay.get(day) ?? [];
-              const isActiveDay = nowContext?.dayOfWeek === day;
+      <div className="p-4">
+        {slots.length === 0 ? (
+          <p className="rounded-md border border-dashed bg-background/60 p-6 text-center text-sm text-muted-foreground">
+            {t("empty")}
+          </p>
+        ) : (
+          <>
+            <div className="space-y-3 md:hidden">
+              {days.map((day) => {
+                const daySlots = byDay.get(day) ?? [];
+                const isActiveDay = nowContext?.dayOfWeek === day;
 
-              return (
-                <ContextMenu key={day}>
-                  <ContextMenuTrigger asChild>
-                    <section
-                      className={cn(
-                        "rounded-md border p-3",
-                        isActiveDay && "border-emerald-300 bg-emerald-50/40",
-                      )}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        const slotId = event.dataTransfer.getData("text/plain");
-                        if (!slotId) return;
-                        onDropTimeSlot(day, slotId);
-                      }}
-                    >
-                      <div className="mb-3 flex items-center justify-between">
-                        <h4
-                          className={cn(
-                            "text-sm font-semibold",
-                            isActiveDay
-                              ? "text-foreground"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {dayLabel(day)}
-                        </h4>
-                        {isActiveDay ? (
-                          <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                        ) : null}
-                      </div>
+                return (
+                  <ContextMenu key={day}>
+                    <ContextMenuTrigger asChild>
+                      <section
+                        className={cn(
+                          "rounded-md border bg-muted/20 p-3 shadow-sm",
+                          isActiveDay &&
+                            "border-emerald-300 bg-emerald-50/50 dark:border-emerald-900/70 dark:bg-emerald-950/20",
+                        )}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => {
+                          event.preventDefault();
+                          const slotId =
+                            event.dataTransfer.getData("text/plain");
+                          if (!slotId) return;
+                          onDropTimeSlot(day, slotId);
+                        }}
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <h4
+                            className={cn(
+                              "text-sm font-semibold",
+                              isActiveDay
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {dayLabel(day)}
+                          </h4>
+                          {isActiveDay ? (
+                            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                          ) : null}
+                        </div>
 
-                      {daySlots.length > 0 ? (
-                        <div className="space-y-2">
-                          {daySlots.map((slot) => {
-                            const displaySlot = displaySlotForUser(slot);
-                            return (
-                              <ContextMenu key={slot.id}>
-                                <ContextMenuTrigger asChild>
-                                  <div
-                                    draggable={!slot.isReplacement}
-                                    onDragStart={(event) => {
-                                      event.dataTransfer.setData(
-                                        "text/plain",
-                                        slot.id,
-                                      );
-                                      event.dataTransfer.effectAllowed = "move";
-                                    }}
-                                    className={slotClassName(slot, displaySlot)}
-                                    title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
-                                  >
-                                    <div className="font-bold">
-                                      {formatTimetableTimeRange(
-                                        displaySlot.startTime,
-                                        displaySlot.endTime,
-                                        locale,
-                                        timeZone,
+                        {daySlots.length > 0 ? (
+                          <div className="space-y-2">
+                            {daySlots.map((slot) => {
+                              const displaySlot = displaySlotForUser(slot);
+                              return (
+                                <ContextMenu key={slot.id}>
+                                  <ContextMenuTrigger asChild>
+                                    <div
+                                      draggable={!slot.isReplacement}
+                                      onDragStart={(event) => {
+                                        event.dataTransfer.setData(
+                                          "text/plain",
+                                          slot.id,
+                                        );
+                                        event.dataTransfer.effectAllowed =
+                                          "move";
+                                      }}
+                                      className={slotClassName(
+                                        slot,
+                                        displaySlot,
                                       )}
-                                    </div>
-                                    <div className="mt-1 font-medium text-foreground">
-                                      {slot.section.name}
-                                    </div>
-                                    <div className="mt-1 text-muted-foreground font-semibold">
-                                      {teacherNameFormatter(
-                                        slot.staff.name,
-                                        slot.staff.gender,
-                                      )}
-                                    </div>
-                                    <div className="text-[11px] text-muted-foreground mt-1">
-                                      {slot.section.class.name}
-                                    </div>
-                                    {slot.isReplacement ? (
-                                      <Badge className="mt-1" variant="default">
-                                        Replacement
-                                      </Badge>
-                                    ) : null}
-                                  </div>
-                                </ContextMenuTrigger>
-                                <ContextMenuContent>
-                                  <ContextMenuItem
-                                    onClick={() => {
-                                      setCopiedSlotId(slot.id);
-                                      toast.success(t("messages.copied"));
-                                    }}
-                                  >
-                                    {t("actions.copySlot")}
-                                  </ContextMenuItem>
-                                  <ContextMenuItem
-                                    disabled={!copiedSlotId}
-                                    onClick={() => onPasteDay(day)}
-                                  >
-                                    {t("actions.pasteInto", {
-                                      day: dayLabel(day),
-                                    })}
-                                  </ContextMenuItem>
-                                  <ContextMenuItem
-                                    disabled={pending}
-                                    onClick={() => {
-                                      const params = new URLSearchParams({
-                                        returnTo,
-                                      });
-                                      router.push(
-                                        `/school/timetable/${slot.id}/edit?${params.toString()}`,
-                                      );
-                                    }}
-                                  >
-                                    {t("actions.editSlot")}
-                                  </ContextMenuItem>
-                                  <ContextMenuItem
-                                    disabled={pending}
-                                    onClick={() =>
-                                      router.push(
-                                        `/school/sections/${slot.section.id}`,
-                                      )
-                                    }
-                                  >
-                                    {t("actions.viewSection")}
-                                  </ContextMenuItem>
-                                  <ContextMenuSeparator />
-                                  {slot.isReplacement ? (
-                                    <ContextMenuItem
-                                      variant="destructive"
-                                      disabled={pending}
-                                      onClick={() =>
-                                        setSlotToDeleteReplacement(slot)
-                                      }
+                                      title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
                                     >
-                                      Remove replacement class
+                                      <div className="font-bold text-foreground">
+                                        {formatTimetableTimeRange(
+                                          displaySlot.startTime,
+                                          displaySlot.endTime,
+                                          locale,
+                                          timeZone,
+                                        )}
+                                      </div>
+                                      <div className="mt-1 font-medium text-foreground">
+                                        {slot.section.name}
+                                      </div>
+                                      <div className="mt-1 text-muted-foreground font-semibold">
+                                        {teacherNameFormatter(
+                                          slot.staff.name,
+                                          slot.staff.gender,
+                                        )}
+                                      </div>
+                                      <div className="text-[11px] text-muted-foreground mt-1">
+                                        {slot.section.class.name}
+                                      </div>
+                                      {slot.isReplacement ? (
+                                        <div className="mt-2 flex flex-wrap gap-1">
+                                          <Badge variant="default">
+                                            Replacement
+                                          </Badge>
+                                          {replacementDateLabel(slot) ? (
+                                            <Badge variant="outline">
+                                              {replacementDateLabel(slot)}
+                                            </Badge>
+                                          ) : null}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  </ContextMenuTrigger>
+                                  <ContextMenuContent>
+                                    <ContextMenuItem
+                                      onClick={() => {
+                                        setCopiedSlotId(slot.id);
+                                        toast.success(t("messages.copied"));
+                                      }}
+                                    >
+                                      {t("actions.copySlot")}
                                     </ContextMenuItem>
-                                  ) : (
+                                    <ContextMenuItem
+                                      disabled={!copiedSlotId}
+                                      onClick={() => onPasteDay(day)}
+                                    >
+                                      {t("actions.pasteInto", {
+                                        day: dayLabel(day),
+                                      })}
+                                    </ContextMenuItem>
                                     <ContextMenuItem
                                       disabled={pending}
                                       onClick={() => {
-                                        setSlotToReplace({
-                                          ...slot,
-                                          timetableId: slot.id,
-                                          originalDate: todayInputDate(),
+                                        const params = new URLSearchParams({
+                                          returnTo,
                                         });
-                                        setReplacementOriginalDate(
-                                          nextDateForDay(
-                                            slot.dayOfWeek,
-                                            timeZone,
-                                          ),
+                                        router.push(
+                                          `/school/timetable/${slot.id}/edit?${params.toString()}`,
                                         );
-                                        setReplacementDate(
-                                          nextDateForDay(
-                                            slot.dayOfWeek,
-                                            timeZone,
-                                            1,
-                                          ),
-                                        );
-                                        setReplacementStartTime(slot.startTime);
-                                        setReplacementEndTime(slot.endTime);
-                                        setReplacementRoom("");
-                                        setReplacementRemark("");
                                       }}
                                     >
-                                      Schedule replacement class
+                                      {t("actions.editSlot")}
                                     </ContextMenuItem>
-                                  )}
-                                  {!slot.isReplacement ? (
-                                    slot.isCancelled ? (
-                                      <ContextMenuItem
-                                        disabled={pending}
-                                        onClick={() => openUncancelDialog(slot)}
-                                      >
-                                        Undo cancel class
-                                      </ContextMenuItem>
+                                    <ContextMenuItem
+                                      disabled={pending}
+                                      onClick={() =>
+                                        router.push(
+                                          `/school/sections/${slot.section.id}`,
+                                        )
+                                      }
+                                    >
+                                      {t("actions.viewSection")}
+                                    </ContextMenuItem>
+                                    <ContextMenuSeparator />
+                                    {slot.isReplacement ? (
+                                      <>
+                                        <ContextMenuItem
+                                          onClick={() =>
+                                            setSlotToViewReplacement(slot)
+                                          }
+                                        >
+                                          View replacement class
+                                        </ContextMenuItem>
+                                        <ContextMenuItem
+                                          disabled={
+                                            pending || !slot.replacementClassId
+                                          }
+                                          onClick={() =>
+                                            openEditReplacementDialog(slot)
+                                          }
+                                        >
+                                          Edit replacement class
+                                        </ContextMenuItem>
+                                        <ContextMenuItem
+                                          variant="destructive"
+                                          disabled={pending}
+                                          onClick={() =>
+                                            setSlotToDeleteReplacement(slot)
+                                          }
+                                        >
+                                          Remove replacement class
+                                        </ContextMenuItem>
+                                      </>
                                     ) : (
                                       <ContextMenuItem
                                         disabled={pending}
-                                        onClick={() => openCancelDialog(slot)}
+                                        onClick={() => {
+                                          setSlotToReplace({
+                                            ...slot,
+                                            timetableId: slot.id,
+                                            originalDate: todayInputDate(),
+                                          });
+                                          setReplacementOriginalDate(
+                                            nextDateForDay(
+                                              slot.dayOfWeek,
+                                              timeZone,
+                                            ),
+                                          );
+                                          setReplacementDate(
+                                            nextDateForDay(
+                                              slot.dayOfWeek,
+                                              timeZone,
+                                              1,
+                                            ),
+                                          );
+                                          setReplacementStartTime(
+                                            slot.startTime,
+                                          );
+                                          setReplacementEndTime(slot.endTime);
+                                          setReplacementRoom("");
+                                          setReplacementRemark("");
+                                        }}
                                       >
-                                        Cancel class
+                                        Schedule replacement class
                                       </ContextMenuItem>
-                                    )
-                                  ) : null}
-                                  <ContextMenuItem
-                                    variant="destructive"
-                                    disabled={pending}
-                                    onClick={() => setSlotToDelete(slot)}
-                                  >
-                                    {t("actions.deleteSlot")}
-                                  </ContextMenuItem>
-                                </ContextMenuContent>
-                              </ContextMenu>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="flex h-10 items-center justify-center">
-                          <div className="h-px w-full bg-gray-200 dark:bg-gray-700" />
-                        </div>
+                                    )}
+                                    {!slot.isReplacement ? (
+                                      slot.isCancelled ? (
+                                        <ContextMenuItem
+                                          disabled={pending}
+                                          onClick={() =>
+                                            openUncancelDialog(slot)
+                                          }
+                                        >
+                                          Undo cancel class
+                                        </ContextMenuItem>
+                                      ) : (
+                                        <ContextMenuItem
+                                          disabled={pending}
+                                          onClick={() => openCancelDialog(slot)}
+                                        >
+                                          Cancel class
+                                        </ContextMenuItem>
+                                      )
+                                    ) : null}
+                                    <ContextMenuItem
+                                      variant="destructive"
+                                      disabled={pending}
+                                      onClick={() => setSlotToDelete(slot)}
+                                    >
+                                      {t("actions.deleteSlot")}
+                                    </ContextMenuItem>
+                                  </ContextMenuContent>
+                                </ContextMenu>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="flex h-10 items-center justify-center">
+                            <div className="h-px w-full bg-gray-200 dark:bg-gray-700" />
+                          </div>
+                        )}
+                      </section>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent>
+                      <ContextMenuLabel>{dayLabel(day)}</ContextMenuLabel>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem
+                        disabled={!copiedSlotId}
+                        onClick={() => onPasteDay(day)}
+                      >
+                        {t("actions.pasteCopiedHere")}
+                      </ContextMenuItem>
+                    </ContextMenuContent>
+                  </ContextMenu>
+                );
+              })}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <div className="min-w-200 rounded-md border">
+                <div className="grid grid-cols-8 border-b bg-muted/40">
+                  <div className="border-r p-2 text-xs font-medium text-muted-foreground">
+                    Time
+                  </div>
+                  {days.map((day) => (
+                    <div
+                      key={day}
+                      className={cn(
+                        "border-r p-2 text-center text-xs font-medium last:border-r-0",
+                        nowContext?.dayOfWeek === day
+                          ? "font-semibold text-foreground"
+                          : "text-muted-foreground",
                       )}
-                    </section>
-                  </ContextMenuTrigger>
-                  <ContextMenuContent>
-                    <ContextMenuLabel>{dayLabel(day)}</ContextMenuLabel>
-                    <ContextMenuSeparator />
-                    <ContextMenuItem
-                      disabled={!copiedSlotId}
-                      onClick={() => onPasteDay(day)}
                     >
-                      {t("actions.pasteCopiedHere")}
-                    </ContextMenuItem>
-                  </ContextMenuContent>
-                </ContextMenu>
-              );
-            })}
-          </div>
-
-          <div className="hidden overflow-x-auto md:block">
-            <div className="min-w-200">
-              <div className="mb-2 grid grid-cols-8 gap-1 border-b pb-2">
-                <div className="p-2 text-xs font-medium text-muted-foreground">
-                  Time
-                </div>
-                {days.map((day) => (
-                  <div
-                    key={day}
-                    className={cn(
-                      "p-2 text-center text-xs font-medium",
-                      nowContext?.dayOfWeek === day
-                        ? "font-semibold text-foreground"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    <div>{dayLabel(day)}</div>
-                    {nowContext?.dayOfWeek === day && (
-                      <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-1">
-                {timeSlots.map((timeSlot) => (
-                  <div key={timeSlot} className="grid grid-cols-8 gap-1">
-                    <div className="flex items-center justify-center border-b p-2 text-sm font-medium text-muted-foreground">
-                      {formatTimetableTime(timeSlot, locale)}
+                      <div>{dayLabel(day)}</div>
+                      {nowContext?.dayOfWeek === day && (
+                        <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                      )}
                     </div>
+                  ))}
+                </div>
 
-                    {days.map((day) => {
-                      const slotsForTimeSlot = getSlotsForTimeSlot(
-                        day,
-                        timeSlot,
-                      );
-                      const isCurrentTime =
-                        nowContext &&
-                        nowContext.dayOfWeek === day &&
-                        Math.floor(nowContext.nowMinutes / 60) ===
-                          Number.parseInt(timeSlot.split(":")[0] ?? "0", 10);
+                <div>
+                  {timeSlots.map((timeSlot) => (
+                    <div
+                      key={timeSlot}
+                      className="grid grid-cols-8 border-b last:border-b-0"
+                    >
+                      <div className="flex items-center justify-center border-r bg-muted/20 p-2 text-sm font-medium text-muted-foreground">
+                        {formatTimetableTime(timeSlot, locale)}
+                      </div>
 
-                      return (
-                        <ContextMenu key={`${day}-${timeSlot}`}>
-                          <ContextMenuTrigger asChild>
-                            <div
-                              className={cn(
-                                "min-h-15 border border-gray-100 p-1 dark:border-gray-800",
-                                isCurrentTime &&
-                                  "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20",
-                              )}
-                              onDragOver={(event) => event.preventDefault()}
-                              onDrop={(event) => {
-                                event.preventDefault();
-                                const slotId =
-                                  event.dataTransfer.getData("text/plain");
-                                if (!slotId) return;
-                                onDropTimeSlot(day, slotId);
-                              }}
-                            >
-                              {slotsForTimeSlot.length > 0 ? (
-                                <div className="space-y-1">
-                                  {slotsForTimeSlot.map((slot) => {
-                                    const displaySlot =
-                                      displaySlotForUser(slot);
-                                    return (
-                                      <ContextMenu key={slot.id}>
-                                        <ContextMenuTrigger asChild>
-                                          <div
-                                            draggable={!slot.isReplacement}
-                                            onDragStart={(event) => {
-                                              event.dataTransfer.setData(
-                                                "text/plain",
-                                                slot.id,
-                                              );
-                                              event.dataTransfer.effectAllowed =
-                                                "move";
-                                            }}
-                                            className={slotClassName(
-                                              slot,
-                                              displaySlot,
-                                            )}
-                                            title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
-                                          >
-                                            <div className="font-bold">
-                                              {formatTimetableTimeRange(
-                                                displaySlot.startTime,
-                                                displaySlot.endTime,
-                                                locale,
-                                                timeZone,
-                                              )}
-                                            </div>
-                                            <div className="mt-1 font-medium text-foreground">
-                                              {slot.section.name}
-                                            </div>
-                                            <div className="mt-1 text-muted-foreground font-semibold">
-                                              {teacherNameFormatter(
-                                                slot.staff.name,
-                                                slot.staff.gender,
-                                              )}
-                                            </div>
-                                            <div className="text-[11px] text-muted-foreground mt-1">
-                                              {slot.section.class.name}
-                                            </div>
-                                            {slot.isReplacement ? (
-                                              <Badge
-                                                className="mt-1"
-                                                variant="default"
-                                              >
-                                                Replacement
-                                              </Badge>
-                                            ) : null}
-                                          </div>
-                                        </ContextMenuTrigger>
-                                        <ContextMenuContent>
-                                          <ContextMenuItem
-                                            onClick={() => {
-                                              setCopiedSlotId(slot.id);
-                                              toast.success(
-                                                t("messages.copied"),
-                                              );
-                                            }}
-                                          >
-                                            {t("actions.copySlot")}
-                                          </ContextMenuItem>
-                                          <ContextMenuItem
-                                            disabled={!copiedSlotId}
-                                            onClick={() => onPasteDay(day)}
-                                          >
-                                            {t("actions.pasteInto", {
-                                              day: dayLabel(day),
-                                            })}
-                                          </ContextMenuItem>
-                                          <ContextMenuItem
-                                            disabled={pending}
-                                            onClick={() =>
-                                              router.push(
-                                                `/school/sections/${slot.section.id}`,
-                                              )
-                                            }
-                                          >
-                                            {t("actions.viewSection")}
-                                          </ContextMenuItem>
-                                          <ContextMenuItem
-                                            disabled={pending}
-                                            onClick={() => {
-                                              const params =
-                                                new URLSearchParams({
-                                                  returnTo,
-                                                });
-                                              router.push(
-                                                `/school/timetable/${slot.id}/edit?${params.toString()}`,
-                                              );
-                                            }}
-                                          >
-                                            {t("actions.editSlot")}
-                                          </ContextMenuItem>
-                                          <ContextMenuSeparator />
-                                          {slot.isReplacement ? (
-                                            <ContextMenuItem
-                                              variant="destructive"
-                                              disabled={pending}
-                                              onClick={() =>
-                                                setSlotToDeleteReplacement(slot)
-                                              }
-                                            >
-                                              Remove replacement class
-                                            </ContextMenuItem>
-                                          ) : (
-                                            <ContextMenuItem
-                                              disabled={pending}
-                                              onClick={() => {
-                                                setSlotToReplace({
-                                                  ...slot,
-                                                  timetableId: slot.id,
-                                                  originalDate:
-                                                    todayInputDate(),
-                                                });
-                                                setReplacementOriginalDate(
-                                                  nextDateForDay(
-                                                    slot.dayOfWeek,
-                                                    timeZone,
-                                                  ),
+                      {days.map((day) => {
+                        const slotsForTimeSlot = getSlotsForTimeSlot(
+                          day,
+                          timeSlot,
+                        );
+                        const isCurrentTime =
+                          nowContext &&
+                          nowContext.dayOfWeek === day &&
+                          Math.floor(nowContext.nowMinutes / 60) ===
+                            Number.parseInt(timeSlot.split(":")[0] ?? "0", 10);
+
+                        return (
+                          <ContextMenu key={`${day}-${timeSlot}`}>
+                            <ContextMenuTrigger asChild>
+                              <div
+                                className={cn(
+                                  "min-h-20 border-r p-1.5 last:border-r-0",
+                                  isCurrentTime &&
+                                    "bg-blue-50/70 dark:bg-blue-950/20",
+                                )}
+                                onDragOver={(event) => event.preventDefault()}
+                                onDrop={(event) => {
+                                  event.preventDefault();
+                                  const slotId =
+                                    event.dataTransfer.getData("text/plain");
+                                  if (!slotId) return;
+                                  onDropTimeSlot(day, slotId);
+                                }}
+                              >
+                                {slotsForTimeSlot.length > 0 ? (
+                                  <div className="space-y-1">
+                                    {slotsForTimeSlot.map((slot) => {
+                                      const displaySlot =
+                                        displaySlotForUser(slot);
+                                      return (
+                                        <ContextMenu key={slot.id}>
+                                          <ContextMenuTrigger asChild>
+                                            <div
+                                              draggable={!slot.isReplacement}
+                                              onDragStart={(event) => {
+                                                event.dataTransfer.setData(
+                                                  "text/plain",
+                                                  slot.id,
                                                 );
-                                                setReplacementDate(
-                                                  nextDateForDay(
-                                                    slot.dayOfWeek,
-                                                    timeZone,
-                                                    1,
-                                                  ),
-                                                );
-                                                setReplacementStartTime(
-                                                  slot.startTime,
-                                                );
-                                                setReplacementEndTime(
-                                                  slot.endTime,
-                                                );
-                                                setReplacementRoom("");
-                                                setReplacementRemark("");
+                                                event.dataTransfer.effectAllowed =
+                                                  "move";
                                               }}
+                                              className={slotClassName(
+                                                slot,
+                                                displaySlot,
+                                              )}
+                                              title={`${slot.staff.name} • ${slot.section.class.name} • ${slot.section.name}`}
                                             >
-                                              Schedule replacement class
-                                            </ContextMenuItem>
-                                          )}
-                                          {!slot.isReplacement ? (
-                                            slot.isCancelled ? (
-                                              <ContextMenuItem
-                                                disabled={pending}
-                                                onClick={() =>
-                                                  openUncancelDialog(slot)
-                                                }
-                                              >
-                                                Undo cancel class
-                                              </ContextMenuItem>
+                                              <div className="font-bold text-foreground">
+                                                {formatTimetableTimeRange(
+                                                  displaySlot.startTime,
+                                                  displaySlot.endTime,
+                                                  locale,
+                                                  timeZone,
+                                                )}
+                                              </div>
+                                              <div className="mt-1 font-medium text-foreground">
+                                                {slot.section.name}
+                                              </div>
+                                              <div className="mt-1 text-muted-foreground font-semibold">
+                                                {teacherNameFormatter(
+                                                  slot.staff.name,
+                                                  slot.staff.gender,
+                                                )}
+                                              </div>
+                                              <div className="text-[11px] text-muted-foreground mt-1">
+                                                {slot.section.class.name}
+                                              </div>
+                                              {slot.isReplacement ? (
+                                                <div className="mt-2 flex flex-wrap gap-1">
+                                                  <Badge variant="default">
+                                                    Replacement
+                                                  </Badge>
+                                                  {replacementDateLabel(
+                                                    slot,
+                                                  ) ? (
+                                                    <Badge variant="outline">
+                                                      {replacementDateLabel(
+                                                        slot,
+                                                      )}
+                                                    </Badge>
+                                                  ) : null}
+                                                </div>
+                                              ) : null}
+                                            </div>
+                                          </ContextMenuTrigger>
+                                          <ContextMenuContent>
+                                            {slot.isReplacement ? (
+                                              <>
+                                                <ContextMenuItem
+                                                  onClick={() =>
+                                                    setSlotToViewReplacement(
+                                                      slot,
+                                                    )
+                                                  }
+                                                >
+                                                  View replacement class
+                                                </ContextMenuItem>
+                                                <ContextMenuItem
+                                                  disabled={
+                                                    pending ||
+                                                    !slot.replacementClassId
+                                                  }
+                                                  onClick={() =>
+                                                    openEditReplacementDialog(
+                                                      slot,
+                                                    )
+                                                  }
+                                                >
+                                                  Edit replacement class
+                                                </ContextMenuItem>
+                                                <ContextMenuItem
+                                                  variant="destructive"
+                                                  disabled={pending}
+                                                  onClick={() =>
+                                                    setSlotToDeleteReplacement(
+                                                      slot,
+                                                    )
+                                                  }
+                                                >
+                                                  Remove replacement class
+                                                </ContextMenuItem>
+                                              </>
                                             ) : (
+                                              <>
+                                                <ContextMenuItem
+                                                  onClick={() => {
+                                                    setCopiedSlotId(slot.id);
+                                                    toast.success(
+                                                      t("messages.copied"),
+                                                    );
+                                                  }}
+                                                >
+                                                  {t("actions.copySlot")}
+                                                </ContextMenuItem>
+                                                <ContextMenuItem
+                                                  disabled={!copiedSlotId}
+                                                  onClick={() =>
+                                                    onPasteDay(day)
+                                                  }
+                                                >
+                                                  {t("actions.pasteInto", {
+                                                    day: dayLabel(day),
+                                                  })}
+                                                </ContextMenuItem>
+                                                <ContextMenuItem
+                                                  disabled={pending}
+                                                  onClick={() =>
+                                                    router.push(
+                                                      `/school/sections/${slot.section.id}`,
+                                                    )
+                                                  }
+                                                >
+                                                  {t("actions.viewSection")}
+                                                </ContextMenuItem>
+                                                <ContextMenuItem
+                                                  disabled={pending}
+                                                  onClick={() => {
+                                                    const params =
+                                                      new URLSearchParams({
+                                                        returnTo,
+                                                      });
+                                                    router.push(
+                                                      `/school/timetable/${slot.id}/edit?${params.toString()}`,
+                                                    );
+                                                  }}
+                                                >
+                                                  {t("actions.editSlot")}
+                                                </ContextMenuItem>
+                                                <ContextMenuSeparator />
+                                                <ContextMenuItem
+                                                  disabled={pending}
+                                                  onClick={() => {
+                                                    setSlotToReplace({
+                                                      ...slot,
+                                                      timetableId: slot.id,
+                                                      originalDate:
+                                                        todayInputDate(),
+                                                    });
+                                                    setReplacementOriginalDate(
+                                                      nextDateForDay(
+                                                        slot.dayOfWeek,
+                                                        timeZone,
+                                                      ),
+                                                    );
+                                                    setReplacementDate(
+                                                      nextDateForDay(
+                                                        slot.dayOfWeek,
+                                                        timeZone,
+                                                        1,
+                                                      ),
+                                                    );
+                                                    setReplacementStartTime(
+                                                      slot.startTime,
+                                                    );
+                                                    setReplacementEndTime(
+                                                      slot.endTime,
+                                                    );
+                                                    setReplacementRoom("");
+                                                    setReplacementRemark("");
+                                                  }}
+                                                >
+                                                  Schedule replacement class
+                                                </ContextMenuItem>
+                                              </>
+                                            )}
+                                            {!slot.isReplacement ? (
+                                              slot.isCancelled ? (
+                                                <ContextMenuItem
+                                                  disabled={pending}
+                                                  onClick={() =>
+                                                    openUncancelDialog(slot)
+                                                  }
+                                                >
+                                                  Undo cancel class
+                                                </ContextMenuItem>
+                                              ) : (
+                                                <ContextMenuItem
+                                                  disabled={pending}
+                                                  onClick={() =>
+                                                    openCancelDialog(slot)
+                                                  }
+                                                >
+                                                  Cancel class for date
+                                                </ContextMenuItem>
+                                              )
+                                            ) : null}
+                                            {!slot.isReplacement ? (
                                               <ContextMenuItem
+                                                variant="destructive"
                                                 disabled={pending}
                                                 onClick={() =>
-                                                  openCancelDialog(slot)
+                                                  setSlotToDelete(slot)
                                                 }
                                               >
-                                                Cancel class for date
+                                                {t("actions.deleteSlot")}
                                               </ContextMenuItem>
-                                            )
-                                          ) : null}
-                                          <ContextMenuItem
-                                            variant="destructive"
-                                            disabled={pending}
-                                            onClick={() =>
-                                              setSlotToDelete(slot)
-                                            }
-                                          >
-                                            {t("actions.deleteSlot")}
-                                          </ContextMenuItem>
-                                        </ContextMenuContent>
-                                      </ContextMenu>
-                                    );
-                                  })}
-                                </div>
-                              ) : (
-                                <div className="flex h-full items-center justify-evenly">
-                                  <div className="h-px w-full bg-gray-200 dark:bg-gray-700" />
-                                </div>
-                              )}
-                            </div>
-                          </ContextMenuTrigger>
-                          <ContextMenuContent>
-                            <ContextMenuLabel>
-                              {dayLabel(day)} -{" "}
-                              {formatTimetableTime(timeSlot, locale)}
-                            </ContextMenuLabel>
-                            <ContextMenuItem
-                              disabled={pending}
-                              onClick={() =>
-                                router.push(
-                                  `/school/timetable/create?dayOfWeek=${day}&startTime=${timeSlot}`,
-                                )
-                              }
-                            >
-                              {t("actions.createSlot")}
-                            </ContextMenuItem>
-                            <ContextMenuSeparator />
-                            <ContextMenuItem
-                              disabled={!copiedSlotId}
-                              onClick={() => onPasteDay(day)}
-                            >
-                              {t("actions.pasteCopiedHere")}
-                            </ContextMenuItem>
-                          </ContextMenuContent>
-                        </ContextMenu>
-                      );
-                    })}
-                  </div>
-                ))}
+                                            ) : null}
+                                          </ContextMenuContent>
+                                        </ContextMenu>
+                                      );
+                                    })}
+                                  </div>
+                                ) : (
+                                  <div className="flex h-full items-center justify-evenly">
+                                    <div className="h-px w-full bg-gray-200 dark:bg-gray-700" />
+                                  </div>
+                                )}
+                              </div>
+                            </ContextMenuTrigger>
+                            <ContextMenuContent>
+                              <ContextMenuLabel>
+                                {dayLabel(day)} -{" "}
+                                {formatTimetableTime(timeSlot, locale)}
+                              </ContextMenuLabel>
+                              <ContextMenuItem
+                                disabled={pending}
+                                onClick={() =>
+                                  router.push(
+                                    `/school/timetable/create?dayOfWeek=${day}&startTime=${timeSlot}`,
+                                  )
+                                }
+                              >
+                                {t("actions.createSlot")}
+                              </ContextMenuItem>
+                              <ContextMenuSeparator />
+                              <ContextMenuItem
+                                disabled={!copiedSlotId}
+                                onClick={() => onPasteDay(day)}
+                              >
+                                {t("actions.pasteCopiedHere")}
+                              </ContextMenuItem>
+                            </ContextMenuContent>
+                          </ContextMenu>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
+
+      <Dialog
+        open={slotToViewReplacement != null}
+        onOpenChange={(open) => {
+          if (!open) setSlotToViewReplacement(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replacement class</DialogTitle>
+            <DialogDescription>
+              View the scheduled replacement class details.
+            </DialogDescription>
+          </DialogHeader>
+          {slotToViewReplacement ? (
+            <div className="space-y-4">
+              <div className="rounded-md border bg-muted/20 p-3">
+                <div className="font-medium">
+                  {slotToViewReplacement.section.name}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {slotToViewReplacement.section.class.name}
+                </div>
+              </div>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <div className="text-xs text-muted-foreground">
+                    Original date
+                  </div>
+                  <div className="font-medium">
+                    {originalDateLabel(slotToViewReplacement)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">
+                    Replacement date
+                  </div>
+                  <div className="font-medium">
+                    {replacementDateLabel(slotToViewReplacement) ?? "-"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Time</div>
+                  <div className="font-medium">
+                    {formatTimetableTimeRange(
+                      slotToViewReplacement.startTime,
+                      slotToViewReplacement.endTime,
+                      locale,
+                      timeZone,
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Teacher</div>
+                  <div className="font-medium">
+                    {teacherNameFormatter(
+                      slotToViewReplacement.staff.name,
+                      slotToViewReplacement.staff.gender,
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Room</div>
+                  <div className="font-medium">
+                    {slotToViewReplacement.room || "-"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Status</div>
+                  <Badge variant="default">Replacement</Badge>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Remark</div>
+                <div className="mt-1 rounded-md border bg-background p-3 text-sm">
+                  {slotToViewReplacement.remark || "-"}
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog
         open={slotToDelete != null}
@@ -912,9 +1134,15 @@ export function DragDropWeekTimetable({
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
+            <AlertDialogTitle>
+              {slotToReplace?.isReplacement
+                ? "Edit replacement class"
+                : "Schedule replacement class"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Create a temporary replacement class for this timetable slot.
+              {slotToReplace?.isReplacement
+                ? "Update this temporary replacement class."
+                : "Create a temporary replacement class for this timetable slot."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3">
@@ -1000,10 +1228,14 @@ export function DragDropWeekTimetable({
               disabled={pending}
               onClick={(event) => {
                 event.preventDefault();
-                onCreateReplacement();
+                onSaveReplacement();
               }}
             >
-              {pending ? "Saving..." : "Schedule"}
+              {pending
+                ? "Saving..."
+                : slotToReplace?.isReplacement
+                  ? "Update"
+                  : "Schedule"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

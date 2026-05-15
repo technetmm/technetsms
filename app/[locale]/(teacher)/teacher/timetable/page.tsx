@@ -104,6 +104,7 @@ export default async function TeacherTimetablePage() {
     originalDate: replacement.originalDate.toISOString().slice(0, 10),
     replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
     timetableId: replacement.timetableId,
+    remark: replacement.remark,
     hasPendingRequest: pendingReplacementIds.has(replacement.id),
   }));
   const allSlots = [...timetables, ...replacementSlots];

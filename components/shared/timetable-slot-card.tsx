@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
   convertTimetableSlotToTimeZone,
+  formatCalendarDate,
   formatTimetableTimeRange,
 } from "@/lib/formatter";
 import {
@@ -35,6 +36,7 @@ type TimetableSlot = {
   };
   isCancelled?: boolean;
   isReplacement?: boolean;
+  replacementDate?: string;
   hasPendingRequest?: boolean;
 };
 
@@ -56,6 +58,13 @@ export function TimetableSlotCard({
   const slotState = nowContext
     ? getTimetableSlotState(slot, nowContext)
     : "default";
+  const replacementDateLabel = slot.replacementDate
+    ? formatCalendarDate(`${slot.replacementDate}T00:00:00`, locale, timeZone, {
+        month: "2-digit",
+        day: "2-digit",
+        year: "numeric",
+      })
+    : null;
 
   return (
     <Link
@@ -95,12 +104,18 @@ export function TimetableSlotCard({
         {slot.section.class.name}
       </div>
       {slot.isReplacement && (
-        <Badge className="mt-1" variant="default">
-          Replacement
-        </Badge>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <Badge variant="default">Replacement</Badge>
+          {replacementDateLabel ? (
+            <Badge variant="outline">{replacementDateLabel}</Badge>
+          ) : null}
+        </div>
       )}
       {slot.hasPendingRequest && (
-        <Badge className="mt-1 bg-yellow-100 text-yellow-800 border-yellow-200" variant="outline">
+        <Badge
+          className="mt-1 bg-yellow-100 text-yellow-800 border-yellow-200"
+          variant="outline"
+        >
           Pending Request
         </Badge>
       )}

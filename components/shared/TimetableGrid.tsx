@@ -8,7 +8,11 @@ import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { TimetableSlotCard } from "./timetable-slot-card";
-import { formatTimetableTime } from "@/lib/formatter";
+import {
+  formatCalendarDate,
+  formatTimetableTime,
+  formatTimetableTimeRange,
+} from "@/lib/formatter";
 import { useSession } from "next-auth/react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -31,10 +35,19 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   cancelTimetableClassForDateAsTeacher,
   createReplacementClassAsTeacher,
   deleteReplacementClassAsTeacher,
   undoCancelTimetableClassForDateAsTeacher,
+  updateReplacementClassAsTeacher,
 } from "@/app/(teacher)/teacher/actions";
 import { useRouter } from "next/navigation";
 import { nextDateForDay } from "@/lib/timetable-highlight";
@@ -63,6 +76,7 @@ export type TimetableSlot = {
   originalDate?: string;
   replacementDate?: string;
   timetableId?: string;
+  remark?: string | null;
   hasPendingRequest?: boolean;
 };
 
@@ -122,6 +136,8 @@ export function TimetableGrid({
   const [slotToReplace, setSlotToReplace] = useState<TimetableSlot | null>(
     null,
   );
+  const [slotToViewReplacement, setSlotToViewReplacement] =
+    useState<TimetableSlot | null>(null);
   const [slotToDeleteReplacement, setSlotToDeleteReplacement] =
     useState<TimetableSlot | null>(null);
   const [replacementDate, setReplacementDate] = useState(
@@ -146,6 +162,30 @@ export function TimetableGrid({
       | "sun";
     return boardT(`days.${key}`);
   };
+
+  const replacementDateLabel = (slot: TimetableSlot) =>
+    slot.replacementDate
+      ? formatCalendarDate(
+          `${slot.replacementDate}T00:00:00`,
+          locale,
+          timeZone,
+          { month: "2-digit", day: "2-digit", year: "numeric" },
+        )
+      : null;
+
+  const originalDateLabel = (slot: TimetableSlot) =>
+    slot.originalDate
+      ? formatCalendarDate(`${slot.originalDate}T00:00:00`, locale, timeZone, {
+          month: "2-digit",
+          day: "2-digit",
+          year: "numeric",
+        })
+      : "-";
+
+  const teacherLabel = (slot: TimetableSlot) =>
+    slot.staff?.name ??
+    slot.section.staffMappings[0]?.staff.name ??
+    "Assigned teacher";
 
   // Generate dynamic time slots based on actual timetable data
   const timeSlots = generateTimeSlots(slots);
@@ -240,11 +280,11 @@ export function TimetableGrid({
     });
   };
 
-  const onCreateReplacement = () => {
+  const onSaveReplacement = () => {
     if (!slotToReplace || !slotToReplace.timetableId) return;
     const timetableId = slotToReplace.timetableId;
     startTransition(async () => {
-      const result = await createReplacementClassAsTeacher({
+      const payload = {
         timetableId,
         originalDate: replacementOriginalDate,
         replacementDate,
@@ -252,17 +292,24 @@ export function TimetableGrid({
         endTime: replacementEndTime,
         room: replacementRoom || undefined,
         remark: replacementRemark || undefined,
-      });
+      };
+      const result =
+        slotToReplace.isReplacement && slotToReplace.replacementClassId
+          ? await updateReplacementClassAsTeacher({
+              id: slotToReplace.replacementClassId,
+              ...payload,
+            })
+          : await createReplacementClassAsTeacher(payload);
 
       if (result.status === "error") {
-        toast.error(result.message ?? "Unable to schedule replacement class.");
+        toast.error(result.message ?? "Unable to save replacement class.");
         return;
       }
 
       setSlotToReplace(null);
       setReplacementRoom("");
       setReplacementRemark("");
-      toast.success(result.message ?? "Replacement class scheduled.");
+      toast.success(result.message ?? "Replacement class saved.");
       router.refresh();
     });
   };
@@ -283,10 +330,28 @@ export function TimetableGrid({
     });
   };
 
+  const openEditReplacementDialog = (slot: TimetableSlot) => {
+    if (!slot.replacementClassId) return;
+    setSlotToReplace(slot);
+    setReplacementOriginalDate(
+      slot.originalDate ?? nextDateForDay(slot.dayOfWeek, timeZone),
+    );
+    setReplacementDate(
+      slot.replacementDate ?? nextDateForDay(slot.dayOfWeek, timeZone, 1),
+    );
+    setReplacementStartTime(slot.startTime);
+    setReplacementEndTime(slot.endTime);
+    setReplacementRoom(slot.room ?? "");
+    setReplacementRemark(slot.remark ?? "");
+  };
+
   return (
     <>
-      <div id="timetable-grid" className="rounded-lg border bg-background p-4">
-        <div className="mb-4 flex items-center justify-between gap-4">
+      <div
+        id="timetable-grid"
+        className="overflow-hidden rounded-lg border bg-background shadow-sm"
+      >
+        <div className="flex items-center justify-between gap-4 border-b bg-muted/30 px-4 py-3">
           <div>
             <h3 className="text-sm font-medium">{t("title")}</h3>
             <p className="text-xs text-muted-foreground">{t("description")}</p>
@@ -304,7 +369,7 @@ export function TimetableGrid({
             </div>
           </div>
         </div>
-        <div>
+        <div className="p-4">
           {slots.length === 0 ? (
             <p className="rounded-md border border-dashed bg-background/60 p-6 text-center text-sm text-muted-foreground">
               {t("empty")}
@@ -321,8 +386,9 @@ export function TimetableGrid({
                     <section
                       key={day}
                       className={cn(
-                        "rounded-md border p-3",
-                        isActiveDay && "border-emerald-300 bg-emerald-50/40",
+                        "rounded-md border bg-muted/20 p-3 shadow-sm",
+                        isActiveDay &&
+                          "border-emerald-300 bg-emerald-50/50 dark:border-emerald-900/70 dark:bg-emerald-950/20",
                       )}
                     >
                       <div className="mb-3 flex items-center justify-between">
@@ -359,16 +425,37 @@ export function TimetableGrid({
                               </ContextMenuTrigger>
                               <ContextMenuContent>
                                 {slot.isReplacement ? (
-                                  <ContextMenuItem
-                                    variant="destructive"
-                                    onClick={() =>
-                                      setSlotToDeleteReplacement(slot)
-                                    }
-                                  >
-                                    Remove replacement class
-                                  </ContextMenuItem>
+                                  <>
+                                    <ContextMenuItem
+                                      onClick={() =>
+                                        setSlotToViewReplacement(slot)
+                                      }
+                                    >
+                                      View replacement class
+                                    </ContextMenuItem>
+                                    <ContextMenuItem
+                                      disabled={
+                                        pending || !slot.replacementClassId
+                                      }
+                                      onClick={() =>
+                                        openEditReplacementDialog(slot)
+                                      }
+                                    >
+                                      Edit replacement class
+                                    </ContextMenuItem>
+                                    <ContextMenuItem
+                                      variant="destructive"
+                                      disabled={pending}
+                                      onClick={() =>
+                                        setSlotToDeleteReplacement(slot)
+                                      }
+                                    >
+                                      Remove replacement class
+                                    </ContextMenuItem>
+                                  </>
                                 ) : (
                                   <ContextMenuItem
+                                    disabled={pending}
                                     onClick={() => {
                                       setSlotToReplace({
                                         ...slot,
@@ -402,12 +489,14 @@ export function TimetableGrid({
                                 {!slot.isReplacement ? (
                                   slot.isCancelled ? (
                                     <ContextMenuItem
+                                      disabled={pending}
                                       onClick={() => openUncancelDialog(slot)}
                                     >
                                       Undo cancel class
                                     </ContextMenuItem>
                                   ) : (
                                     <ContextMenuItem
+                                      disabled={pending}
                                       onClick={() => openCancelDialog(slot)}
                                     >
                                       Cancel class for date
@@ -430,18 +519,18 @@ export function TimetableGrid({
                 })}
               </div>
 
-              <div className="hidden w-full overflow-x-auto border md:block">
-                <div className="min-w-400 md:min-w-200">
+              <div className="hidden w-full overflow-x-auto md:block">
+                <div className="min-w-400 rounded-md border md:min-w-200">
                   {/* Calendar Grid Header */}
-                  <div className="mb-2 grid grid-cols-8 gap-1 border-b pb-2">
-                    <div className="p-2 text-xs font-medium text-muted-foreground">
+                  <div className="grid grid-cols-8 border-b bg-muted/40">
+                    <div className="border-r p-2 text-xs font-medium text-muted-foreground">
                       Time
                     </div>
                     {DAYS.map((day) => (
                       <div
                         key={day}
                         className={cn(
-                          "p-2 text-center text-xs font-medium",
+                          "border-r p-2 text-center text-xs font-medium last:border-r-0",
                           nowContext?.dayOfWeek === day
                             ? "font-semibold text-foreground"
                             : "text-muted-foreground",
@@ -456,11 +545,14 @@ export function TimetableGrid({
                   </div>
 
                   {/* Calendar Grid Body */}
-                  <div className="space-y-1">
+                  <div>
                     {timeSlots.map((timeSlot) => (
-                      <div key={timeSlot} className="grid grid-cols-8 gap-1">
+                      <div
+                        key={timeSlot}
+                        className="grid grid-cols-8 border-b last:border-b-0"
+                      >
                         {/* Time label */}
-                        <div className="flex items-center justify-center border-b p-2 text-sm font-medium text-muted-foreground">
+                        <div className="flex items-center justify-center border-r bg-muted/20 p-2 text-sm font-medium text-muted-foreground">
                           {formatTimetableTime(timeSlot, locale)}
                         </div>
 
@@ -480,9 +572,9 @@ export function TimetableGrid({
                             <div
                               key={`${day}-${timeSlot}`}
                               className={cn(
-                                "min-h-15 border border-gray-100 p-1 dark:border-gray-800",
+                                "min-h-20 border-r p-1.5 last:border-r-0",
                                 isCurrentTime &&
-                                  "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/20",
+                                  "bg-blue-50/70 dark:bg-blue-950/20",
                               )}
                             >
                               {slotsForTimeSlot.length > 0 ? (
@@ -500,16 +592,42 @@ export function TimetableGrid({
                                         </ContextMenuTrigger>
                                         <ContextMenuContent>
                                           {slot.isReplacement ? (
-                                            <ContextMenuItem
-                                              variant="destructive"
-                                              onClick={() =>
-                                                setSlotToDeleteReplacement(slot)
-                                              }
-                                            >
-                                              Remove replacement class
-                                            </ContextMenuItem>
+                                            <>
+                                              <ContextMenuItem
+                                                onClick={() =>
+                                                  setSlotToViewReplacement(slot)
+                                                }
+                                              >
+                                                View replacement class
+                                              </ContextMenuItem>
+                                              <ContextMenuItem
+                                                disabled={
+                                                  pending ||
+                                                  !slot.replacementClassId
+                                                }
+                                                onClick={() =>
+                                                  openEditReplacementDialog(
+                                                    slot,
+                                                  )
+                                                }
+                                              >
+                                                Edit replacement class
+                                              </ContextMenuItem>
+                                              <ContextMenuItem
+                                                variant="destructive"
+                                                disabled={pending}
+                                                onClick={() =>
+                                                  setSlotToDeleteReplacement(
+                                                    slot,
+                                                  )
+                                                }
+                                              >
+                                                Remove replacement class
+                                              </ContextMenuItem>
+                                            </>
                                           ) : (
                                             <ContextMenuItem
+                                              disabled={pending}
                                               onClick={() => {
                                                 setSlotToReplace({
                                                   ...slot,
@@ -549,6 +667,7 @@ export function TimetableGrid({
                                           {!slot.isReplacement ? (
                                             slot.isCancelled ? (
                                               <ContextMenuItem
+                                                disabled={pending}
                                                 onClick={() =>
                                                   openUncancelDialog(slot)
                                                 }
@@ -558,6 +677,7 @@ export function TimetableGrid({
                                             ) : (
                                               <ContextMenuItem
                                                 variant="destructive"
+                                                disabled={pending}
                                                 onClick={() =>
                                                   openCancelDialog(slot)
                                                 }
@@ -594,6 +714,87 @@ export function TimetableGrid({
           )}
         </div>
       </div>
+
+      <Dialog
+        open={slotToViewReplacement != null}
+        onOpenChange={(open) => {
+          if (!open) setSlotToViewReplacement(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Replacement class</DialogTitle>
+            <DialogDescription>
+              View the scheduled replacement class details.
+            </DialogDescription>
+          </DialogHeader>
+          {slotToViewReplacement ? (
+            <div className="space-y-4">
+              <div className="rounded-md border bg-muted/20 p-3">
+                <div className="font-medium">
+                  {slotToViewReplacement.section.name}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {slotToViewReplacement.section.class.name}
+                </div>
+              </div>
+              <div className="grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <div className="text-xs text-muted-foreground">
+                    Original date
+                  </div>
+                  <div className="font-medium">
+                    {originalDateLabel(slotToViewReplacement)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">
+                    Replacement date
+                  </div>
+                  <div className="font-medium">
+                    {replacementDateLabel(slotToViewReplacement) ?? "-"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Time</div>
+                  <div className="font-medium">
+                    {formatTimetableTimeRange(
+                      slotToViewReplacement.startTime,
+                      slotToViewReplacement.endTime,
+                      locale,
+                      timeZone,
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Teacher</div>
+                  <div className="font-medium">
+                    {teacherLabel(slotToViewReplacement)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Room</div>
+                  <div className="font-medium">
+                    {slotToViewReplacement.room || "-"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Status</div>
+                  <Badge variant="default">Replacement</Badge>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Remark</div>
+                <div className="mt-1 rounded-md border bg-background p-3 text-sm">
+                  {slotToViewReplacement.remark || "-"}
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog
         open={slotToCancel != null}
         onOpenChange={(open) => {
@@ -756,9 +957,15 @@ export function TimetableGrid({
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Schedule replacement class</AlertDialogTitle>
+            <AlertDialogTitle>
+              {slotToReplace?.isReplacement
+                ? "Edit replacement class"
+                : "Schedule replacement class"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Create a temporary replacement class for this timetable slot.
+              {slotToReplace?.isReplacement
+                ? "Update this temporary replacement class."
+                : "Create a temporary replacement class for this timetable slot."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3">
@@ -838,10 +1045,14 @@ export function TimetableGrid({
               disabled={pending}
               onClick={(event) => {
                 event.preventDefault();
-                onCreateReplacement();
+                onSaveReplacement();
               }}
             >
-              {pending ? "Saving..." : "Schedule"}
+              {pending
+                ? "Saving..."
+                : slotToReplace?.isReplacement
+                  ? "Update"
+                  : "Schedule"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

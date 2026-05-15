@@ -4,9 +4,17 @@ import {
   deleteReplacementClassAsAdmin,
   getReplacementClasses,
 } from "@/app/(school)/school/timetable/actions";
+import { requireSchoolAdminAccess } from "@/lib";
+import { getLocale } from "next-intl/server";
+import {
+  formatCalendarDate,
+  formatTimetableTimeWithTimeZone,
+} from "@/lib/formatter";
 
 export default async function SchoolReplacementClassesPage() {
+  const school = await requireSchoolAdminAccess();
   const rows = await getReplacementClasses();
+  const locale = await getLocale();
 
   return (
     <div className="space-y-6">
@@ -21,10 +29,36 @@ export default async function SchoolReplacementClassesPage() {
           sectionName: row.section.name,
           className: row.section.class.name,
           staffName: row.staff.name,
-          originalDate: row.originalDate.toISOString().slice(0, 10),
-          replacementDate: row.replacementDate.toISOString().slice(0, 10),
-          startTime: row.startTime,
-          endTime: row.endTime,
+          originalDate: formatCalendarDate(
+            row.originalDate,
+            locale,
+            school.timeZone,
+            {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            },
+          ),
+          replacementDate: formatCalendarDate(
+            row.replacementDate,
+            locale,
+            school.timeZone,
+            {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            },
+          ),
+          startTime: formatTimetableTimeWithTimeZone(
+            row.startTime,
+            locale,
+            school.timeZone,
+          ),
+          endTime: formatTimetableTimeWithTimeZone(
+            row.endTime,
+            locale,
+            school.timeZone,
+          ),
           room: row.room,
         }))}
         createHref="/school/replacement-classes/create"
