@@ -12,11 +12,10 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { TodaySchedule } from "@/components/shared/today-schedule";
 import {
-  DAYS_OF_WEEK,
+  createTimetableNowContext,
   JS_DAY_TO_TIMETABLE_DAY,
 } from "@/lib/timetable-highlight";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
-import { getAppStartOfDayUtc } from "@/lib/app-time";
 
 export default async function TeacherTimetablePage() {
   const [t, scope] = await Promise.all([
@@ -28,9 +27,12 @@ export default async function TeacherTimetablePage() {
     return <TeacherAccessFallback />;
   }
 
-  const today = new Date().getDay();
-  const todayIndex = today === 0 ? 6 : today - 1; // Convert Sunday=0 to Saturday=6
-  const todayDate = getAppStartOfDayUtc();
+  const todayContext = createTimetableNowContext(new Date(), scope.timeZone);
+  const todayInTeacherTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone: scope.timeZone }),
+  );
+  const todayDateKey = todayInTeacherTimeZone.toISOString().slice(0, 10);
+  const todayDate = new Date(`${todayDateKey}T00:00:00.000Z`);
 
   const [timetableSlots, replacementClasses, pendingRequests] = await Promise.all([
     prisma.timetable.findMany({
@@ -105,6 +107,15 @@ export default async function TeacherTimetablePage() {
     hasPendingRequest: pendingReplacementIds.has(replacement.id),
   }));
   const allSlots = [...timetables, ...replacementSlots];
+  const todayScheduleSlots = allSlots
+    .filter(
+      (t) =>
+        t.dayOfWeek === todayContext.dayOfWeek &&
+        !t.isCancelled &&
+        (!("isReplacement" in t && t.isReplacement) ||
+          t.replacementDate === todayDateKey),
+    )
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div id="teacher-timetable" className="space-y-6">
@@ -121,10 +132,7 @@ export default async function TeacherTimetablePage() {
 
       {/* Today's Schedule Detail */}
       <TodaySchedule
-        timetableSlots={allSlots.filter(
-          (t) =>
-            t.dayOfWeek === JS_DAY_TO_TIMETABLE_DAY[today] && !t.isCancelled,
-        )}
+        timetableSlots={todayScheduleSlots}
         timeZone={scope.timeZone}
       />
 
@@ -165,11 +173,7 @@ export default async function TeacherTimetablePage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {
-                timetableSlots.filter(
-                  (slot) => slot.dayOfWeek === DAYS_OF_WEEK[todayIndex]?.key,
-                ).length
-              }
+              {todayScheduleSlots.length}
             </div>
             <p className="text-xs text-muted-foreground">Scheduled today</p>
           </CardContent>

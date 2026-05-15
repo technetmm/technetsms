@@ -15,6 +15,10 @@ import {
 } from "@/lib/export/timetable";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
+import {
+  createTimetableNowContext,
+  JS_DAY_TO_TIMETABLE_DAY,
+} from "@/lib/timetable-highlight";
 
 type StudentScope = {
   schoolId: string;
@@ -80,9 +84,21 @@ export async function getStudentDashboard() {
   if (!scope.studentId) return null;
 
   const today = new Date();
+  const todayContext = createTimetableNowContext(today, scope.timeZone);
+  const nowInScope = new Date(
+    today.toLocaleString("en-US", { timeZone: scope.timeZone }),
+  );
+  const todayKeyInScope = nowInScope.toISOString().slice(0, 10);
+  const todayCancelDate = new Date(`${todayKeyInScope}T00:00:00.000Z`);
 
-  const [enrollments, attendanceStats, invoices, notifications, timetables] =
-    await Promise.all([
+  const [
+    enrollments,
+    attendanceStats,
+    invoices,
+    notifications,
+    timetables,
+    replacementClasses,
+  ] = await Promise.all([
       // Get student enrollments
       prisma.enrollment.findMany({
         where: {
@@ -158,13 +174,12 @@ export async function getStudentDashboard() {
             },
           },
           schoolId: scope.schoolId,
-          dayOfWeek:
-            today.getDay() === 0
-              ? "SUN"
-              : (["MON", "TUE", "WED", "THU", "FRI", "SAT"][
-                  today.getDay() - 1
-                ] as any),
-          cancellations: { none: {} },
+          dayOfWeek: todayContext.dayOfWeek,
+          cancellations: {
+            none: {
+              cancelDate: todayCancelDate,
+            },
+          },
         },
         include: {
           section: {
@@ -181,6 +196,42 @@ export async function getStudentDashboard() {
         },
         orderBy: { startTime: "asc" },
       }),
+      prisma.replacementClass.findMany({
+        where: {
+          schoolId: scope.schoolId,
+          replacementDate: todayCancelDate,
+          section: {
+            enrollments: {
+              some: {
+                studentId: scope.studentId,
+                schoolId: scope.schoolId,
+              },
+            },
+          },
+        },
+        orderBy: { startTime: "asc" },
+        select: {
+          id: true,
+          timetableId: true,
+          originalDate: true,
+          replacementDate: true,
+          startTime: true,
+          endTime: true,
+          room: true,
+          staff: { select: { name: true, gender: true } },
+          section: {
+            include: {
+              class: { select: { name: true } },
+              enrollments: { select: { student: { select: { name: true } } } },
+              staffMappings: {
+                include: {
+                  staff: { select: { name: true, gender: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
     ]);
 
   const attendanceSummary = attendanceStats.reduce(
@@ -191,12 +242,31 @@ export async function getStudentDashboard() {
     {} as Record<string, number>,
   );
 
+  const replacementSlots = replacementClasses.map((replacement) => ({
+    id: `replacement-${replacement.id}`,
+    dayOfWeek: todayContext.dayOfWeek,
+    startTime: replacement.startTime,
+    endTime: replacement.endTime,
+    room: replacement.room,
+    staff: replacement.staff,
+    section: replacement.section,
+    isCancelled: false,
+    isReplacement: true,
+    replacementClassId: replacement.id,
+    timetableId: replacement.timetableId,
+    originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+  }));
+  const todayScheduleSlots = [...timetables, ...replacementSlots].sort((a, b) =>
+    a.startTime.localeCompare(b.startTime),
+  );
+
   return {
     enrollments,
     attendanceSummary,
     pendingFees: invoices,
     notifications,
-    todayTimetable: timetables,
+    todayTimetable: todayScheduleSlots,
     timeZone: scope.timeZone,
   };
 }
@@ -211,43 +281,100 @@ export async function getStudentTimetable() {
   const todayKeyInScope = nowInScope.toISOString().slice(0, 10);
   const todayCancelDate = new Date(`${todayKeyInScope}T00:00:00.000Z`);
 
-  const timetables = await prisma.timetable.findMany({
-    where: {
-      section: {
-        enrollments: {
-          some: {
-            studentId: scope.studentId,
-            schoolId: scope.schoolId,
+  const [timetables, replacementClasses] = await Promise.all([
+    prisma.timetable.findMany({
+      where: {
+        section: {
+          enrollments: {
+            some: {
+              studentId: scope.studentId,
+              schoolId: scope.schoolId,
+            },
           },
         },
+        schoolId: scope.schoolId,
       },
-      schoolId: scope.schoolId,
-    },
-    include: {
-      section: {
-        include: {
-          class: { select: { name: true } },
-          enrollments: { select: { student: { select: { name: true } } } },
-          staffMappings: {
-            select: {
-              staff: { select: { name: true, gender: true } },
+      include: {
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: { select: { student: { select: { name: true } } } },
+            staffMappings: {
+              select: {
+                staff: { select: { name: true, gender: true } },
+              },
+            },
+          },
+        },
+        cancellations: {
+          where: { cancelDate: todayCancelDate },
+          select: { id: true },
+        },
+      },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+    }),
+    prisma.replacementClass.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        replacementDate: { gte: todayCancelDate },
+        section: {
+          enrollments: {
+            some: {
+              studentId: scope.studentId,
+              schoolId: scope.schoolId,
             },
           },
         },
       },
-      cancellations: {
-        where: { cancelDate: todayCancelDate },
-        select: { id: true },
+      orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
+      select: {
+        id: true,
+        timetableId: true,
+        originalDate: true,
+        replacementDate: true,
+        startTime: true,
+        endTime: true,
+        room: true,
+        staff: { select: { name: true, gender: true } },
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: { select: { student: { select: { name: true } } } },
+            staffMappings: {
+              select: {
+                staff: { select: { name: true, gender: true } },
+              },
+            },
+          },
+        },
       },
-    },
-    orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-  });
+    }),
+  ]);
   const mappedTimetables = timetables.map(({ cancellations, ...slot }) => ({
     ...slot,
     isCancelled: cancellations.length > 0,
   }));
+  const mappedReplacementSlots = replacementClasses.map((replacement) => ({
+    id: `replacement-${replacement.id}`,
+    dayOfWeek:
+      JS_DAY_TO_TIMETABLE_DAY[replacement.replacementDate.getUTCDay()] ?? "MON",
+    startTime: replacement.startTime,
+    endTime: replacement.endTime,
+    room: replacement.room,
+    staff: replacement.staff,
+    section: replacement.section,
+    isCancelled: false,
+    isReplacement: true,
+    replacementClassId: replacement.id,
+    timetableId: replacement.timetableId,
+    originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+  }));
 
-  return { timetables: mappedTimetables, timeZone: scope.timeZone };
+  return {
+    timetables: [...mappedTimetables, ...mappedReplacementSlots],
+    timeZone: scope.timeZone,
+  };
 }
 
 export async function exportStudentTimetableToExcel(): Promise<ExportState> {
