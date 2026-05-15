@@ -84,6 +84,9 @@ export default async function StaffWeeklyTimetablePage({
     replacementClassId: replacement.id,
     timetableId: replacement.timetableId,
     originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    room: replacement.room,
+    remark: replacement.remark,
   }));
   const allSlots = [...mappedSlots, ...mappedReplacementSlots];
 
