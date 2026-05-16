@@ -140,8 +140,7 @@ async function sendReminderToUser(
     payload: {
       title,
       body: message,
-      url:
-        input.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard",
+      url: input.role === "teacher" ? "/teacher/dashboard" : "/",
       tag: sourceKey,
       type: `${input.role}-timetable-reminder`,
       metadata: {

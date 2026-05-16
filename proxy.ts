@@ -42,7 +42,6 @@ const protectedPaths = [
   "/school/students",
   "/school/subjects",
   "/school/timetable",
-  "/student",
   "/teacher",
 ];
 
@@ -133,9 +132,6 @@ export default async function proxy(req: NextRequest) {
     if (role === UserRole.TEACHER) {
       return redirectWithLocale(req, resolvedLocale, "/teacher/dashboard");
     }
-    if (role === UserRole.STUDENT) {
-      return redirectWithLocale(req, resolvedLocale, "/student/dashboard");
-    }
   }
 
   if (matchesPath(pathname, "/platform")) {
@@ -146,15 +142,6 @@ export default async function proxy(req: NextRequest) {
 
   if (matchesPath(pathname, "/teacher")) {
     if (role !== UserRole.TEACHER) {
-      return redirectWithLocale(req, resolvedLocale, "/unauthorized");
-    }
-    if (!schoolId) {
-      return redirectWithLocale(req, resolvedLocale, "/unauthorized");
-    }
-  }
-
-  if (matchesPath(pathname, "/student")) {
-    if (role !== UserRole.STUDENT) {
       return redirectWithLocale(req, resolvedLocale, "/unauthorized");
     }
     if (!schoolId) {

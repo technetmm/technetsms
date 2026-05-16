@@ -16,9 +16,7 @@ export default async function UnauthorizedPage() {
         ? "/school/dashboard"
         : checkRole(session.user, "TEACHER")
           ? "/teacher/dashboard"
-          : checkRole(session.user, "STUDENT")
-            ? "/student/dashboard"
-            : "/login"
+          : "/login"
     : "/login";
 
   return (

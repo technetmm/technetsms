@@ -43,10 +43,6 @@ function getTargetUrlByRole(role: UserRole) {
     return "/teacher/dashboard";
   }
 
-  if (role === UserRole.STUDENT) {
-    return "/student/dashboard";
-  }
-
   return "/login";
 }
 
