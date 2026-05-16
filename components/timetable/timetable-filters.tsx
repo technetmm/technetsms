@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { TABLE_FILTER_ALL_VALUE } from "@/lib/table-filters";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { useTranslations } from "next-intl";
+import useInvalidParams from "@/hooks/use-invalid-params";
 
 export function TimetableFilters({
   q,
@@ -19,6 +20,24 @@ export function TimetableFilters({
 }) {
   const t = useTranslations("SchoolEntities.timetable.filters");
   const commonT = useTranslations("Common");
+
+  useInvalidParams(
+    {
+      dayOfWeek: {
+        value: dayOfWeek,
+        allowedValues: [
+          DayOfWeek.MON,
+          DayOfWeek.TUE,
+          DayOfWeek.WED,
+          DayOfWeek.THU,
+          DayOfWeek.FRI,
+          DayOfWeek.SAT,
+          DayOfWeek.SUN,
+        ] as const,
+      },
+    },
+    "/school/timetable",
+  );
 
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
@@ -38,13 +57,13 @@ export function TimetableFilters({
         placeholder={t("allDays")}
         defaultValue={dayOfWeek ?? TABLE_FILTER_ALL_VALUE}
         options={[
-          { value: "MON", label: t("days.mon") },
-          { value: "TUE", label: t("days.tue") },
-          { value: "WED", label: t("days.wed") },
-          { value: "THU", label: t("days.thu") },
-          { value: "FRI", label: t("days.fri") },
-          { value: "SAT", label: t("days.sat") },
-          { value: "SUN", label: t("days.sun") },
+          { value: DayOfWeek.MON, label: t("days.mon") },
+          { value: DayOfWeek.TUE, label: t("days.tue") },
+          { value: DayOfWeek.WED, label: t("days.wed") },
+          { value: DayOfWeek.THU, label: t("days.thu") },
+          { value: DayOfWeek.FRI, label: t("days.fri") },
+          { value: DayOfWeek.SAT, label: t("days.sat") },
+          { value: DayOfWeek.SUN, label: t("days.sun") },
         ]}
       />
       <div className="flex items-end gap-2">

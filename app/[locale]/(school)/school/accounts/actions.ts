@@ -82,7 +82,7 @@ export async function paginateUserAccount({
     count: () => prisma.user.count({ where }),
     query: async ({ skip, take }) => {
       const users = await prisma.user.findMany({
-        where,
+        where: { ...where, NOT: { id: sessionUser.id } },
         orderBy: { createdAt: "desc" },
         skip,
         take,

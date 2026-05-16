@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   NativeSelect,
@@ -27,8 +28,40 @@ export function StudentFilter({
     router.push(`?${params.toString()}`);
   };
 
+  const studentValues = useMemo(
+    () => new Set(studentList.map((student) => student.id)),
+    [studentList],
+  );
+  const studentIdParam = searchParams.get("studentId");
+  const validDefaultStudentId =
+    defaultStudentId && studentValues.has(defaultStudentId)
+      ? defaultStudentId
+      : "";
   const currentStudentId =
-    searchParams.get("studentId") || defaultStudentId || "";
+    studentIdParam && studentValues.has(studentIdParam)
+      ? studentIdParam
+      : validDefaultStudentId;
+
+  useEffect(() => {
+    if (!studentIdParam || studentValues.has(studentIdParam)) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (validDefaultStudentId) {
+      params.set("studentId", validDefaultStudentId);
+    } else {
+      params.delete("studentId");
+    }
+    const query = params.toString();
+    router.replace(query ? `?${query}` : window.location.pathname, {
+      scroll: false,
+    });
+  }, [
+    router,
+    searchParams,
+    studentIdParam,
+    studentValues,
+    validDefaultStudentId,
+  ]);
 
   return (
     <NativeSelect
