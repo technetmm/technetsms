@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -33,11 +33,19 @@ export function TableFilterSelect({
   options: TableFilterOption[];
   id: string;
 }) {
-  const [selectedValue, setSelectedValue] = useState(
-    defaultValue && defaultValue.length > 0
-      ? defaultValue
-      : TABLE_FILTER_ALL_VALUE,
+  const optionValues = useMemo(
+    () => new Set([TABLE_FILTER_ALL_VALUE, ...options.map((option) => option.value)]),
+    [options],
   );
+  const defaultSelectValue =
+    defaultValue && optionValues.has(defaultValue)
+      ? defaultValue
+      : TABLE_FILTER_ALL_VALUE;
+  const [selectedValue, setSelectedValue] = useState(defaultSelectValue);
+
+  useEffect(() => {
+    setSelectedValue(defaultSelectValue);
+  }, [defaultSelectValue]);
 
   return (
     <div className="grid gap-2">

@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { TableFilterSelect } from "../shared/table-filter-select";
@@ -8,6 +7,7 @@ import { Button } from "../ui/button";
 import { parseTextParam, TABLE_FILTER_ALL_VALUE } from "@/lib/table-filters";
 import { useTranslations } from "next-intl";
 import { UserRole } from "@/app/generated/prisma/enums";
+import useInvalidParams from "@/hooks/use-invalid-params";
 
 export function AccountFilters({
   q,
@@ -26,6 +26,24 @@ export function AccountFilters({
 }) {
   const t = useTranslations("SchoolAccounts.filters");
   const commonT = useTranslations("Common");
+
+  const ROLE_VALUES = [
+    ...(currentUserRole === UserRole.SUPER_ADMIN
+      ? ["SUPER_ADMIN", "SCHOOL_SUPER_ADMIN"]
+      : []),
+    "SCHOOL_ADMIN",
+    "TEACHER",
+    "STUDENT",
+  ] as const;
+
+  useInvalidParams(
+    {
+      role: { value: role, allowedValues: ROLE_VALUES },
+      status: { value: status, allowedValues: ["verified", "pending"] },
+    },
+    "/school/accounts",
+  );
+
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
       <div className="grid gap-2 md:col-span-2">
@@ -45,11 +63,8 @@ export function AccountFilters({
         defaultValue={role ?? TABLE_FILTER_ALL_VALUE}
         options={[
           ...(currentUserRole === UserRole.SUPER_ADMIN
-            ? [{ value: "SUPER_ADMIN", label: t("roleOptions.superAdmin") }]
-            : []),
-          ...(currentUserRole === UserRole.SUPER_ADMIN ||
-          currentUserRole === UserRole.SCHOOL_SUPER_ADMIN
             ? [
+                { value: "SUPER_ADMIN", label: t("roleOptions.superAdmin") },
                 {
                   value: "SCHOOL_SUPER_ADMIN",
                   label: t("roleOptions.schoolSuperAdmin"),

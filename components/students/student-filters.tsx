@@ -1,9 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableFilterSelect } from "@/components/shared/table-filter-select";
 import { useTranslations } from "next-intl";
+import useInvalidParams from "@/hooks/use-invalid-params";
+
+const STATUS_VALUES = ["ACTIVE", "INACTIVE", "GRADUATED"] as const;
+const GENDER_VALUES = ["MALE", "FEMALE", "OTHER"] as const;
 
 export function StudentFilters({
   query,
@@ -18,8 +23,21 @@ export function StudentFilters({
   admissionFrom?: string;
   admissionTo?: string;
 }) {
+  const router = useRouter();
   const t = useTranslations("SchoolEntities.students.filters");
   const commonT = useTranslations("Common");
+
+  const resetFilters = () => {
+    router.replace("/school/students", { scroll: false });
+  };
+
+  useInvalidParams(
+    {
+      status: { value: status, allowedValues: STATUS_VALUES },
+      gender: { value: gender, allowedValues: GENDER_VALUES },
+    },
+    "/school/students",
+  );
 
   return (
     <form className="grid gap-3 md:grid-cols-3">
@@ -82,11 +100,7 @@ export function StudentFilters({
       </div>
       <div className="flex gap-2 items-end">
         <Button type="submit">{commonT("apply")}</Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => (window.location.href = "/school/students")}
-        >
+        <Button type="button" variant="outline" onClick={resetFilters}>
           {commonT("reset")}
         </Button>
       </div>

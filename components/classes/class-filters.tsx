@@ -6,6 +6,12 @@ import { TableFilterSelect } from "../shared/table-filter-select";
 import { Button } from "../ui/button";
 import { parseTextParam } from "@/lib/table-filters";
 import { useTranslations } from "next-intl";
+import useInvalidParams from "@/hooks/use-invalid-params";
+import {
+  BillingType,
+  ClassType,
+  ProgramType,
+} from "@/app/generated/prisma/enums";
 
 export function ClassFilters({
   q,
@@ -28,6 +34,29 @@ export function ClassFilters({
 }) {
   const t = useTranslations("SchoolEntities.classes.filters");
   const commonT = useTranslations("Common");
+
+  useInvalidParams(
+    {
+      classType: {
+        value: classType,
+        allowedValues: [
+          ClassType.ONE_ON_ONE,
+          ClassType.PRIVATE,
+          ClassType.GROUP,
+        ],
+      },
+      programType: {
+        value: programType,
+        allowedValues: [ProgramType.REGULAR, ProgramType.INTENSIVE],
+      },
+      billingType: {
+        value: billingType,
+        allowedValues: [BillingType.ONE_TIME, BillingType.MONTHLY],
+      },
+    },
+    "/school/classes",
+  );
+
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
       <div className="grid gap-2">
@@ -46,9 +75,12 @@ export function ClassFilters({
         placeholder={t("allClassTypes")}
         defaultValue={classType}
         options={[
-          { value: "ONE_ON_ONE", label: t("classTypeOptions.oneOnOne") },
-          { value: "PRIVATE", label: t("classTypeOptions.private") },
-          { value: "GROUP", label: t("classTypeOptions.group") },
+          {
+            value: ClassType.ONE_ON_ONE,
+            label: t("classTypeOptions.oneOnOne"),
+          },
+          { value: ClassType.PRIVATE, label: t("classTypeOptions.private") },
+          { value: ClassType.GROUP, label: t("classTypeOptions.group") },
         ]}
       />
       <TableFilterSelect
@@ -58,8 +90,14 @@ export function ClassFilters({
         placeholder={t("allProgramTypes")}
         defaultValue={programType}
         options={[
-          { value: "REGULAR", label: t("programTypeOptions.regular") },
-          { value: "INTENSIVE", label: t("programTypeOptions.intensive") },
+          {
+            value: ProgramType.REGULAR,
+            label: t("programTypeOptions.regular"),
+          },
+          {
+            value: ProgramType.INTENSIVE,
+            label: t("programTypeOptions.intensive"),
+          },
         ]}
       />
       <TableFilterSelect
@@ -69,8 +107,14 @@ export function ClassFilters({
         placeholder={t("allBillingTypes")}
         defaultValue={billingType}
         options={[
-          { value: "ONE_TIME", label: t("billingTypeOptions.oneTime") },
-          { value: "MONTHLY", label: t("billingTypeOptions.monthly") },
+          {
+            value: BillingType.ONE_TIME,
+            label: t("billingTypeOptions.oneTime"),
+          },
+          {
+            value: BillingType.MONTHLY,
+            label: t("billingTypeOptions.monthly"),
+          },
         ]}
       />
       <div className="grid gap-2">
