@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,8 +15,6 @@ import {
 } from "@/components/ui/table";
 import { getSectionDetailById } from "@/app/(school)/school/sections/actions";
 import { formatTimetableTimeRange } from "@/lib/formatter";
-import { getLocale, getTranslations } from "next-intl/server";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { BackButton } from "@/components/shared/back-button";
 import { getServerAuth } from "@/auth";
 import { APP_TIME_ZONE } from "@/lib/app-time";
@@ -34,9 +33,7 @@ export default async function SectionDetailPage({
     getLocale(),
     getServerAuth(),
   ]);
-  const timeZone = resolveEffectiveTimeZone(
-    session?.user.timeZone || APP_TIME_ZONE,
-  );
+  const timeZone = session?.user.timeZone || APP_TIME_ZONE;
 
   if (!section) {
     redirect("/school/sections");
