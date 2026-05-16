@@ -49,7 +49,6 @@ export function TodaySchedule({
               const slotState = nowContext
                 ? getTimetableSlotState(timetable, nowContext)
                 : "default";
-              const isStudent = session.user.role === UserRole.STUDENT;
               const isTeacher = session.user.role === UserRole.TEACHER;
               const isSchoolAdmin =
                 session.user.role === UserRole.SCHOOL_ADMIN ||
@@ -90,11 +89,6 @@ export function TodaySchedule({
                         )}
                       </div>
                       <div className="mt-1 text-sm text-muted-foreground">
-                        {isStudent && (
-                          <span className="wrap-break-word">
-                            {staffNames.join(", ")}
-                          </span>
-                        )}
                         {isTeacher && (
                           <span className="wrap-break-word">
                             {studentNames.join(", ")}

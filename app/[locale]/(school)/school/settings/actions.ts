@@ -77,7 +77,6 @@ function translateValidationMessage(
 function revalidateSettingsPages() {
   revalidateLocalizedPath("/school/settings");
   revalidateLocalizedPath("/teacher/settings");
-  revalidateLocalizedPath("/student/settings");
   revalidateLocalizedPath("/platform/settings");
 }
 

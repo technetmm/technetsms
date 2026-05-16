@@ -21,7 +21,7 @@ export default async function EditTimetablePage({
       ? query.returnTo
       : "/school/timetable";
 
-  const [slot, staff, sections] = await Promise.all([
+  const [slot, staff] = await Promise.all([
     prisma.timetable.findFirst({
       where: { id, schoolId },
       select: {
@@ -39,11 +39,6 @@ export default async function EditTimetablePage({
       where: { schoolId },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
-    }),
-    prisma.section.findMany({
-      where: { schoolId },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, class: { select: { name: true } } },
     }),
   ]);
 

@@ -126,7 +126,6 @@ export function TimetableSlotListener() {
         (pathname.includes(relevantPathPart) ||
           pathname.includes("/school/timetable") ||
           pathname.includes("/teacher/timetable") ||
-          pathname.includes("/student/timetable") ||
           pathname.includes("/school/class-action-requests") ||
           pathname.includes("/teacher/requests"));
       const isDashboard = pathname.includes("/dashboard");

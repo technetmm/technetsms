@@ -134,7 +134,6 @@ This document shows the expected Firebase notification payload format for timeta
 2. **URL targeting**: The `url` field should point to the relevant timetable page for the user role:
    - `/school/timetable` for School Admin
    - `/teacher/timetable` for Teachers  
-   - `/student/timetable` for Students
 3. **Auto-refresh behavior**: 
    - When user is on a matching timetable page → Auto-refresh
    - When user is on dashboard → Auto-refresh

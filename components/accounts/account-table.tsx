@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { dateFormatter, formatUserDateTime } from "@/lib/formatter";
+import { formatUserDateTime } from "@/lib/formatter";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { getLocale, getTranslations } from "next-intl/server";
 import { AccountSecurityActions } from "@/components/accounts/account-security-actions";

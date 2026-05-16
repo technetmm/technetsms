@@ -391,7 +391,7 @@ export async function notifyStudentEnrolled(
         {
           title: "Enrolled in section",
           body: `You have been enrolled in ${sectionLabel}.`,
-          url: "/student/dashboard",
+          url: "/",
           tag: `enrollment:${input.sectionId}:${input.studentId}`,
           type: "enrollment-student-enrolled",
           metadata: { sectionId: input.sectionId },
@@ -471,7 +471,7 @@ export async function notifyStudentEnrollmentUpdated(
         {
           title: "Enrollment updated",
           body: `Your enrollment in ${sectionLabel} has been updated to ${input.newStatus}.`,
-          url: "/student/dashboard",
+          url: "/",
           tag: `enrollment-update:${input.enrollmentId}`,
           type: "enrollment-status-updated",
           metadata: { enrollmentId: input.enrollmentId },
@@ -550,7 +550,7 @@ export async function notifyStudentProgressUpdated(
         {
           title: "Progress updated",
           body: `Your progress in ${sectionLabel} has been updated to ${input.progress}%.`,
-          url: "/student/dashboard",
+          url: "/",
           tag: `enrollment-progress:${input.enrollmentId}`,
           type: "enrollment-progress-updated",
           metadata: { enrollmentId: input.enrollmentId },
@@ -617,7 +617,7 @@ export async function notifyStudentInvoiceGenerated(
         {
           title: "New invoice",
           body: `A new invoice of ${input.amount} has been generated for you.`,
-          url: "/student/invoices",
+          url: "/",
           tag: `invoice-generated:${input.invoiceId}`,
           type: "invoice-generated",
           metadata: { invoiceId: input.invoiceId },
@@ -670,7 +670,7 @@ export async function notifyStudentPaymentAdded(
       {
         title: "Invoice payment received",
         body: `A payment of ${input.amount} was added to your invoice.`,
-        url: "/student/invoices",
+        url: "/",
         tag: `invoice-payment:${input.paymentId}`,
         type: "invoice-payment-added",
         metadata: {

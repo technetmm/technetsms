@@ -251,7 +251,7 @@ export async function cancelTimetableClassOccurrence(
         meta.userRole === UserRole.TEACHER
           ? "/teacher/timetable"
           : meta.userRole === UserRole.STUDENT
-            ? "/student/timetable"
+            ? "/"
             : "/school/timetable";
       const existing = recipientsByUrl.get(url);
       if (existing) {
@@ -467,7 +467,7 @@ export async function undoTimetableClassCancellation(
         meta.userRole === UserRole.TEACHER
           ? "/teacher/timetable"
           : meta.userRole === UserRole.STUDENT
-            ? "/student/timetable"
+            ? "/"
             : "/school/timetable";
       const existing = recipientsByUrl.get(url);
       if (existing) {

@@ -38,7 +38,7 @@ async function SignupPageContent() {
   }
 
   if (session?.user?.role === UserRole.STUDENT) {
-    redirect("/student/dashboard");
+    redirect("/unauthorized");
   }
 
   return (

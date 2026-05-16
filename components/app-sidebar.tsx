@@ -18,6 +18,7 @@ import {
 import {
   CalendarDaysIcon,
   CalendarClockIcon,
+  CalendarX2Icon,
   ClipboardCheckIcon,
   CreditCardIcon,
   BarChart3Icon,
@@ -32,8 +33,6 @@ import {
   ListChecksIcon,
   ShieldCheckIcon,
   TvMinimalIcon,
-  DollarSignIcon,
-  AwardIcon,
   GalleryVerticalEnd,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
@@ -61,15 +60,12 @@ export function AppSidebar({
     (role === UserRole.SCHOOL_SUPER_ADMIN || role === UserRole.SCHOOL_ADMIN) &&
     !!schoolId;
   const isTeacher = role === UserRole.TEACHER;
-  const isStudent = role === UserRole.STUDENT;
   const { isMobile, setOpenMobile } = useSidebar();
   const homeHref = isPlatform
     ? "/platform/dashboard"
     : isTeacher
       ? "/teacher/dashboard"
-      : isStudent
-        ? "/student/dashboard"
-        : "/school/dashboard";
+      : "/school/dashboard";
   const subtitle = isPlatform
     ? t("platform")
     : schoolName?.trim() || t("school");
@@ -169,9 +165,19 @@ export function AppSidebar({
           icon: <ClipboardCheckIcon />,
         },
         {
-          title: "Class Requests",
+          title: t("items.classRequests"),
           url: "/school/class-action-requests",
           icon: <GalleryVerticalEnd />,
+        },
+        {
+          title: t("items.replacementClasses"),
+          url: "/school/replacement-classes",
+          icon: <CalendarDaysIcon />,
+        },
+        {
+          title: t("items.cancelledClasses"),
+          url: "/school/cancelled-classes",
+          icon: <CalendarX2Icon />,
         },
       ],
     },
@@ -260,54 +266,6 @@ export function AppSidebar({
     },
   ];
 
-  const studentNavGroups = [
-    {
-      label: t("groups.overview"),
-      items: [
-        {
-          title: t("items.dashboard"),
-          url: "/student/dashboard",
-          icon: <LayoutDashboardIcon />,
-        },
-        {
-          title: t("items.timetable"),
-          url: "/student/timetable",
-          icon: <CalendarClockIcon />,
-        },
-        {
-          title: t("items.attendance"),
-          url: "/student/attendance",
-          icon: <CalendarDaysIcon />,
-        },
-      ],
-    },
-    {
-      label: t("groups.academics"),
-      items: [
-        {
-          title: t("items.courses"),
-          url: "/student/courses",
-          icon: <BookOpenIcon />,
-        },
-        {
-          title: t("items.results"),
-          url: "/student/results",
-          icon: <AwardIcon />,
-        },
-      ],
-    },
-    {
-      label: t("groups.finance"),
-      items: [
-        {
-          title: t("items.fees"),
-          url: "/student/fees",
-          icon: <DollarSignIcon />,
-        },
-      ],
-    },
-  ];
-
   const platformNavMain = [
     {
       title: t("items.dashboard"),
@@ -355,8 +313,6 @@ export function AppSidebar({
           <NavMain label="Platform" items={platformNavMain} />
         ) : isTeacher ? (
           <NavMain groups={teacherNavGroups} />
-        ) : isStudent ? (
-          <NavMain groups={studentNavGroups} />
         ) : (
           <NavMain groups={schoolNavGroups} />
         )}
@@ -366,7 +322,6 @@ export function AppSidebar({
           user={user}
           isPlatform={isPlatform}
           isTeacher={isTeacher}
-          isStudent={isStudent}
           isSchoolAdmin={isSchool}
         />
       </SidebarFooter>
