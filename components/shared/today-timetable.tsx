@@ -9,7 +9,6 @@ import {
 } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { TimetableSlot } from "./TimetableGrid";
-import { UserRole } from "@/app/generated/prisma/enums";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { formatTimetableTime } from "@/lib/formatter";
 import { useLocale, useTranslations } from "next-intl";
@@ -75,9 +74,9 @@ export function TodayTimetable({
                         )}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {session?.user.role === UserRole.STUDENT
-                          ? `${timetable.section.staffMappings.map((s) => (s.staff.gender === "MALE" ? "Sir. " + s.staff.name : "Tr. " + s.staff.name)).join(", ")}`
-                          : `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`}
+                        {timetable.section.enrollments
+                          .map((e) => e.student.name)
+                          .join(", ")}
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">

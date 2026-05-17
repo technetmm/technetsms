@@ -50,7 +50,6 @@ export function NotificationBell({
     const root = pathname.split("/").filter(Boolean)[0];
     if (root === "platform") return "/platform/notifications";
     if (root === "teacher") return "/teacher/notifications";
-    if (root === "student") return "/student/notifications";
     return "/school/notifications";
   }, [pathname]);
 

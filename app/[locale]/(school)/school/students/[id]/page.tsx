@@ -125,11 +125,9 @@ export default async function StudentDetailPage({
             <CardTitle>{t("contact.title")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">
-                {t("contact.phone")}
-              </span>
-              <span>{student.phone ?? "-"}</span>
+            <div>
+              <p className="text-muted-foreground">{t("contact.phone")}</p>
+              <p>{student.phone ?? "-"}</p>
             </div>
             <div>
               <p className="text-muted-foreground">{t("contact.address")}</p>

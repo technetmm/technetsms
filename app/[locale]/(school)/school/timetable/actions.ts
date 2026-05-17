@@ -672,7 +672,6 @@ export async function cancelTimetableClassForDate(input: {
   revalidateLocalizedPath("/school/dashboard");
   revalidateLocalizedPath("/school/notifications");
   revalidateLocalizedPath("/teacher/notifications");
-  revalidateLocalizedPath("/student/notifications");
 
   return {
     status: "success" as const,
@@ -720,7 +719,6 @@ export async function undoCancelTimetableClassForDate(input: {
   revalidateLocalizedPath("/school/dashboard");
   revalidateLocalizedPath("/school/notifications");
   revalidateLocalizedPath("/teacher/notifications");
-  revalidateLocalizedPath("/student/notifications");
 
   return {
     status: "success" as const,
@@ -821,7 +819,6 @@ export async function createReplacementClassAsAdmin(input: {
   revalidateLocalizedPath("/teacher/timetable");
   revalidateLocalizedPath("/teacher/notifications");
   revalidateLocalizedPath("/school/notifications");
-  revalidateLocalizedPath("/student/notifications");
   return {
     status: "success" as const,
     message: "Replacement class scheduled.",

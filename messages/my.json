@@ -455,68 +455,6 @@
       "changePassword": "Change password"
     }
   },
-  "StudentSettingsOverview": {
-    "title": "ဆက်တင်များ",
-    "description": "သင့်ပရိုဖိုင်၊ preference နှင့် security settings များကို စီမံပါ။",
-    "actions": {
-      "securityStatus": "Security status",
-      "enable2fa": "Enable 2FA"
-    },
-    "overview": {
-      "title": "ဆက်တင် အကျဉ်းချုပ်",
-      "description": "ပြင်ဆင်လိုသော section ကို တိုက်ရိုက်သွားပါ။"
-    },
-    "profilePhoto": {
-      "title": "ပရိုဖိုင်ဓာတ်ပုံ",
-      "description": "သင့်ပရိုဖိုင်ပုံကို တင်ရန် သို့မဟုတ် ဖယ်ရှားရန်။"
-    },
-    "theme": {
-      "title": "အပြင်အဆင်",
-      "description": "အလင်း၊ မှောင် သို့မဟုတ် စနစ်အသွင်အပြင်အကြား ပြောင်းပါ။"
-    },
-    "email": {
-      "title": "အီးမေးလ်",
-      "description": "အကောင့်ဝင်ရန် အသုံးပြုသော အီးမေးလ်ကို ပြင်ဆင်ပါ။"
-    },
-    "password": {
-      "title": "စကားဝှက်",
-      "description": "သင့်အကောင့် စကားဝှက်ကို လုံခြုံစွာ ပြောင်းပါ။"
-    },
-    "twoFactorAuth": {
-      "title": "နှစ်ဆင့်အတည်ပြုခြင်း",
-      "description": "နှစ်ဆင့်အတည်ပြုခြင်းကို ဖွင့်/ပိတ် ပြုလုပ်ပါ။"
-    },
-    "security": {
-      "title": "လုံခြုံရေး",
-      "description": "လုံခြုံရေးအခြေအနေနှင့် sessions များကို ပြန်လည်စစ်ဆေးပါ။"
-    },
-    "language": {
-      "title": "ဘာသာစကား",
-      "description": "Dashboard တစ်လျှောက် အသုံးပြုမည့် ဘာသာစကားကို ရွေးပါ။"
-    },
-    "securitySnapshot": {
-      "title": "Security snapshot",
-      "description": "သင့်ကာကွယ်မှုအခြေအနေကို ပြန်လည်သုံးသပ်ပါ။",
-      "recommended": "Recommended",
-      "good": "Good",
-      "reviewSecurity": "Review security",
-      "twoFactor": {
-        "title": "Two-factor auth",
-        "description": "အတည်ပြုခြင်း အဆင့်တစ်ဆင့် ထပ်ထည့်ပါ။"
-      },
-      "password": {
-        "title": "Password",
-        "description": "လုံခြုံရေးအတွက် ပုံမှန် update လုပ်ထားသည်။"
-      }
-    },
-    "quickUpdates": {
-      "title": "Quick updates",
-      "description": "အများဆုံးအသုံးပြုသော account ပြောင်းလဲမှုများ။",
-      "updateProfilePhoto": "Update profile photo",
-      "changeEmail": "Change email",
-      "changePassword": "Change password"
-    }
-  },
   "TeacherSite": {
     "sections": {
       "title": "ကျွန်ုပ်၏ Sections",
@@ -626,108 +564,6 @@
         "viewFullTimetable": "အချိန်ဇယား အပြည့်အစုံကြည့်ရန်",
         "empty": "အချိန်ဇယား slot မသတ်မှတ်ရသေးပါ။",
         "noSlots": "Slot မရှိပါ"
-      }
-    }
-  },
-  "StudentDashboard": {
-    "title": "ကျောင်းသား Dashboard",
-    "profileNotLinked": {
-      "title": "ကျောင်းသား Dashboard",
-      "description": "သင့်ကျောင်းသားပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
-    },
-    "stats": {
-      "activeEnrollments": "လက်ရှိ အပ်နှံမှုများ",
-      "attendanceRecords": "တက်ရောက်မှုမှတ်တမ်းများ",
-      "pendingInvoices": "မပေးသေးသော Invoice များ"
-    },
-    "welcome": {
-      "title": "ကြိုဆိုပါသည်, {name}",
-      "description": "ဤ dashboard သည် ဖတ်ရှုရန်သာဖြစ်သည်။ သင့်အချိန်ဇယား၊ တက်ရောက်မှု၊ ကြေးနှင့် တိုးတက်မှုများကို ကြည့်ရှုနိုင်သည်။"
-    },
-    "sections": {
-      "title": "ကျွန်ုပ်၏ Sections",
-      "empty": "သင်မည်သည့် section တွင်မှ အပ်နှံထားခြင်းမရှိပါ။",
-      "notAvailable": "မရှိပါ",
-      "columns": {
-        "section": "Section",
-        "class": "အတန်း",
-        "teacher": "ဆရာ/မ",
-        "capacity": "ဦးရေ",
-        "enrolled": "အပ်နှံရက်",
-        "actions": "လုပ်ဆောင်ချက်များ"
-      },
-      "actions": {
-        "view": "ကြည့်ရှုရန်"
-      }
-    },
-    "timetable": {
-      "title": "ကျွန်ုပ်၏ အချိန်ဇယား",
-      "empty": "သင်အပ်နှံထားသော sections အတွက် အချိန်ဇယားမရှိပါ။",
-      "noRoom": "အခန်းမရှိ",
-      "columns": {
-        "time": "အချိန်",
-        "section": "Section",
-        "class": "အတန်း",
-        "teacher": "ဆရာ/မ",
-        "room": "အခန်း"
-      },
-      "days": {
-        "monday": "တနင်္လာ",
-        "tuesday": "အင်္ဂါ",
-        "wednesday": "ဗုဒ္ဓဟူး",
-        "thursday": "ကြာသပတေး",
-        "friday": "သောကြာ",
-        "saturday": "စနေ",
-        "sunday": "တနင်္ဂလာ"
-      }
-    },
-    "sectionDetails": {
-      "backToDashboard": "Dashboard သို့ ပြန်သွားမည်",
-      "sectionInfo": {
-        "title": "Section အချက်အလက်",
-        "class": "အတန်း",
-        "capacity": "ဦးရေ",
-        "room": "အခန်း",
-        "meetingLink": "Meeting Link",
-        "joinMeeting": "Meeting ဝင်မည်",
-        "branch": "ဌာန",
-        "enrolledSince": "အပ်နှံထားသည့်နေ့"
-      },
-      "schedule": {
-        "title": "အချိန်ဇယား",
-        "empty": "ဤ section အတွက် အချိန်ဇယားမရှိပါ။",
-        "noRoom": "အခန်းမရှိ",
-        "columns": {
-          "day": "နေ့",
-          "time": "အချိန်",
-          "teacher": "ဆရာ/မ",
-          "room": "အခန်း"
-        },
-        "days": {
-          "mon": "တနင်္လာ",
-          "tue": "အင်္ဂါ",
-          "wed": "ဗုဒ္ဓဟူး",
-          "thu": "ကြာသပတေး",
-          "fri": "သောကြာ",
-          "sat": "စနေ",
-          "sun": "တနင်္ဂလာ",
-          "monday": "တနင်္လာ",
-          "tuesday": "အင်္ဂါ",
-          "wednesday": "ဗုဒ္ဓဟူး",
-          "thursday": "ကြာသပတေး",
-          "friday": "သောကြာ",
-          "saturday": "စနေ",
-          "sunday": "တနင်္ဂလာ"
-        }
-      },
-      "teachers": {
-        "title": "ဆရာ/မများ",
-        "empty": "ဤ section တွင် ဆရာ/မများ မသတ်မှတ်ထားပါ။"
-      },
-      "classmates": {
-        "title": "အတန်းဖော်များ",
-        "total": "ကျောင်းသား {count} ဦး",
-        "you": "ကျွန်ုပ်"
       }
     }
   },
@@ -2401,18 +2237,6 @@
     "title": "ခွင့်ပြုချက် မရှိပါ",
     "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
     "goDashboard": "Dashboard သို့ သွားမည်"
-  },
-  "StudentTimetable": {
-    "title": "ကျွန်ုပ်၏ အချိန်ဇယား"
-  },
-  "StudentCourses": {
-    "title": "ကျွန်ုပ်၏ သင်တန်းများ"
-  },
-  "StudentResults": {
-    "title": "ကျွန်ုပ်၏ ရလဒ်များ"
-  },
-  "StudentFees": {
-    "title": "ကျွန်ုပ်၏ ကျောင်းခ"
   },
   "ForbiddenPage": {
     "title": "ခွင့်ပြုချက် မရှိပါ",

@@ -58,9 +58,6 @@ function getTargetUrlByRole(role: UserRole) {
   if (role === UserRole.TEACHER) {
     return "/teacher/timetable";
   }
-  if (role === UserRole.STUDENT) {
-    return "/student/timetable";
-  }
   if (role === UserRole.SCHOOL_SUPER_ADMIN || role === UserRole.SCHOOL_ADMIN) {
     return "/school/timetable";
   }

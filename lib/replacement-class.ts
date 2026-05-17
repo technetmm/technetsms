@@ -260,7 +260,7 @@ export async function createReplacementClass(
       if (slot.staff.userId === userId) {
         url = "/teacher/timetable";
       } else if (slot.section.enrollments.some(e => e.student.userId === userId)) {
-        url = "/student/timetable";
+        url = "/";
       }
       
       const existing = recipientsByUrl.get(url);
@@ -396,7 +396,7 @@ export async function deleteReplacementClass(
       if (replacement.staff.userId === userId) {
         url = "/teacher/timetable";
       } else if (replacement.section.enrollments.some(e => e.student.userId === userId)) {
-        url = "/student/timetable";
+        url = "/";
       }
       
       const existing = recipientsByUrl.get(url);
@@ -649,7 +649,7 @@ export async function updateReplacementClass(
         if (replacementDetails.staff.userId === userId) {
           url = "/teacher/timetable";
         } else if (replacementDetails.section.enrollments.some(e => e.student.userId === userId)) {
-          url = "/student/timetable";
+          url = "/";
         }
         
         const existing = recipientsByUrl.get(url);

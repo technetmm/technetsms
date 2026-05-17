@@ -23,9 +23,7 @@ export default async function NotFoundPage() {
         ? "/school/dashboard"
         : checkRole(session.user, "TEACHER")
           ? "/teacher/dashboard"
-          : checkRole(session.user, "STUDENT")
-            ? "/student/dashboard"
-        : "/login"
+          : "/login"
     : "/login";
 
   return (

@@ -1,12 +1,15 @@
 "use client";
 
-import React from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { TableFilterSelect } from "../shared/table-filter-select";
 import { Button } from "../ui/button";
-import { parseTextParam, TABLE_FILTER_ALL_VALUE } from "@/lib/table-filters";
+import { parseTextParam } from "@/lib/table-filters";
 import { useTranslations } from "next-intl";
+import useInvalidParams from "@/hooks/use-invalid-params";
+
+const ROLE_VALUES = ["SCHOOL_ADMIN", "TEACHER"] as const;
+const STATUS_VALUES = ["ACTIVE", "ONLEAVE", "RESIGNED", "TERMINATED"] as const;
 
 export function StaffFilters({
   q,
@@ -23,6 +26,15 @@ export function StaffFilters({
 }) {
   const t = useTranslations("SchoolEntities.staff.filters");
   const commonT = useTranslations("Common");
+
+  useInvalidParams(
+    {
+      status: { value: status, allowedValues: STATUS_VALUES },
+      role: { value: role, allowedValues: ROLE_VALUES },
+    },
+    "/school/staff",
+  );
+
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
       <div className="grid gap-2 md:col-span-2">
@@ -39,7 +51,7 @@ export function StaffFilters({
         name="role"
         label={t("role")}
         placeholder={t("allRoles")}
-        defaultValue={role ?? TABLE_FILTER_ALL_VALUE}
+        defaultValue={role}
         options={[
           { value: "SCHOOL_ADMIN", label: t("roleOptions.schoolAdmin") },
           { value: "TEACHER", label: t("roleOptions.teacher") },
@@ -50,7 +62,7 @@ export function StaffFilters({
         name="status"
         label={t("status")}
         placeholder={t("allStatuses")}
-        defaultValue={status ?? TABLE_FILTER_ALL_VALUE}
+        defaultValue={status}
         options={[
           { value: "ACTIVE", label: t("statusOptions.active") },
           { value: "ONLEAVE", label: t("statusOptions.onLeave") },

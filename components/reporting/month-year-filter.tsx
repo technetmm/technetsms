@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Select,
@@ -8,6 +9,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+const MONTHS = [
+  { value: "1", label: "January" },
+  { value: "2", label: "February" },
+  { value: "3", label: "March" },
+  { value: "4", label: "April" },
+  { value: "5", label: "May" },
+  { value: "6", label: "June" },
+  { value: "7", label: "July" },
+  { value: "8", label: "August" },
+  { value: "9", label: "September" },
+  { value: "10", label: "October" },
+  { value: "11", label: "November" },
+  { value: "12", label: "December" },
+];
 
 export function MonthYearFilter({
   defaultMonth,
@@ -33,28 +49,45 @@ export function MonthYearFilter({
     router.push(`?${params.toString()}`);
   };
 
-  const currentMonth = searchParams.get("month") || defaultMonth.toString();
-  const currentYear = searchParams.get("year") || defaultYear.toString();
-
-  const months = [
-    { value: "1", label: "January" },
-    { value: "2", label: "February" },
-    { value: "3", label: "March" },
-    { value: "4", label: "April" },
-    { value: "5", label: "May" },
-    { value: "6", label: "June" },
-    { value: "7", label: "July" },
-    { value: "8", label: "August" },
-    { value: "9", label: "September" },
-    { value: "10", label: "October" },
-    { value: "11", label: "November" },
-    { value: "12", label: "December" },
-  ];
-
   const currentY = new Date().getFullYear();
-  const years = [currentY - 2, currentY - 1, currentY, currentY + 1].map(
-    String,
+  const years = useMemo(
+    () => [currentY - 2, currentY - 1, currentY, currentY + 1].map(String),
+    [currentY],
   );
+  const monthValues = useMemo(
+    () => new Set(MONTHS.map((month) => month.value)),
+    [],
+  );
+  const yearValues = useMemo(() => new Set(years), [years]);
+  const monthParam = searchParams.get("month");
+  const yearParam = searchParams.get("year");
+  const currentMonth =
+    monthParam && monthValues.has(monthParam)
+      ? monthParam
+      : defaultMonth.toString();
+  const currentYear =
+    yearParam && yearValues.has(yearParam) ? yearParam : defaultYear.toString();
+
+  useEffect(() => {
+    const hasInvalidMonth = Boolean(monthParam && !monthValues.has(monthParam));
+    const hasInvalidYear = Boolean(yearParam && !yearValues.has(yearParam));
+
+    if (!hasInvalidMonth && !hasInvalidYear) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (hasInvalidMonth) params.set("month", defaultMonth.toString());
+    if (hasInvalidYear) params.set("year", defaultYear.toString());
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [
+    defaultMonth,
+    defaultYear,
+    monthParam,
+    monthValues,
+    router,
+    searchParams,
+    yearParam,
+    yearValues,
+  ]);
 
   return (
     <div className="flex items-center gap-4">
@@ -63,7 +96,7 @@ export function MonthYearFilter({
           <SelectValue placeholder="Select Month" />
         </SelectTrigger>
         <SelectContent>
-          {months.map((m) => (
+          {MONTHS.map((m) => (
             <SelectItem key={m.value} value={m.value}>
               {m.label}
             </SelectItem>

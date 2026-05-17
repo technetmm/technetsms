@@ -58,7 +58,11 @@
       "free": {
         "name": "Free",
         "description": "For early-stage schools",
-        "points": ["Up to 50 students", "Core dashboard", "Email support"]
+        "points": [
+          "Up to 50 students",
+          "Core dashboard",
+          "Email support"
+        ]
       },
       "basic": {
         "name": "Basic",
@@ -72,7 +76,11 @@
       "premium": {
         "name": "Premium",
         "description": "For enterprise operations",
-        "points": ["Unlimited students", "Advanced reports", "Priority support"]
+        "points": [
+          "Unlimited students",
+          "Advanced reports",
+          "Priority support"
+        ]
       }
     }
   },
@@ -447,68 +455,6 @@
       "changePassword": "Change password"
     }
   },
-  "StudentSettingsOverview": {
-    "title": "Settings",
-    "description": "Manage your profile, preferences, and security settings.",
-    "actions": {
-      "securityStatus": "Security status",
-      "enable2fa": "Enable 2FA"
-    },
-    "overview": {
-      "title": "Settings overview",
-      "description": "Jump straight to the section you want to update."
-    },
-    "profilePhoto": {
-      "title": "Profile Photo",
-      "description": "Upload or remove your profile picture."
-    },
-    "theme": {
-      "title": "Theme",
-      "description": "Switch between light, dark, or system appearance."
-    },
-    "email": {
-      "title": "Email",
-      "description": "Update the email used to sign in."
-    },
-    "password": {
-      "title": "Password",
-      "description": "Change your account password securely."
-    },
-    "twoFactorAuth": {
-      "title": "Two-Factor Auth",
-      "description": "Enable or disable two-factor authentication."
-    },
-    "security": {
-      "title": "Security",
-      "description": "Review security status and sessions."
-    },
-    "language": {
-      "title": "Language",
-      "description": "Choose the language used across your dashboard."
-    },
-    "securitySnapshot": {
-      "title": "Security snapshot",
-      "description": "Review your protection status.",
-      "recommended": "Recommended",
-      "good": "Good",
-      "reviewSecurity": "Review security",
-      "twoFactor": {
-        "title": "Two-factor auth",
-        "description": "Add a second verification step."
-      },
-      "password": {
-        "title": "Password",
-        "description": "Updated regularly for safety."
-      }
-    },
-    "quickUpdates": {
-      "title": "Quick updates",
-      "description": "Common account changes.",
-      "updateProfilePhoto": "Update profile photo",
-      "changeEmail": "Change email",
-      "changePassword": "Change password"
-    }
-  },
   "TeacherSite": {
     "sections": {
       "title": "My Sections",
@@ -618,108 +564,6 @@
         "viewFullTimetable": "View full timetable",
         "empty": "No timetable slots assigned yet.",
         "noSlots": "No slots"
-      }
-    }
-  },
-  "StudentDashboard": {
-    "title": "Student Dashboard",
-    "profileNotLinked": {
-      "title": "Student Dashboard",
-      "description": "Your student profile is not linked yet. Please contact your school admin."
-    },
-    "stats": {
-      "activeEnrollments": "Active Enrollments",
-      "attendanceRecords": "Attendance Records",
-      "pendingInvoices": "Pending Invoices"
-    },
-    "welcome": {
-      "title": "Welcome, {name}",
-      "description": "This dashboard is read-only. You can view your schedule, attendance, fees, and progress."
-    },
-    "sections": {
-      "title": "My Sections",
-      "empty": "You are not enrolled in any sections yet.",
-      "notAvailable": "Not available",
-      "columns": {
-        "section": "Section",
-        "class": "Class",
-        "teacher": "Teacher",
-        "capacity": "Capacity",
-        "enrolled": "Enrolled",
-        "actions": "Actions"
-      },
-      "actions": {
-        "view": "View"
-      }
-    },
-    "timetable": {
-      "title": "My Timetable",
-      "empty": "No timetable available for your enrolled sections.",
-      "noRoom": "No room",
-      "columns": {
-        "time": "Time",
-        "section": "Section",
-        "class": "Class",
-        "teacher": "Teacher",
-        "room": "Room"
-      },
-      "days": {
-        "monday": "Monday",
-        "tuesday": "Tuesday",
-        "wednesday": "Wednesday",
-        "thursday": "Thursday",
-        "friday": "Friday",
-        "saturday": "Saturday",
-        "sunday": "Sunday"
-      }
-    },
-    "sectionDetails": {
-      "backToDashboard": "Back to Dashboard",
-      "sectionInfo": {
-        "title": "Section Information",
-        "class": "Class",
-        "capacity": "Capacity",
-        "room": "Room",
-        "meetingLink": "Meeting Link",
-        "joinMeeting": "Join Meeting",
-        "branch": "Branch",
-        "enrolledSince": "Enrolled Since"
-      },
-      "schedule": {
-        "title": "Schedule",
-        "empty": "No schedule available for this section.",
-        "noRoom": "No room",
-        "columns": {
-          "day": "Day",
-          "time": "Time",
-          "teacher": "Teacher",
-          "room": "Room"
-        },
-        "days": {
-          "mon": "Monday",
-          "tue": "Tuesday",
-          "wed": "Wednesday",
-          "thu": "Thursday",
-          "fri": "Friday",
-          "sat": "Saturday",
-          "sun": "Sunday",
-          "monday": "Monday",
-          "tuesday": "Tuesday",
-          "wednesday": "Wednesday",
-          "thursday": "Thursday",
-          "friday": "Friday",
-          "saturday": "Saturday",
-          "sunday": "Sunday"
-        }
-      },
-      "teachers": {
-        "title": "Teachers",
-        "empty": "No teachers assigned to this section."
-      },
-      "classmates": {
-        "title": "Classmates",
-        "total": "{count} students",
-        "you": "You"
       }
     }
   },
@@ -2386,18 +2230,6 @@
     "title": "Unauthorized",
     "description": "You do not have permission to access this page.",
     "goDashboard": "Go to Dashboard"
-  },
-  "StudentTimetable": {
-    "title": "My Timetable"
-  },
-  "StudentCourses": {
-    "title": "My Courses"
-  },
-  "StudentResults": {
-    "title": "My Results"
-  },
-  "StudentFees": {
-    "title": "My Fees"
   },
   "ForbiddenPage": {
     "title": "Forbidden",

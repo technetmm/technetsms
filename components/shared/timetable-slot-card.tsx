@@ -15,9 +15,8 @@ import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { useCountdownTimer } from "@/hooks/use-countdown-timer";
-import { Gender, UserRole, type DayOfWeek } from "@/app/generated/prisma/enums";
+import { Gender, type DayOfWeek } from "@/app/generated/prisma/enums";
 import { APP_TIME_ZONE } from "@/lib/app-time";
-import { useSession } from "next-auth/react";
 
 type TimetableSlot = {
   id: string;
@@ -51,10 +50,6 @@ export function TimetableSlotCard({
   const locale = useLocale();
   const nowContext = useTimetableNowContext(timeZone);
   const { startsIn, remaining } = useCountdownTimer(slot, timeZone);
-  const { data: session } = useSession();
-  const pathname =
-    session?.user.role === UserRole.TEACHER ? "/teacher" : "/student";
-
   const slotState = nowContext
     ? getTimetableSlotState(slot, nowContext)
     : "default";
@@ -68,7 +63,7 @@ export function TimetableSlotCard({
 
   return (
     <Link
-      href={`${pathname}/sections/${slot.section.id}`}
+      href={`/teacher/sections/${slot.section.id}`}
       className={cn(
         "block rounded-md border bg-background p-2 text-xs shadow-sm transition-colors hover:bg-accent/40 hover:border-primary/60 hover:ring-1 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         getTimetableSlotBackgroundClass(slotState),
