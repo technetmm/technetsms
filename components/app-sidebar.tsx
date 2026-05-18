@@ -27,17 +27,14 @@ import {
   LayoutDashboardIcon,
   UsersIcon,
   GraduationCapIcon,
-  UserRoundIcon,
   BookOpenIcon,
   BookOpenTextIcon,
-  ListChecksIcon,
   ShieldCheckIcon,
   TvMinimalIcon,
   GalleryVerticalEnd,
   IdCardLanyardIcon,
   ShieldUserIcon,
   HandshakeIcon,
-  HeartHandshakeIcon,
   CalendarSyncIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";

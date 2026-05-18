@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
 import { TableFilterSelect } from "../shared/table-filter-select";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
