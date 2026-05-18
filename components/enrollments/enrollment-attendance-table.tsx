@@ -49,7 +49,7 @@ type AttendanceItem = {
   enrollmentId?: string | null;
   enrollment: {
     student: { name: string };
-    section: { name: string; class: { name: string } };
+    section: { id: string; name: string; class: { name: string } };
   };
   createdBy?: {
     id: string;

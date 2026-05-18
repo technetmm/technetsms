@@ -27,7 +27,6 @@ export default async function AttendancePage({
 }: {
   searchParams: Promise<{
     sectionId?: string;
-    studentId?: string;
     date?: string;
     q?: string;
     status?: string;
@@ -58,7 +57,6 @@ export default async function AttendancePage({
     getPaginatedAttendanceRecords({
       page,
       filters: {
-        studentId: params.studentId || undefined,
         sectionId: params.sectionId || undefined,
         date: params.date ? new Date(`${params.date}T00:00:00Z`) : undefined,
         q,
@@ -66,7 +64,7 @@ export default async function AttendancePage({
         dateFrom,
         dateTo,
       },
-    }),
+    }) as unknown as AttendanceRow,
   ]);
   const today = getAppIsoDate();
 
@@ -82,23 +80,20 @@ export default async function AttendancePage({
         <CardContent>
           <AttendanceFilters
             q={q}
-            studentId={params.studentId}
             sectionId={params.sectionId}
             status={status}
             dateFrom={params.dateFrom}
             dateTo={params.dateTo}
-            students={students}
             sections={sections}
           />
         </CardContent>
       </Card>
 
       <EnrollmentAttendanceTable
-        rows={rows as unknown as AttendanceRow}
+        rows={rows}
         pathname="/school/attendance"
         canDelete={true}
         searchParams={{
-          studentId: params.studentId,
           sectionId: params.sectionId,
           date: params.date,
           q: params.q,

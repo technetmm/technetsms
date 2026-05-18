@@ -34,6 +34,11 @@ import {
   ShieldCheckIcon,
   TvMinimalIcon,
   GalleryVerticalEnd,
+  IdCardLanyardIcon,
+  ShieldUserIcon,
+  HandshakeIcon,
+  HeartHandshakeIcon,
+  CalendarSyncIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -107,12 +112,12 @@ export function AppSidebar({
         {
           title: t("items.staff"),
           url: "/school/staff",
-          icon: <UserRoundIcon />,
+          icon: <IdCardLanyardIcon />,
         },
         {
           title: t("items.users"),
           url: "/school/accounts",
-          icon: <ShieldCheckIcon />,
+          icon: <ShieldUserIcon />,
         },
       ],
     },
@@ -142,7 +147,7 @@ export function AppSidebar({
         {
           title: t("items.enrollments"),
           url: "/school/enrollments",
-          icon: <ListChecksIcon />,
+          icon: <HandshakeIcon />,
         },
       ],
     },
@@ -152,12 +157,12 @@ export function AppSidebar({
         {
           title: t("items.timetable"),
           url: "/school/timetable",
-          icon: <CalendarClockIcon />,
+          icon: <CalendarDaysIcon />,
         },
         {
           title: t("items.studentAttendance"),
           url: "/school/attendance",
-          icon: <CalendarDaysIcon />,
+          icon: <ClipboardCheckIcon />,
         },
         {
           title: t("items.staffAttendance"),
@@ -172,7 +177,7 @@ export function AppSidebar({
         {
           title: t("items.replacementClasses"),
           url: "/school/replacement-classes",
-          icon: <CalendarDaysIcon />,
+          icon: <CalendarSyncIcon />,
         },
         {
           title: t("items.cancelledClasses"),

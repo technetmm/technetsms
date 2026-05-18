@@ -112,6 +112,25 @@ export async function getTimetable(
   });
 }
 
+export async function getTimetableById(id: string) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  return prisma.timetable.findUnique({
+    where: { id, schoolId },
+    select: {
+      id: true,
+      staffId: true,
+      sectionId: true,
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      room: true,
+      remark: true,
+    },
+  });
+}
+
 export async function getPaginatedTimetable({
   page,
   filters,
@@ -742,6 +761,7 @@ export async function getAssignedStaffs() {
       id: true,
       name: true,
     },
+    orderBy: { name: 'asc' }
   });
 
   return staff;
@@ -769,6 +789,7 @@ export async function getSectionsByStaffId(staffId: string) {
         },
       },
     },
+    orderBy: { name: 'asc' }
   });
 
   return sections;
@@ -973,6 +994,83 @@ export async function getReplacementClasses(filters?: {
   });
 }
 
+export async function getPaginatedReplacementClasses({
+  page,
+  filters,
+}: {
+  page: number;
+  filters?: {
+    q?: string;
+    staffId?: string;
+    replacementDateFrom?: Date;
+    replacementDateTo?: Date;
+  };
+}) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  const where: Prisma.ReplacementClassWhereInput = { schoolId };
+
+  if (filters?.staffId) {
+    where.staffId = filters.staffId;
+  }
+
+  if (filters?.replacementDateFrom || filters?.replacementDateTo) {
+    where.replacementDate = {
+      ...(filters.replacementDateFrom
+        ? { gte: filters.replacementDateFrom }
+        : {}),
+      ...(filters.replacementDateTo ? { lte: filters.replacementDateTo } : {}),
+    };
+  }
+
+  if (filters?.q) {
+    where.OR = [
+      { staff: { name: containsInsensitive(filters.q) } },
+      { section: { name: containsInsensitive(filters.q) } },
+      { section: { class: { name: containsInsensitive(filters.q) } } },
+      { room: containsInsensitive(filters.q) },
+      { remark: containsInsensitive(filters.q) },
+    ];
+  }
+
+  return paginateQuery({
+    page,
+    count: () => prisma.replacementClass.count({ where }),
+    query: ({ skip, take }) =>
+      prisma.replacementClass.findMany({
+        where,
+        orderBy: [{ replacementDate: "asc" }, { startTime: "asc" }],
+        select: {
+          id: true,
+          timetableId: true,
+          originalDate: true,
+          replacementDate: true,
+          startTime: true,
+          endTime: true,
+          room: true,
+          remark: true,
+          section: {
+            select: {
+              id: true,
+              name: true,
+              meetingLink: true,
+              class: { select: { id: true, name: true } },
+              enrollments: { select: { student: { select: { name: true } } } },
+              staffMappings: {
+                include: {
+                  staff: { select: { name: true, gender: true } },
+                },
+              },
+            },
+          },
+          staff: { select: { id: true, name: true, gender: true } },
+        },
+        skip,
+        take,
+      }),
+  });
+}
+
 export async function getCancelledClasses(filters?: {
   q?: string;
   staffId?: string;
@@ -1033,6 +1131,82 @@ export async function getCancelledClasses(filters?: {
         },
       },
     },
+  });
+}
+
+export async function getPaginatedCancelledClasses({
+  page,
+  filters,
+}: {
+  page: number;
+  filters?: {
+    q?: string;
+    staffId?: string;
+    cancelDateFrom?: Date;
+    cancelDateTo?: Date;
+  };
+}) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  const where: Prisma.TimetableCancellationWhereInput = { schoolId };
+
+  if (filters?.staffId) {
+    where.timetable = { staffId: filters.staffId };
+  }
+
+  if (filters?.cancelDateFrom || filters?.cancelDateTo) {
+    where.cancelDate = {
+      ...(filters.cancelDateFrom ? { gte: filters.cancelDateFrom } : {}),
+      ...(filters.cancelDateTo ? { lte: filters.cancelDateTo } : {}),
+    };
+  }
+
+  if (filters?.q) {
+    where.OR = [
+      { timetable: { staff: { name: containsInsensitive(filters.q) } } },
+      { timetable: { section: { name: containsInsensitive(filters.q) } } },
+      {
+        timetable: {
+          section: { class: { name: containsInsensitive(filters.q) } },
+        },
+      },
+      { timetable: { room: containsInsensitive(filters.q) } },
+      { reason: containsInsensitive(filters.q) },
+      { cancelledBy: { name: containsInsensitive(filters.q) } },
+    ];
+  }
+
+  return paginateQuery({
+    page,
+    count: () => prisma.timetableCancellation.count({ where }),
+    query: ({ skip, take }) =>
+      prisma.timetableCancellation.findMany({
+        where,
+        orderBy: [{ cancelDate: "asc" }, { createdAt: "desc" }],
+        select: {
+          id: true,
+          timetableId: true,
+          cancelDate: true,
+          reason: true,
+          cancelledBy: { select: { name: true } },
+          timetable: {
+            select: {
+              startTime: true,
+              endTime: true,
+              room: true,
+              staff: { select: { name: true } },
+              section: {
+                select: {
+                  name: true,
+                  class: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+        skip,
+        take,
+      }),
   });
 }
 

@@ -8,6 +8,7 @@ import {
 } from "@/lib/class-action-request";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import { ClassActionStatus } from "@/app/generated/prisma/enums";
+import { paginateQuery } from "@/lib/pagination";
 
 export async function getPendingClassActionRequests() {
   const schoolId = await requireTenant();
@@ -54,6 +55,79 @@ export async function getProcessedClassActionRequests() {
     },
     orderBy: { reviewedAt: "desc" },
     take: 50,
+  });
+}
+
+export async function getPaginatedPendingClassActionRequests({
+  page,
+}: {
+  page: number;
+}) {
+  const schoolId = await requireTenant();
+  const where = {
+    schoolId,
+    status: ClassActionStatus.PENDING,
+  };
+
+  return paginateQuery({
+    page,
+    count: () => prisma.classActionRequest.count({ where }),
+    query: ({ skip, take }) =>
+      prisma.classActionRequest.findMany({
+        where,
+        include: {
+          requestedBy: {
+            select: { id: true, name: true, image: true },
+          },
+          timetable: {
+            include: {
+              section: { include: { class: true } },
+              staff: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+      }),
+  });
+}
+
+export async function getPaginatedProcessedClassActionRequests({
+  page,
+}: {
+  page: number;
+}) {
+  const schoolId = await requireTenant();
+  const where = {
+    schoolId,
+    status: { not: ClassActionStatus.PENDING } as const,
+  };
+
+  return paginateQuery({
+    page,
+    count: () => prisma.classActionRequest.count({ where }),
+    query: ({ skip, take }) =>
+      prisma.classActionRequest.findMany({
+        where,
+        include: {
+          requestedBy: {
+            select: { id: true, name: true, image: true },
+          },
+          reviewedBy: {
+            select: { id: true, name: true },
+          },
+          timetable: {
+            include: {
+              section: { include: { class: true } },
+              staff: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: { reviewedAt: "desc" },
+        skip,
+        take,
+      }),
   });
 }
 
