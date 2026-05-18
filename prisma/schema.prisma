@@ -416,6 +416,8 @@ model Timetable {
   endTime   String
   room      String?
   remark    String?   @db.Text
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
@@ -429,6 +431,7 @@ model Timetable {
   @@index([schoolId])
   @@index([staffId, dayOfWeek])
   @@index([sectionId, dayOfWeek])
+  @@index([schoolId, effectiveFrom, effectiveTo])
 }
 
 

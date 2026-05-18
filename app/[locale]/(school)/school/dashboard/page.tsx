@@ -23,6 +23,7 @@ import { createTimetableNowContext } from "@/lib/timetable-highlight";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { TodaySchedule } from "@/components/shared/today-schedule";
 import { getReplacementClasses } from "@/app/(school)/school/timetable/actions";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 export default async function DashboardPage({
   searchParams,
@@ -117,6 +118,7 @@ export default async function DashboardPage({
       where: {
         schoolId,
         dayOfWeek: todayTimetableDay,
+        ...activeTimetableWhereForDate(todayCancelDate),
         cancellations: {
           none: {
             cancelDate: todayCancelDate,

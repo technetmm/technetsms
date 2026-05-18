@@ -16,6 +16,7 @@ import {
   getAttendanceClassStateForSectionOnDate,
   toUtcMidnight,
 } from "@/lib/attendance-schedule";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 export type StaffAttendanceActionState = {
   status: "idle" | "success" | "error";
@@ -276,8 +277,10 @@ export async function getSectionsByStaffAndDay(
   // Get timetables for this staff on the specified day of week
   const timetables = await prisma.timetable.findMany({
     where: {
+      schoolId,
       staffId,
       dayOfWeek: dayOfWeek as any, // Cast to any to handle enum type
+      ...activeTimetableWhereForDate(new Date()),
     },
     select: {
       sectionId: true,

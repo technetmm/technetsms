@@ -1,5 +1,6 @@
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 import type { PrismaClient } from "@/app/generated/prisma/client";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 export function toUtcMidnight(date: Date) {
   return new Date(
@@ -51,6 +52,7 @@ export async function getAttendanceClassStateForSectionOnDate(
         schoolId: input.schoolId,
         sectionId: input.sectionId,
         dayOfWeek,
+        ...activeTimetableWhereForDate(targetDate),
         ...(input.staffId ? { staffId: input.staffId } : {}),
       },
       select: {

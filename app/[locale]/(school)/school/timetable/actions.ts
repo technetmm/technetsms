@@ -37,6 +37,10 @@ import {
 } from "@/lib/replacement-class";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { getAppStartOfDayUtc } from "@/lib/app-time";
+import {
+  activeTimetableWhereForDate,
+  getPreviousUtcDay,
+} from "@/lib/timetable-effective";
 
 export type TimetableActionState = {
   status: "idle" | "success" | "error";
@@ -73,6 +77,7 @@ export async function getTimetable(
   return prisma.timetable.findMany({
     where: {
       schoolId,
+      ...activeTimetableWhereForDate(today),
       ...(filters?.staffId ? { staffId: filters.staffId } : {}),
     },
     orderBy: [
@@ -115,9 +120,14 @@ export async function getTimetable(
 export async function getTimetableById(id: string) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
+  const today = getAppStartOfDayUtc();
 
-  return prisma.timetable.findUnique({
-    where: { id, schoolId },
+  return prisma.timetable.findFirst({
+    where: {
+      id,
+      schoolId,
+      ...activeTimetableWhereForDate(today),
+    },
     select: {
       id: true,
       staffId: true,
@@ -140,7 +150,11 @@ export async function getPaginatedTimetable({
 }) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
-  const where: Record<string, unknown> = { schoolId };
+  const today = getAppStartOfDayUtc();
+  const where: Record<string, unknown> = {
+    schoolId,
+    ...activeTimetableWhereForDate(today),
+  };
 
   if (filters?.dayOfWeek) {
     where.dayOfWeek = filters.dayOfWeek;
@@ -201,12 +215,15 @@ async function assertNoStaffConflict(input: {
   startTime: string;
   endTime: string;
   ignoreId?: string;
+  effectiveFrom?: Date;
 }) {
+  const effectiveFrom = input.effectiveFrom ?? getAppStartOfDayUtc();
   const conflicts = await prisma.timetable.findMany({
     where: {
       schoolId: input.schoolId,
       staffId: input.staffId,
       dayOfWeek: input.dayOfWeek,
+      OR: [{ effectiveTo: null }, { effectiveTo: { gte: effectiveFrom } }],
       ...(input.ignoreId ? { id: { not: input.ignoreId } } : {}),
     },
     select: {
@@ -299,6 +316,7 @@ export async function createTimetableSlot(
         endTime: parsed.data.endTime,
         room: parsed.data.room || null,
         remark: parsed.data.remark || null,
+        effectiveFrom: getAppStartOfDayUtc(),
       },
     });
 
@@ -351,9 +369,22 @@ export async function updateTimetableSlot(
     };
   }
 
+  const today = getAppStartOfDayUtc();
+  const yesterday = getPreviousUtcDay(today);
+
   const existing = await prisma.timetable.findFirst({
     where: { id: parsed.data.id, schoolId },
-    select: { id: true },
+    select: {
+      id: true,
+      effectiveFrom: true,
+      sectionId: true,
+      staffId: true,
+      dayOfWeek: true,
+      startTime: true,
+      endTime: true,
+      room: true,
+      remark: true,
+    },
   });
   if (!existing)
     return {
@@ -370,23 +401,49 @@ export async function updateTimetableSlot(
       startTime: parsed.data.startTime,
       endTime: parsed.data.endTime,
       ignoreId: parsed.data.id,
+      effectiveFrom: today,
     });
 
-    await prisma.timetable.update({
-      where: { id: parsed.data.id },
-      data: {
-        sectionId: parsed.data.sectionId,
-        staffId: parsed.data.staffId,
-        dayOfWeek: parsed.data.dayOfWeek,
-        startTime: parsed.data.startTime,
-        endTime: parsed.data.endTime,
-        room: parsed.data.room || null,
-        remark: parsed.data.remark || null,
-      },
-    });
+    const shouldUpdateCurrentVersion =
+      existing.effectiveFrom !== null && existing.effectiveFrom >= today;
+    const updated = shouldUpdateCurrentVersion
+      ? await prisma.timetable.update({
+          where: { id: parsed.data.id },
+          data: {
+            sectionId: parsed.data.sectionId,
+            staffId: parsed.data.staffId,
+            dayOfWeek: parsed.data.dayOfWeek,
+            startTime: parsed.data.startTime,
+            endTime: parsed.data.endTime,
+            room: parsed.data.room || null,
+            remark: parsed.data.remark || null,
+          },
+          select: { id: true },
+        })
+      : await prisma.$transaction(async (tx) => {
+          await tx.timetable.update({
+            where: { id: parsed.data.id },
+            data: { effectiveTo: yesterday },
+          });
+
+          return tx.timetable.create({
+            data: {
+              schoolId,
+              sectionId: parsed.data.sectionId,
+              staffId: parsed.data.staffId,
+              dayOfWeek: parsed.data.dayOfWeek,
+              startTime: parsed.data.startTime,
+              endTime: parsed.data.endTime,
+              room: parsed.data.room || null,
+              remark: parsed.data.remark || null,
+              effectiveFrom: today,
+            },
+            select: { id: true },
+          });
+        });
 
     // Fire-and-forget: send notifications without blocking the response.
-    fetchSlotNotificationData(prisma, parsed.data.id, schoolId)
+    fetchSlotNotificationData(prisma, updated.id, schoolId)
       .then((data) => {
         if (data) {
           void sendTimetableSlotNotifications(prisma, {
@@ -408,6 +465,7 @@ export async function updateTimetableSlot(
 
   revalidateLocalizedPath("/school/timetable");
   revalidateLocalizedPath("/school/sections");
+  revalidateLocalizedPath("/school/reporting/attendance");
   return {
     status: "success",
     message: "Timetable slot updated.",
@@ -435,7 +493,10 @@ export async function deleteTimetableSlot(
   // Fetch notification data BEFORE deleting the slot.
   const notifData = await fetchSlotNotificationData(prisma, id, schoolId);
 
-  await prisma.timetable.delete({ where: { id } });
+  await prisma.timetable.update({
+    where: { id },
+    data: { effectiveTo: getPreviousUtcDay(getAppStartOfDayUtc()) },
+  });
 
   // Fire-and-forget: send notifications.
   if (notifData) {
@@ -447,6 +508,7 @@ export async function deleteTimetableSlot(
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/reporting/attendance");
   return {
     status: "success",
     message: "Timetable slot deleted",
@@ -483,7 +545,10 @@ export async function deleteTimetableSlotById(id: string) {
   const notifData = await fetchSlotNotificationData(prisma, slot.id, schoolId);
 
   try {
-    await prisma.timetable.delete({ where: { id: slot.id } });
+    await prisma.timetable.update({
+      where: { id: slot.id },
+      data: { effectiveTo: getPreviousUtcDay(getAppStartOfDayUtc()) },
+    });
   } catch (error) {
     return {
       status: "error" as const,
@@ -504,6 +569,7 @@ export async function deleteTimetableSlotById(id: string) {
 
   revalidateLocalizedPath("/school/timetable");
   revalidateLocalizedPath("/school/sections");
+  revalidateLocalizedPath("/school/reporting/attendance");
   return { status: "success" as const, msgID: Date.now() };
 }
 
@@ -523,9 +589,13 @@ export async function moveTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
     where: { id, schoolId },
     select: {
       id: true,
+      sectionId: true,
       staffId: true,
+      effectiveFrom: true,
       startTime: true,
       endTime: true,
+      room: true,
+      remark: true,
     },
   });
 
@@ -545,12 +615,37 @@ export async function moveTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
       startTime: slot.startTime,
       endTime: slot.endTime,
       ignoreId: slot.id,
+      effectiveFrom: getAppStartOfDayUtc(),
     });
 
-    await prisma.timetable.update({
-      where: { id: slot.id },
-      data: { dayOfWeek },
-    });
+    const today = getAppStartOfDayUtc();
+    if (slot.effectiveFrom !== null && slot.effectiveFrom >= today) {
+      await prisma.timetable.update({
+        where: { id: slot.id },
+        data: { dayOfWeek },
+      });
+    } else {
+      await prisma.$transaction(async (tx) => {
+        await tx.timetable.update({
+          where: { id: slot.id },
+          data: { effectiveTo: getPreviousUtcDay(today) },
+        });
+
+        await tx.timetable.create({
+          data: {
+            schoolId,
+            sectionId: slot.sectionId,
+            staffId: slot.staffId,
+            dayOfWeek,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+            room: slot.room,
+            remark: slot.remark,
+            effectiveFrom: today,
+          },
+        });
+      });
+    }
   } catch (error) {
     return {
       status: "error" as const,
@@ -560,6 +655,7 @@ export async function moveTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
   }
 
   revalidateLocalizedPath("/school/timetable");
+  revalidateLocalizedPath("/school/reporting/attendance");
   return { status: "success" as const, msgID: Date.now() };
 }
 
@@ -612,6 +708,7 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
       dayOfWeek,
       startTime: slot.startTime,
       endTime: slot.endTime,
+      effectiveFrom: getAppStartOfDayUtc(),
     });
 
     const duplicated = await prisma.timetable.create({
@@ -624,6 +721,7 @@ export async function duplicateTimetableSlot(id: string, dayOfWeek: DayOfWeek) {
         endTime: slot.endTime,
         room: slot.room,
         remark: slot.remark,
+        effectiveFrom: getAppStartOfDayUtc(),
       },
     });
 

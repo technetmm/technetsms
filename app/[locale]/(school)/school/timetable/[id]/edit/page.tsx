@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
-import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
+import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { TimetableForm } from "@/components/timetable/timetable-form";
-import { getAssignedStaffs, getTimetableById, updateTimetableSlot } from "@/app/(school)/school/timetable/actions";
+import {
+  getAssignedStaffs,
+  getTimetableById,
+  updateTimetableSlot,
+} from "@/app/(school)/school/timetable/actions";
 
 export default async function EditTimetablePage({
   params,
@@ -12,7 +16,6 @@ export default async function EditTimetablePage({
   searchParams: Promise<{ returnTo?: string }>;
 }) {
   await requireSchoolAdminAccess();
-  const schoolId = await requireTenant();
   const { id } = await params;
   const query = await searchParams;
   const returnTo =

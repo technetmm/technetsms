@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AttendanceStatus } from "@/app/generated/prisma/enums";
+import { AttendanceStatus, DayOfWeek } from "@/app/generated/prisma/enums";
 import { getTeacherAttendance } from "@/app/[locale]/(teacher)/teacher/actions";
+import { buildTimetableDateMap } from "@/lib/timetable-effective";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -49,7 +50,9 @@ type TeacherAttendanceData = {
   }>;
   timetables: Array<{
     sectionId: string;
-    dayOfWeek: string;
+    dayOfWeek: DayOfWeek;
+    effectiveFrom: Date | string | null;
+    effectiveTo: Date | string | null;
   }>;
   replacementClasses: Array<{
     id: string;
@@ -153,12 +156,6 @@ export default function TeacherAttendancePage() {
     attendanceMap[record.section.id][day] = record.status;
   });
 
-  const timetableMap: Record<string, Set<string>> = {};
-  timetables.forEach((timetable) => {
-    timetableMap[timetable.sectionId] ??= new Set();
-    timetableMap[timetable.sectionId].add(timetable.dayOfWeek);
-  });
-
   const replacementMap: Record<string, Set<number>> = {};
   replacementClasses.forEach((replacement) => {
     const day = new Date(replacement.replacementDate).getUTCDate();
@@ -170,7 +167,16 @@ export default function TeacherAttendancePage() {
     Date.UTC(selectedYear, selectedMonth, 0),
   ).getUTCDate();
   const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  const timetableMap = buildTimetableDateMap(
+    timetables.map((timetable) => ({
+      ...timetable,
+      effectiveFrom: timetable.effectiveFrom
+        ? new Date(timetable.effectiveFrom)
+        : null,
+      effectiveTo: timetable.effectiveTo ? new Date(timetable.effectiveTo) : null,
+    })),
+    { daysArray, month: selectedMonth, year: selectedYear },
+  );
   const currentDate = new Date();
   const today =
     selectedMonth === currentDate.getMonth() + 1 &&
@@ -373,12 +379,8 @@ export default function TeacherAttendancePage() {
                           if (status === AttendanceStatus.LATE) lateCount++;
                           if (status === AttendanceStatus.LEAVE) leaveCount++;
 
-                          const date = new Date(
-                            Date.UTC(selectedYear, selectedMonth - 1, day),
-                          );
-                          const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
                           const hasTimetable =
-                            timetableMap[section.id]?.has(dayOfWeekStr);
+                            timetableMap[section.id]?.has(day);
                           const isReplacement =
                             sectionReplacements?.has(day) ?? false;
                           if (
