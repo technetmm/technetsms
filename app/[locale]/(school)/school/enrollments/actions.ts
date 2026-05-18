@@ -254,12 +254,12 @@ export async function getEnrollments(filters?: {
       ...(filters?.studentId ? { studentId: filters.studentId } : {}),
       ...(filters?.date
         ? {
-            attendance: {
-              some: {
-                date: filters.date,
-              },
+          attendance: {
+            some: {
+              date: filters.date,
             },
-          }
+          },
+        }
         : {}),
     },
     orderBy: [{ createdAt: "desc" }],
@@ -552,7 +552,7 @@ export async function getEnrollmentEditFormOptions(id: string) {
       const baseEnrolledCount = enrolledMap.get(section.id) ?? 0;
       const adjustedEnrolledCount =
         enrollment.status === EnrollmentStatus.ACTIVE &&
-        enrollment.sectionId === section.id
+          enrollment.sectionId === section.id
           ? Math.max(0, baseEnrolledCount - 1)
           : baseEnrolledCount;
       const isFull = adjustedEnrolledCount >= section.capacity;
@@ -880,10 +880,10 @@ export async function updateEnrollmentDetails(
         const dueDate =
           billingType === BillingType.MONTHLY
             ? buildDueDateForPeriod({
-                billingYear: enrollmentPeriod.billingYear,
-                billingMonth: enrollmentPeriod.billingMonth,
-                billingDayOfMonth,
-              })
+              billingYear: enrollmentPeriod.billingYear,
+              billingMonth: enrollmentPeriod.billingMonth,
+              billingDayOfMonth,
+            })
             : getDefaultDueDate();
 
         const dueDatePeriod = getBillingPeriod(dueDate);
@@ -1073,11 +1073,11 @@ export async function getAttendanceRecords(filters?: {
       ...(filters?.date ? { date: filters.date } : {}),
       ...(filters?.sectionId || filters?.studentId
         ? {
-            enrollment: {
-              ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
-              ...(filters.studentId ? { studentId: filters.studentId } : {}),
-            },
-          }
+          enrollment: {
+            ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
+            ...(filters.studentId ? { studentId: filters.studentId } : {}),
+          },
+        }
         : {}),
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -1324,19 +1324,19 @@ export async function getPaginatedAttendanceRecords({
     ...(filters?.date ? { date: filters.date } : {}),
     ...(filters?.dateFrom || filters?.dateTo
       ? {
-          date: {
-            ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
-            ...(filters.dateTo ? { lte: filters.dateTo } : {}),
-          },
-        }
+        date: {
+          ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
+          ...(filters.dateTo ? { lte: filters.dateTo } : {}),
+        },
+      }
       : {}),
     ...(filters?.sectionId || filters?.studentId
       ? {
-          enrollment: {
-            ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
-            ...(filters.studentId ? { studentId: filters.studentId } : {}),
-          },
-        }
+        enrollment: {
+          ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
+          ...(filters.studentId ? { studentId: filters.studentId } : {}),
+        },
+      }
       : {}),
   };
 
@@ -1564,6 +1564,7 @@ export async function getEnrolledStudents() {
       id: true,
       name: true,
     },
+    orderBy: { name: 'asc' }
   });
 
   return studnets;

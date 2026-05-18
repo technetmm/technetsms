@@ -423,6 +423,7 @@ export async function getAssignedStaffs() {
       id: true,
       name: true,
     },
+    orderBy: { name: 'asc' }
   });
 
   return staff;

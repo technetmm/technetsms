@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { CancelledClassTable } from "@/components/shared/cancelled-class-table";
 import { ClassScheduleFilters } from "@/components/shared/class-schedule-filters";
 import {
-  getCancelledClasses,
+  getPaginatedCancelledClasses,
   getAssignedStaffs,
   undoCancelTimetableClassForDate,
 } from "@/app/(school)/school/timetable/actions";
@@ -15,11 +15,13 @@ import {
   parseTableFilterParam,
   parseTextParam,
 } from "@/lib/table-filters";
+import { parsePageParam } from "@/lib/pagination";
 
 export default async function SchoolCancelledClassesPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    page?: string;
     q?: string;
     staffId?: string;
     dateFrom?: string;
@@ -28,6 +30,7 @@ export default async function SchoolCancelledClassesPage({
 }) {
   const params = await searchParams;
   const school = await requireSchoolAdminAccess();
+  const page = parsePageParam(params.page);
   const q = parseTextParam(params.q);
   const staffId = parseTableFilterParam(params.staffId);
   const { from: cancelDateFrom, to: cancelDateTo } = parseDateRangeParams({
@@ -35,7 +38,10 @@ export default async function SchoolCancelledClassesPage({
     to: params.dateTo,
   });
   const [rows, staff] = await Promise.all([
-    getCancelledClasses({ q, staffId, cancelDateFrom, cancelDateTo }),
+    getPaginatedCancelledClasses({
+      page,
+      filters: { q, staffId, cancelDateFrom, cancelDateTo },
+    }),
     getAssignedStaffs(),
   ]);
   const locale = await getLocale();
@@ -65,7 +71,7 @@ export default async function SchoolCancelledClassesPage({
         </CardContent>
       </Card>
       <CancelledClassTable
-        rows={rows.map((row) => ({
+        rows={rows.items.map((row: any) => ({
           id: row.id,
           timetableId: row.timetableId,
           sectionName: row.timetable.section.name,
@@ -92,6 +98,13 @@ export default async function SchoolCancelledClassesPage({
           reason: row.reason,
           cancelledByName: row.cancelledBy?.name ?? null,
         }))}
+        pagination={rows}
+        searchParams={{
+          q: params.q,
+          staffId: params.staffId,
+          dateFrom: params.dateFrom,
+          dateTo: params.dateTo,
+        }}
         onUndo={undoCancelTimetableClassForDate}
       />
     </div>

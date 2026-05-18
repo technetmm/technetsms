@@ -4,7 +4,7 @@ import { ReplacementClassTable } from "@/components/shared/replacement-class-tab
 import {
   deleteReplacementClassAsAdmin,
   getAssignedStaffs,
-  getReplacementClasses,
+  getPaginatedReplacementClasses,
 } from "@/app/(school)/school/timetable/actions";
 import { requireSchoolAdminAccess } from "@/lib";
 import { getLocale } from "next-intl/server";
@@ -15,11 +15,13 @@ import {
   parseTableFilterParam,
   parseTextParam,
 } from "@/lib/table-filters";
+import { parsePageParam } from "@/lib/pagination";
 
 export default async function SchoolReplacementClassesPage({
   searchParams,
 }: {
   searchParams: Promise<{
+    page?: string;
     q?: string;
     staffId?: string;
     dateFrom?: string;
@@ -28,6 +30,7 @@ export default async function SchoolReplacementClassesPage({
 }) {
   const params = await searchParams;
   const school = await requireSchoolAdminAccess();
+  const page = parsePageParam(params.page);
   const q = parseTextParam(params.q);
   const staffId = parseTableFilterParam(params.staffId);
   const { from: replacementDateFrom, to: replacementDateTo } =
@@ -36,11 +39,14 @@ export default async function SchoolReplacementClassesPage({
       to: params.dateTo,
     });
   const [rows, staff] = await Promise.all([
-    getReplacementClasses({
-      q,
-      staffId,
-      replacementDateFrom,
-      replacementDateTo,
+    getPaginatedReplacementClasses({
+      page,
+      filters: {
+        q,
+        staffId,
+        replacementDateFrom,
+        replacementDateTo,
+      },
     }),
     getAssignedStaffs(),
   ]);
@@ -71,7 +77,7 @@ export default async function SchoolReplacementClassesPage({
         </CardContent>
       </Card>
       <ReplacementClassTable
-        rows={rows.map((row) => ({
+        rows={rows.items.map((row: any) => ({
           id: row.id,
           timetableId: row.timetableId,
           sectionName: row.section.name,
@@ -105,6 +111,13 @@ export default async function SchoolReplacementClassesPage({
           ),
           room: row.room,
         }))}
+        pagination={rows}
+        searchParams={{
+          q: params.q,
+          staffId: params.staffId,
+          dateFrom: params.dateFrom,
+          dateTo: params.dateTo,
+        }}
         createHref="/school/replacement-classes/create"
         editBaseHref="/school/replacement-classes"
         onDelete={deleteReplacementClassAsAdmin}
