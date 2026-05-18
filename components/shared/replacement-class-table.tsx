@@ -13,6 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import type { PaginatedResult } from "@/lib/pagination";
 
 type Row = {
   id: string;
@@ -31,6 +33,8 @@ export function ReplacementClassTable({
   createHref,
   editBaseHref,
   onDelete,
+  pagination,
+  searchParams,
 }: {
   rows: Row[];
   createHref: string;
@@ -38,6 +42,8 @@ export function ReplacementClassTable({
   onDelete: (
     id: string,
   ) => Promise<{ status: "success" | "error"; message?: string }>;
+  pagination?: PaginatedResult<unknown>;
+  searchParams?: Record<string, string | string[] | undefined>;
 }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -91,7 +97,7 @@ export function ReplacementClassTable({
                           if (result.status === "error") {
                             toast.error(
                               result.message ??
-                                "Unable to delete replacement class.",
+                              "Unable to delete replacement class.",
                             );
                             return;
                           }
@@ -120,6 +126,13 @@ export function ReplacementClassTable({
             ) : null}
           </TableBody>
         </Table>
+        {pagination && searchParams && (
+          <TablePagination
+            pagination={pagination}
+            pathname="/school/replacement-classes"
+            searchParams={searchParams}
+          />
+        )}
       </div>
     </div>
   );

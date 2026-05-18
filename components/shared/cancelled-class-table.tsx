@@ -23,6 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TablePagination } from "@/components/shared/table-pagination";
+import type { PaginatedResult } from "@/lib/pagination";
 
 type Row = {
   id: string;
@@ -41,12 +43,16 @@ type Row = {
 export function CancelledClassTable({
   rows,
   onUndo,
+  pagination,
+  searchParams,
 }: {
   rows: Row[];
   onUndo: (input: {
     timetableId: string;
     cancelDate: string;
   }) => Promise<{ status: "success" | "error"; message?: string }>;
+  pagination?: PaginatedResult<unknown>;
+  searchParams?: Record<string, string | string[] | undefined>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -109,6 +115,13 @@ export function CancelledClassTable({
           ) : null}
         </TableBody>
       </Table>
+      {pagination && searchParams && (
+        <TablePagination
+          pagination={pagination}
+          pathname="/school/cancelled-classes"
+          searchParams={searchParams}
+        />
+      )}
 
       <AlertDialog
         open={selected !== null}

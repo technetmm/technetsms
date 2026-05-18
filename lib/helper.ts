@@ -7,8 +7,8 @@ export const checkRole = (user: Session["user"], role: UserRole) => {
   return user.role === role;
 };
 
-export function uniqueBy(items: any[], key: string = "id") {
-  const seen = new Set<string>();
+export function uniqueBy<T>(items: T[], key: keyof T) {
+  const seen = new Set<T[keyof T]>();
   return items.filter((item) => {
     if (seen.has(item[key])) return false;
     seen.add(item[key]);
