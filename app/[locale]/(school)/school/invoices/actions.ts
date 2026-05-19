@@ -34,6 +34,7 @@ import {
 } from "@/lib/table-filters";
 import {
   enrollmentActorRoleSchema,
+  invoiceDeleteSchema,
   invoiceGenerateByStudentSchema,
   paymentCreateSchema,
   refundCreateSchema,
@@ -147,6 +148,21 @@ async function requireAdminRefund() {
     actor.role !== UserRole.SUPER_ADMIN
   ) {
     return { ok: false as const, message: "Only admin can refund." };
+  }
+
+  return actor;
+}
+
+async function requireAdminInvoiceDelete() {
+  const actor = await requireStaffOrAdmin();
+  if (!actor.ok) return actor;
+
+  if (
+    actor.role !== UserRole.SCHOOL_SUPER_ADMIN &&
+    actor.role !== UserRole.SCHOOL_ADMIN &&
+    actor.role !== UserRole.SUPER_ADMIN
+  ) {
+    return { ok: false as const, message: "Only admin can delete invoices." };
   }
 
   return actor;
@@ -511,6 +527,62 @@ export async function addPayment(
   revalidateLocalizedPath("/school/payments");
   revalidateLocalizedPath("/school/invoices");
   return { status: "success", message: "Payment added." };
+}
+
+export async function deleteInvoice(
+  _prevState: BillingActionState,
+  formData: FormData,
+): Promise<BillingActionState> {
+  const actor = await requireAdminInvoiceDelete();
+  if (!actor.ok) {
+    return { status: "error", message: actor.message, msgID: Date.now() };
+  }
+
+  const parsed = invoiceDeleteSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: parsed.data.id, schoolId: actor.schoolId },
+      select: { id: true },
+    });
+
+    if (!invoice) {
+      return {
+        status: "error",
+        message: "Invoice not found.",
+        msgID: Date.now(),
+      };
+    }
+
+    await prisma.invoice.delete({
+      where: { id: invoice.id },
+    });
+  } catch (error) {
+    console.error("deleteInvoice failed", error);
+    return {
+      status: "error",
+      message: "Unable to delete invoice.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/invoices");
+  revalidateLocalizedPath("/school/payments");
+  revalidateLocalizedPath("/school/enrollments");
+  revalidateLocalizedPath("/school/analytics");
+
+  return {
+    status: "success",
+    message: "Invoice deleted.",
+    msgID: Date.now(),
+  };
 }
 
 export async function generateStudentMonthlyInvoice(

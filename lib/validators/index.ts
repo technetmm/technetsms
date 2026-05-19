@@ -329,6 +329,10 @@ export const invoiceUpdateSchema = z.object({
   status: z.nativeEnum(PaymentStatus),
 });
 
+export const invoiceDeleteSchema = z.object({
+  id: z.string().min(1, "Invoice id is required"),
+});
+
 export const invoiceGenerateByStudentSchema = z.object({
   studentId: z.string().min(1, "Student is required"),
 });

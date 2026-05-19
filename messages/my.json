@@ -1732,10 +1732,28 @@
             "paid": "ပေးပြီး"
           },
           "actions": {
+            "more": "လုပ်ဆောင်ချက်များ",
             "view": "ကြည့်မည်",
-            "downloadPdf": "PDF ဒေါင်းလုဒ်"
+            "downloadInvoice": "Invoice ဒေါင်းလုဒ်",
+            "downloadReceipt": "Receipt ဒေါင်းလုဒ်",
+            "downloadPdfEnglish": "PDF ဒေါင်းလုဒ် (English)",
+            "downloadPdfMyanmar": "PDF ဒေါင်းလုဒ် (မြန်မာ)"
           },
           "empty": "Invoice မရှိသေးပါ။"
+        }
+      },
+      "delete": {
+        "button": "ဖျက်မည်",
+        "loading": "ဖျက်နေသည်...",
+        "confirm": {
+          "title": "Invoice ဖျက်မလား?",
+          "description": "{studentName} အတွက် invoice {invoiceId} ကို payments နှင့် refunds အပါအဝင် အပြီးအပိုင် ဖျက်ပါမည်။ ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+          "cancel": "မလုပ်ဆောင်ပါ",
+          "confirm": "ဖျက်မည်"
+        },
+        "messages": {
+          "deleted": "Invoice ကို ဖျက်ပြီးပါပြီ။",
+          "deleteFailed": "Invoice ကို ဖျက်ရန် မအောင်မြင်ပါ။"
         }
       },
       "filters": {
