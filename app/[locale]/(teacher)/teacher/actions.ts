@@ -9,7 +9,7 @@ import {
   createTimetableNowContext,
   getTimetableSlotState,
 } from "@/lib/timetable-highlight";
-import { APP_TIME_ZONE } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { emptyToNull, formDataToObject } from "@/lib/form-utils";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
@@ -34,6 +34,10 @@ import {
 } from "@/lib/attendance-schedule";
 import { createClassActionRequest } from "@/lib/class-action-request";
 import { ClassActionType } from "@/app/generated/prisma/enums";
+import {
+  activeTimetableWhereForDate,
+  timetableOverlapsDateRangeWhere,
+} from "@/lib/timetable-effective";
 
 export type TeacherActionState = {
   status: "idle" | "success" | "error";
@@ -270,6 +274,7 @@ export async function getTeacherTimetable({
   const where: Record<string, unknown> = {
     schoolId: scope.schoolId,
     staffId: scope.staffId,
+    ...activeTimetableWhereForDate(getAppStartOfDayUtc()),
     ...(filters?.dayOfWeek ? { dayOfWeek: filters.dayOfWeek } : {}),
   };
 
@@ -633,7 +638,11 @@ export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
   }
 
   const slots = await prisma.timetable.findMany({
-    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    where: {
+      schoolId: scope.schoolId,
+      staffId: scope.staffId,
+      ...activeTimetableWhereForDate(getAppStartOfDayUtc()),
+    },
     orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
     select: {
       dayOfWeek: true,
@@ -674,7 +683,11 @@ export async function exportTeacherTimetableToPdf(): Promise<ExportState> {
   }
 
   const slots = await prisma.timetable.findMany({
-    where: { schoolId: scope.schoolId, staffId: scope.staffId },
+    where: {
+      schoolId: scope.schoolId,
+      staffId: scope.staffId,
+      ...activeTimetableWhereForDate(getAppStartOfDayUtc()),
+    },
     orderBy: [{ startTime: "asc" }, { endTime: "asc" }, { dayOfWeek: "asc" }],
     select: {
       dayOfWeek: true,
@@ -784,10 +797,13 @@ export async function getTeacherAttendance(month?: number, year?: number) {
       where: {
         schoolId: scope.schoolId,
         staffId: scope.staffId,
+        ...timetableOverlapsDateRangeWhere(startDate, endDate),
       },
       select: {
         sectionId: true,
         dayOfWeek: true,
+        effectiveFrom: true,
+        effectiveTo: true,
       },
     }),
     prisma.replacementClass.findMany({

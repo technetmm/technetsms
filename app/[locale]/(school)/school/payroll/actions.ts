@@ -176,7 +176,11 @@ export async function generatePayroll(
     for (const staff of staffMembers) {
       // Get all timetables for the staff member to calculate their scheduled hours
       const timetables = await tx.timetable.findMany({
-        where: { staffId: staff.id },
+        where: {
+          schoolId,
+          staffId: staff.id,
+          OR: [{ effectiveTo: null }, { effectiveTo: { gte: month } }],
+        },
         include: { section: true },
       });
 
@@ -200,7 +204,10 @@ export async function generatePayroll(
         const matchingTimetables = timetables.filter(
           (timetable) =>
             timetable.sectionId === attendance.sectionId &&
-            timetable.dayOfWeek === dayOfWeek,
+            timetable.dayOfWeek === dayOfWeek &&
+            (!timetable.effectiveFrom ||
+              timetable.effectiveFrom <= attendance.date) &&
+            (!timetable.effectiveTo || timetable.effectiveTo >= attendance.date),
         );
 
         for (const timetable of matchingTimetables) {

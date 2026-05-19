@@ -9,7 +9,7 @@ interface ExportButtonProps {
   staffName: string;
   sections: Array<{ id: string; name: string; className: string }>;
   attendanceMap: Record<string, Record<number, string>>;
-  timetableMap: Record<string, Set<string>>;
+  timetableMap: Record<string, Set<number>>;
   daysArray: number[];
   month: number;
   year: number;
