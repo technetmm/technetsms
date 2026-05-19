@@ -120,7 +120,7 @@ export async function exportStaffAttendanceToExcel({
   staffName: string;
   sections: Array<{ id: string; name: string; className: string }>;
   attendanceMap: Record<string, Record<number, string>>;
-  timetableMap: Record<string, Set<string>>;
+  timetableMap: Record<string, Set<number>>;
   daysArray: number[];
   month: number;
   year: number;
@@ -157,10 +157,7 @@ export async function exportStaffAttendanceToExcel({
       if (status === "LATE") lateCount++;
       if (status === "LEAVE") leaveCount++;
       
-      const date = new Date(Date.UTC(year, month - 1, day));
-      const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-      const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
-      const hasTimetable = timetableMap[section.id]?.has(dayOfWeekStr);
+      const hasTimetable = timetableMap[section.id]?.has(day);
       
       if (status === "PRESENT" && !hasTimetable) replacementCount++;
       
@@ -252,7 +249,7 @@ export async function exportStudentAttendanceToExcel({
   studentName: string;
   sections: Array<{ id: string; name: string; className: string; enrollmentId: string }>;
   attendanceMap: Record<string, Record<number, string>>;
-  timetableMap: Record<string, Set<string>>;
+  timetableMap: Record<string, Set<number>>;
   daysArray: number[];
   month: number;
   year: number;
@@ -289,10 +286,7 @@ export async function exportStudentAttendanceToExcel({
       if (status === "LATE") lateCount++;
       if (status === "LEAVE") leaveCount++;
       
-      const date = new Date(Date.UTC(year, month - 1, day));
-      const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-      const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
-      const hasTimetable = timetableMap[section.id]?.has(dayOfWeekStr);
+      const hasTimetable = timetableMap[section.id]?.has(day);
       
       if (status === "PRESENT" && !hasTimetable) replacementCount++;
       

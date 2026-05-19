@@ -16,6 +16,7 @@ import {
   JS_DAY_TO_TIMETABLE_DAY,
 } from "@/lib/timetable-highlight";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 export default async function TeacherTimetablePage() {
   const [t, scope] = await Promise.all([
@@ -39,6 +40,7 @@ export default async function TeacherTimetablePage() {
       where: {
         schoolId: scope.schoolId,
         staffId: scope.staffId,
+        ...activeTimetableWhereForDate(todayDate),
       },
       orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
       select: {

@@ -13,7 +13,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ExportStudentAttendanceButton } from "./export-button";
-import { AttendanceStatus } from "@/app/generated/prisma/enums";
+import { AttendanceStatus, DayOfWeek } from "@/app/generated/prisma/enums";
+import {
+  buildTimetableDateMap,
+  timetableOverlapsDateRangeWhere,
+} from "@/lib/timetable-effective";
 
 export default async function StudentAttendanceReportPage({
   searchParams,
@@ -57,7 +61,12 @@ export default async function StudentAttendanceReportPage({
   }[] = [];
   let studentName = "";
   let attendanceRecords: any[] = [];
-  let timetables: { sectionId: string; dayOfWeek: string }[] = [];
+  let timetables: {
+    sectionId: string;
+    dayOfWeek: DayOfWeek;
+    effectiveFrom: Date | null;
+    effectiveTo: Date | null;
+  }[] = [];
   let replacementClasses: any[] = [];
 
   if (studentId) {
@@ -105,10 +114,13 @@ export default async function StudentAttendanceReportPage({
       where: {
         schoolId: user.schoolId!,
         sectionId: { in: sectionIds },
+        ...timetableOverlapsDateRangeWhere(startDate, endDate),
       },
       select: {
         sectionId: true,
         dayOfWeek: true,
+        effectiveFrom: true,
+        effectiveTo: true,
       },
     });
 
@@ -142,13 +154,13 @@ export default async function StudentAttendanceReportPage({
     attendanceMap[enrollmentId][day] = record.status;
   });
 
-  // Group timetables by sectionId -> dayOfWeek
-  const timetableMap: Record<string, Set<string>> = {};
-  timetables.forEach((t) => {
-    if (!timetableMap[t.sectionId]) {
-      timetableMap[t.sectionId] = new Set();
-    }
-    timetableMap[t.sectionId].add(t.dayOfWeek);
+  const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+
+  // Group timetables by sectionId -> active day of month.
+  const timetableMap = buildTimetableDateMap(timetables, {
+    daysArray,
+    month,
+    year,
   });
 
   const replacementMap: Record<string, Set<number>> = {};
@@ -176,8 +188,6 @@ export default async function StudentAttendanceReportPage({
     }
   };
 
-  const daysArray = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  const dayOfWeekMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const today =
     month === currentMonth && year === currentYear
       ? currentDate.getDate()
@@ -283,10 +293,7 @@ export default async function StudentAttendanceReportPage({
                       if (status === "LATE") lateCount++;
                       if (status === "LEAVE") leaveCount++;
 
-                      const date = new Date(Date.UTC(year, month - 1, day));
-                      const dayOfWeekStr = dayOfWeekMap[date.getUTCDay()];
-                      const hasTimetable =
-                        timetableMap[section.id]?.has(dayOfWeekStr);
+                      const hasTimetable = timetableMap[section.id]?.has(day);
                       const isReplacement =
                         sectionReplacements?.has(day) ?? false;
                       if (
