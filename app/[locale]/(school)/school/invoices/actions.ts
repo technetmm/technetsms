@@ -21,7 +21,7 @@ import {
 } from "@/lib/notifications/school-notifications";
 import {
   buildDueDateForPeriod,
-  calculateDiscountAmount,
+  calculateEnrollmentDiscountAmount,
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
@@ -34,6 +34,7 @@ import {
 } from "@/lib/table-filters";
 import {
   enrollmentActorRoleSchema,
+  invoiceDeleteSchema,
   invoiceGenerateByStudentSchema,
   paymentCreateSchema,
   refundCreateSchema,
@@ -147,6 +148,21 @@ async function requireAdminRefund() {
     actor.role !== UserRole.SUPER_ADMIN
   ) {
     return { ok: false as const, message: "Only admin can refund." };
+  }
+
+  return actor;
+}
+
+async function requireAdminInvoiceDelete() {
+  const actor = await requireStaffOrAdmin();
+  if (!actor.ok) return actor;
+
+  if (
+    actor.role !== UserRole.SCHOOL_SUPER_ADMIN &&
+    actor.role !== UserRole.SCHOOL_ADMIN &&
+    actor.role !== UserRole.SUPER_ADMIN
+  ) {
+    return { ok: false as const, message: "Only admin can delete invoices." };
   }
 
   return actor;
@@ -513,6 +529,62 @@ export async function addPayment(
   return { status: "success", message: "Payment added." };
 }
 
+export async function deleteInvoice(
+  _prevState: BillingActionState,
+  formData: FormData,
+): Promise<BillingActionState> {
+  const actor = await requireAdminInvoiceDelete();
+  if (!actor.ok) {
+    return { status: "error", message: actor.message, msgID: Date.now() };
+  }
+
+  const parsed = invoiceDeleteSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: parsed.data.id, schoolId: actor.schoolId },
+      select: { id: true },
+    });
+
+    if (!invoice) {
+      return {
+        status: "error",
+        message: "Invoice not found.",
+        msgID: Date.now(),
+      };
+    }
+
+    await prisma.invoice.delete({
+      where: { id: invoice.id },
+    });
+  } catch (error) {
+    console.error("deleteInvoice failed", error);
+    return {
+      status: "error",
+      message: "Unable to delete invoice.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/invoices");
+  revalidateLocalizedPath("/school/payments");
+  revalidateLocalizedPath("/school/enrollments");
+  revalidateLocalizedPath("/school/analytics");
+
+  return {
+    status: "success",
+    message: "Invoice deleted.",
+    msgID: Date.now(),
+  };
+}
+
 export async function generateStudentMonthlyInvoice(
   _prevState: BillingActionState,
   formData: FormData,
@@ -548,8 +620,13 @@ export async function generateStudentMonthlyInvoice(
             select: {
               id: true,
               billingDayOfMonth: true,
+              monthlyStartYear: true,
+              monthlyStartMonth: true,
+              enrolledAt: true,
               discountType: true,
               discountValue: true,
+              focStartDate: true,
+              focEndDate: true,
               section: {
                 select: { capacity: true, class: { select: { fee: true } } },
               },
@@ -566,6 +643,28 @@ export async function generateStudentMonthlyInvoice(
 
       const now = new Date();
       const period = getBillingPeriod(now);
+      const periodEnrollments = student.enrollments.filter((enrollment) => {
+        const startPeriod =
+          enrollment.monthlyStartYear && enrollment.monthlyStartMonth
+            ? {
+                billingYear: enrollment.monthlyStartYear,
+                billingMonth: enrollment.monthlyStartMonth,
+              }
+            : getBillingPeriod(enrollment.enrolledAt);
+
+        if (startPeriod.billingYear !== period.billingYear) {
+          return startPeriod.billingYear < period.billingYear;
+        }
+
+        return startPeriod.billingMonth <= period.billingMonth;
+      });
+
+      if (periodEnrollments.length === 0) {
+        throw new Error(
+          "No active monthly enrollments found for this billing month.",
+        );
+      }
+
       const existing = await tx.invoice.findFirst({
         where: {
           schoolId: actor.schoolId,
@@ -574,21 +673,27 @@ export async function generateStudentMonthlyInvoice(
           billingYear: period.billingYear,
           billingMonth: period.billingMonth,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          paidAmount: true,
+          _count: { select: { payments: true } },
+        },
       });
-      if (existing)
-        throw new Error("Monthly invoice already exists for this student.");
 
-      const amounts = student.enrollments.reduce(
+      const amounts = periodEnrollments.reduce(
         (acc, enrollment) => {
           const capacity = Math.max(1, enrollment.section.capacity);
           const original = new Prisma.Decimal(enrollment.section.class.fee).div(
             capacity,
           );
-          const discount = calculateDiscountAmount({
+          const discount = calculateEnrollmentDiscountAmount({
             originalAmount: original,
             discountType: enrollment.discountType,
             discountValue: new Prisma.Decimal(enrollment.discountValue),
+            focStartDate: enrollment.focStartDate,
+            focEndDate: enrollment.focEndDate,
+            billingYear: period.billingYear,
+            billingMonth: period.billingMonth,
           });
           return {
             originalAmount: acc.originalAmount.add(original),
@@ -602,7 +707,7 @@ export async function generateStudentMonthlyInvoice(
       );
       const finalAmount = amounts.originalAmount.sub(amounts.discount);
       const billingDayOfMonth = normalizeBillingDay(
-        student.enrollments[0].billingDayOfMonth ||
+        periodEnrollments[0].billingDayOfMonth ||
           student.tenant?.billingDayOfMonth,
       );
       const dueDate = buildDueDateForPeriod({
@@ -610,6 +715,31 @@ export async function generateStudentMonthlyInvoice(
         billingMonth: period.billingMonth,
         billingDayOfMonth,
       });
+
+      if (existing) {
+        if (
+          existing._count.payments > 0 ||
+          new Prisma.Decimal(existing.paidAmount).greaterThan(0)
+        ) {
+          throw new Error("Monthly invoice already exists for this student.");
+        }
+
+        await tx.invoice.update({
+          where: { id: existing.id },
+          data: {
+            originalAmount: amounts.originalAmount,
+            discount: amounts.discount,
+            finalAmount,
+            paidAmount: new Prisma.Decimal(0),
+            status: finalAmount.lessThanOrEqualTo(0)
+              ? PaymentStatus.PAID
+              : PaymentStatus.UNPAID,
+            dueDate,
+          },
+        });
+
+        return;
+      }
 
       await tx.invoice.create({
         data: {
@@ -622,7 +752,9 @@ export async function generateStudentMonthlyInvoice(
           discount: amounts.discount,
           finalAmount,
           paidAmount: new Prisma.Decimal(0),
-          status: PaymentStatus.UNPAID,
+          status: finalAmount.lessThanOrEqualTo(0)
+            ? PaymentStatus.PAID
+            : PaymentStatus.UNPAID,
           dueDate,
         },
       });

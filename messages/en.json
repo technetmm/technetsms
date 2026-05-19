@@ -1368,6 +1368,7 @@
           "section": "Section",
           "status": "Status",
           "enrolledDate": "Enrolled Date",
+          "foc": "FOC",
           "autoInvoice": "Auto Invoice",
           "progress": "Progress",
           "actions": "Actions"
@@ -1381,6 +1382,7 @@
           "due": "Due"
         },
         "notAvailable": "-",
+        "focPermanent": "Permanent",
         "empty": "No enrollments yet."
       },
       "rowActions": {
@@ -1723,10 +1725,28 @@
             "paid": "Paid"
           },
           "actions": {
+            "more": "More actions",
             "view": "View",
-            "downloadPdf": "Download PDF"
+            "downloadInvoice": "Download Invoice",
+            "downloadReceipt": "Download Receipt",
+            "downloadPdfEnglish": "Download PDF (English)",
+            "downloadPdfMyanmar": "Download PDF (Myanmar)"
           },
           "empty": "No invoices yet."
+        }
+      },
+      "delete": {
+        "button": "Delete",
+        "loading": "Deleting...",
+        "confirm": {
+          "title": "Delete invoice?",
+          "description": "This will permanently delete invoice {invoiceId} for {studentName}, including its payments and refunds. This action cannot be undone.",
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        },
+        "messages": {
+          "deleted": "Invoice deleted.",
+          "deleteFailed": "Unable to delete invoice."
         }
       },
       "filters": {

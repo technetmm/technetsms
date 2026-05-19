@@ -9,7 +9,7 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   buildDueDateForPeriod,
-  calculateDiscountAmount,
+  calculateEnrollmentDiscountAmount,
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
@@ -86,6 +86,8 @@ export async function generateMonthlyInvoices(
       enrolledAt: true,
       discountType: true,
       discountValue: true,
+      focStartDate: true,
+      focEndDate: true,
       section: {
         select: {
           capacity: true,
@@ -150,48 +152,27 @@ export async function generateMonthlyInvoices(
 
     if (comparePeriods(startPeriod, currentPeriod) > 0) continue;
 
-    const billingDayOfMonth = normalizeBillingDay(
-      primaryEnrollment.billingDayOfMonth ||
-        primaryEnrollment.tenant?.billingDayOfMonth,
-    );
-
-    const invoiceAmounts = studentEnrollments.reduce(
-      (acc, enrollment) => {
-        const capacity = Math.max(1, enrollment.section.capacity);
-        const enrollmentOriginal = new Prisma.Decimal(
-          enrollment.section.class.fee,
-        ).div(capacity);
-        const enrollmentDiscount = calculateDiscountAmount({
-          originalAmount: enrollmentOriginal,
-          discountType: enrollment.discountType as DiscountType,
-          discountValue: new Prisma.Decimal(enrollment.discountValue),
-        });
-        return {
-          originalAmount: acc.originalAmount.add(enrollmentOriginal),
-          discount: acc.discount.add(enrollmentDiscount),
-        };
-      },
-      {
-        originalAmount: new Prisma.Decimal(0),
-        discount: new Prisma.Decimal(0),
-      },
-    );
-    const finalAmount = invoiceAmounts.originalAmount.sub(
-      invoiceAmounts.discount,
-    );
-
     const existingInvoices = await prisma.invoice.findMany({
       where: {
         schoolId: primaryEnrollment.schoolId,
         studentId,
         invoiceType: InvoiceType.MONTHLY,
       },
-      select: { billingYear: true, billingMonth: true },
+      select: {
+        id: true,
+        billingYear: true,
+        billingMonth: true,
+        paidAmount: true,
+        _count: { select: { payments: true } },
+      },
     });
-    const existingPeriods = new Set(
+    const existingPeriods = new Map(
       existingInvoices
         .filter((invoice) => invoice.billingYear && invoice.billingMonth)
-        .map((invoice) => `${invoice.billingYear}-${invoice.billingMonth}`),
+        .map((invoice) => [
+          `${invoice.billingYear}-${invoice.billingMonth}`,
+          invoice,
+        ]),
     );
 
     for (
@@ -199,12 +180,20 @@ export async function generateMonthlyInvoices(
       comparePeriods(period, currentPeriod) <= 0;
       period = nextPeriod(period)
     ) {
+      const periodEnrollments = studentEnrollments.filter(
+        (enrollment) =>
+          comparePeriods(getEnrollmentStartPeriod(enrollment), period) <= 0,
+      );
+      const periodPrimaryEnrollment = periodEnrollments[0];
+      if (!periodPrimaryEnrollment) continue;
+
       const periodKey = `${period.billingYear}-${period.billingMonth}`;
-      if (existingPeriods.has(periodKey)) {
-        existing += 1;
-        trackSchool(primaryEnrollment.schoolId, "existing");
-        continue;
-      }
+      const existingInvoice = existingPeriods.get(periodKey);
+
+      const billingDayOfMonth = normalizeBillingDay(
+        periodPrimaryEnrollment.billingDayOfMonth ||
+          periodPrimaryEnrollment.tenant?.billingDayOfMonth,
+      );
 
       const dueDate = buildDueDateForPeriod({
         billingYear: period.billingYear,
@@ -219,13 +208,67 @@ export async function generateMonthlyInvoices(
         now < dueDate
       ) {
         gated += 1;
-        trackSchool(primaryEnrollment.schoolId, "gated");
+        trackSchool(periodPrimaryEnrollment.schoolId, "gated");
+        continue;
+      }
+
+      const invoiceAmounts = periodEnrollments.reduce(
+        (acc, enrollment) => {
+          const capacity = Math.max(1, enrollment.section.capacity);
+          const enrollmentOriginal = new Prisma.Decimal(
+            enrollment.section.class.fee,
+          ).div(capacity);
+          const enrollmentDiscount = calculateEnrollmentDiscountAmount({
+            originalAmount: enrollmentOriginal,
+            discountType: enrollment.discountType as DiscountType,
+            discountValue: new Prisma.Decimal(enrollment.discountValue),
+            focStartDate: enrollment.focStartDate,
+            focEndDate: enrollment.focEndDate,
+            billingYear: period.billingYear,
+            billingMonth: period.billingMonth,
+          });
+          return {
+            originalAmount: acc.originalAmount.add(enrollmentOriginal),
+            discount: acc.discount.add(enrollmentDiscount),
+          };
+        },
+        {
+          originalAmount: new Prisma.Decimal(0),
+          discount: new Prisma.Decimal(0),
+        },
+      );
+      const finalAmount = invoiceAmounts.originalAmount.sub(
+        invoiceAmounts.discount,
+      );
+
+      if (existingInvoice) {
+        if (
+          existingInvoice._count.payments === 0 &&
+          new Prisma.Decimal(existingInvoice.paidAmount).lessThanOrEqualTo(0)
+        ) {
+          await prisma.invoice.update({
+            where: { id: existingInvoice.id },
+            data: {
+              originalAmount: invoiceAmounts.originalAmount,
+              discount: invoiceAmounts.discount,
+              finalAmount,
+              paidAmount: new Prisma.Decimal(0),
+              status: finalAmount.lessThanOrEqualTo(0)
+                ? PaymentStatus.PAID
+                : PaymentStatus.UNPAID,
+              dueDate,
+            },
+          });
+        }
+
+        existing += 1;
+        trackSchool(periodPrimaryEnrollment.schoolId, "existing");
         continue;
       }
 
       const invoice = await prisma.invoice.create({
         data: {
-          schoolId: primaryEnrollment.schoolId,
+          schoolId: periodPrimaryEnrollment.schoolId,
           studentId,
           invoiceType: InvoiceType.MONTHLY,
           billingYear: period.billingYear,
@@ -234,14 +277,16 @@ export async function generateMonthlyInvoices(
           discount: invoiceAmounts.discount,
           finalAmount,
           paidAmount: new Prisma.Decimal(0),
-          status: PaymentStatus.UNPAID,
+          status: finalAmount.lessThanOrEqualTo(0)
+            ? PaymentStatus.PAID
+            : PaymentStatus.UNPAID,
           dueDate,
         },
       });
 
       // Fire-and-forget: notify the student.
       void notifyStudentInvoiceGenerated(prisma, {
-        schoolId: primaryEnrollment.schoolId,
+        schoolId: periodPrimaryEnrollment.schoolId,
         actorId: options.actorId ?? "",
         studentId,
         invoiceId: invoice.id,
@@ -249,9 +294,15 @@ export async function generateMonthlyInvoices(
         notifyAdmins: false,
       });
 
-      existingPeriods.add(periodKey);
+      existingPeriods.set(periodKey, {
+        id: invoice.id,
+        billingYear: invoice.billingYear,
+        billingMonth: invoice.billingMonth,
+        paidAmount: invoice.paidAmount,
+        _count: { payments: 0 },
+      });
       created += 1;
-      trackSchool(primaryEnrollment.schoolId, "created");
+      trackSchool(periodPrimaryEnrollment.schoolId, "created");
     }
   }
 

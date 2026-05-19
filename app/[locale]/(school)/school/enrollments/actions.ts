@@ -27,7 +27,7 @@ import {
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import {
   buildDueDateForPeriod,
-  calculateDiscountAmount,
+  calculateEnrollmentDiscountAmount,
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
@@ -72,6 +72,7 @@ function resolveInvoiceStatus(
   finalAmount: Prisma.Decimal,
   paidAmount: Prisma.Decimal,
 ) {
+  if (finalAmount.lessThanOrEqualTo(0)) return PaymentStatus.PAID;
   if (paidAmount.lessThanOrEqualTo(0)) return PaymentStatus.UNPAID;
   if (paidAmount.greaterThanOrEqualTo(finalAmount)) return PaymentStatus.PAID;
   return PaymentStatus.PARTIAL;
@@ -205,6 +206,8 @@ export async function enrollStudent(
               : null,
           discountType: parsedDiscountType,
           discountValue: parsedDiscountValue,
+          focStartDate: parsed.data.focStartDate,
+          focEndDate: parsed.data.focEndDate,
           status: EnrollmentStatus.ACTIVE,
         },
       });
@@ -267,6 +270,8 @@ export async function getEnrollments(filters?: {
       id: true,
       status: true,
       enrolledAt: true,
+      focStartDate: true,
+      focEndDate: true,
       student: {
         select: {
           id: true,
@@ -363,6 +368,8 @@ export async function getPaginatedEnrollments({
           id: true,
           status: true,
           enrolledAt: true,
+          focStartDate: true,
+          focEndDate: true,
           student: {
             select: {
               id: true,
@@ -492,6 +499,8 @@ export async function getEnrollmentEditFormOptions(id: string) {
           status: true,
           discountType: true,
           discountValue: true,
+          focStartDate: true,
+          focEndDate: true,
           student: { select: { id: true, name: true } },
           section: {
             select: {
@@ -544,6 +553,8 @@ export async function getEnrollmentEditFormOptions(id: string) {
       status: enrollment.status,
       discountType: enrollment.discountType,
       discountValue: enrollment.discountValue.toString(),
+      focStartDate: enrollment.focStartDate,
+      focEndDate: enrollment.focEndDate,
       student: enrollment.student,
       sectionLabel: `${enrollment.section.class.name} • ${enrollment.section.name}`,
       billingType: enrollment.section.class.billingType,
@@ -830,13 +841,21 @@ export async function updateEnrollmentDetails(
       const enrollmentPeriod = getBillingPeriod(parsed.data.enrolledAt);
       const parsedDiscountType = parsed.data.discountType as DiscountType;
       const parsedDiscountValue = new Prisma.Decimal(parsed.data.discountValue);
+      const focStartDate = parsed.data.focStartDate;
+      const focEndDate = parsed.data.focStartDate
+        ? parsed.data.focEndDate
+        : null;
       const originalAmount = new Prisma.Decimal(targetSection.fee).div(
         targetSection.capacity,
       );
-      const discount = calculateDiscountAmount({
+      const discount = calculateEnrollmentDiscountAmount({
         originalAmount,
         discountType: parsedDiscountType,
         discountValue: parsedDiscountValue,
+        focStartDate,
+        focEndDate,
+        billingYear: enrollmentPeriod.billingYear,
+        billingMonth: enrollmentPeriod.billingMonth,
       });
       const finalAmount = originalAmount.sub(discount);
 
@@ -849,6 +868,8 @@ export async function updateEnrollmentDetails(
           status: parsed.data.status,
           discountType: parsedDiscountType,
           discountValue: parsedDiscountValue,
+          focStartDate,
+          focEndDate,
           billingType,
           billingDayOfMonth,
           monthlyBillingActive: billingType === BillingType.MONTHLY,
