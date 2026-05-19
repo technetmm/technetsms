@@ -584,6 +584,8 @@ model Enrollment {
   monthlyStartMonth    Int?
   discountType         DiscountType     @default(NONE)
   discountValue        Decimal          @default(0)
+  focStartDate         DateTime?
+  focEndDate           DateTime?
   enrolledAt           DateTime         @default(now())
   status               EnrollmentStatus @default(ACTIVE)
   createdAt            DateTime         @default(now())

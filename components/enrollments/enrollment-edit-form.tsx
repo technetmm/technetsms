@@ -47,6 +47,12 @@ type SectionOption = {
   billingType: BillingType;
 };
 
+function toDateInput(value?: Date | null) {
+  if (!value) return "";
+  const offsetDate = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
+  return offsetDate.toISOString().slice(0, 10);
+}
+
 export function EnrollmentEditForm({
   currency,
   enrollment,
@@ -61,6 +67,8 @@ export function EnrollmentEditForm({
     status: EnrollmentStatus;
     discountType: "NONE" | "FIXED" | "PERCENT";
     discountValue: string;
+    focStartDate?: Date | null;
+    focEndDate?: Date | null;
     student: { id: string; name: string };
   };
   students: Option[];
@@ -94,14 +102,17 @@ export function EnrollmentEditForm({
     "NONE" | "FIXED" | "PERCENT"
   >(enrollment.discountType);
   const [discountValue, setDiscountValue] = useState(enrollment.discountValue);
+  const [focStartDate, setFocStartDate] = useState(
+    toDateInput(enrollment.focStartDate),
+  );
+  const [focEndDate, setFocEndDate] = useState(
+    toDateInput(enrollment.focEndDate),
+  );
 
-  const enrolledAtLocal = useMemo(() => {
-    const offsetDate = new Date(
-      enrollment.enrolledAt.getTime() -
-        enrollment.enrolledAt.getTimezoneOffset() * 60_000,
-    );
-    return offsetDate.toISOString().slice(0, 10);
-  }, [enrollment.enrolledAt]);
+  const enrolledAtLocal = useMemo(
+    () => toDateInput(enrollment.enrolledAt),
+    [enrollment.enrolledAt],
+  );
 
   const isFixedDiscount = discountType === "FIXED";
   const isPercentDiscount = discountType === "PERCENT";
@@ -120,11 +131,18 @@ export function EnrollmentEditForm({
           ? safeDiscountValue
           : 0;
 
-    const cappedDiscount = Math.min(originalAmount, discountAmount);
+    const todayLocal = toDateInput(new Date());
+    const focAppliesToday =
+      Boolean(focStartDate) &&
+      todayLocal >= focStartDate &&
+      (!focEndDate || todayLocal <= focEndDate);
+    const cappedDiscount = focAppliesToday
+      ? originalAmount
+      : Math.min(originalAmount, discountAmount);
     const totalAmount = Math.max(0, originalAmount - cappedDiscount);
 
     return { originalAmount, discountAmount: cappedDiscount, totalAmount };
-  }, [discountType, discountValue, selectedSection]);
+  }, [discountType, discountValue, focEndDate, focStartDate, selectedSection]);
   const lastHandledKeyRef = useRef<string>(null);
 
   useEffect(() => {
@@ -326,6 +344,32 @@ export function EnrollmentEditForm({
                 : isPercentDiscount
                   ? "Enter the discount percentage."
                   : `Discounts use the school's default currency (${currency}) when fixed amount is selected.`}
+            </p>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="focStartDate">FOC Start Date</Label>
+            <Input
+              id="focStartDate"
+              name="focStartDate"
+              type="date"
+              value={focStartDate}
+              onChange={(event) => setFocStartDate(event.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="focEndDate">FOC End Date</Label>
+            <Input
+              id="focEndDate"
+              name="focEndDate"
+              type="date"
+              min={focStartDate || undefined}
+              value={focEndDate}
+              onChange={(event) => setFocEndDate(event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave blank for permanent FOC. Clear the start date to cancel FOC.
             </p>
           </div>
 

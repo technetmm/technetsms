@@ -1,0 +1,3 @@
+ALTER TABLE "Enrollment"
+ADD COLUMN "focStartDate" TIMESTAMP(3),
+ADD COLUMN "focEndDate" TIMESTAMP(3);
