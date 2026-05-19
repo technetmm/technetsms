@@ -225,6 +225,39 @@ export const staffAttendanceSchema = z.object({
   remark: z.string().max(500).nullable().optional(),
 });
 
+const optionalDateInput = z.preprocess(
+  (value) =>
+    value === "" || value === null || value === undefined ? null : value,
+  z.coerce.date().nullable(),
+);
+
+const enrollmentFocDateRule = (
+  data: { focStartDate?: Date | null; focEndDate?: Date | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (!data.focStartDate && !data.focEndDate) return;
+
+  if (!data.focStartDate && data.focEndDate) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["focStartDate"],
+      message: "FOC start date is required.",
+    });
+  }
+
+  if (
+    data.focStartDate &&
+    data.focEndDate &&
+    data.focEndDate < data.focStartDate
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["focEndDate"],
+      message: "FOC end date must be after the start date.",
+    });
+  }
+};
+
 export const enrollmentCreateSchema = z.object({
   studentId: z.string().min(1, "Student is required"),
   sectionId: z.string().min(1, "Section is required"),
@@ -235,7 +268,9 @@ export const enrollmentCreateSchema = z.object({
       value === "" || value === null || value === undefined ? 0 : value,
     z.coerce.number().min(0, "Discount must be >= 0"),
   ),
-});
+  focStartDate: optionalDateInput,
+  focEndDate: optionalDateInput,
+}).superRefine(enrollmentFocDateRule);
 
 export const enrollmentUpdateSchema = z.object({
   id: z.string().min(1, "Enrollment id is required"),
@@ -254,7 +289,9 @@ export const enrollmentDetailsUpdateSchema = z.object({
       value === "" || value === null || value === undefined ? 0 : value,
     z.coerce.number().min(0, "Discount must be >= 0"),
   ),
-});
+  focStartDate: optionalDateInput,
+  focEndDate: optionalDateInput,
+}).superRefine(enrollmentFocDateRule);
 
 export const enrollmentAttendanceSchema = z.object({
   studentId: z.string().min(1, "Student is required"),

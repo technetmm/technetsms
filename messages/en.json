@@ -1368,6 +1368,7 @@
           "section": "Section",
           "status": "Status",
           "enrolledDate": "Enrolled Date",
+          "foc": "FOC",
           "autoInvoice": "Auto Invoice",
           "progress": "Progress",
           "actions": "Actions"
@@ -1381,6 +1382,7 @@
           "due": "Due"
         },
         "notAvailable": "-",
+        "focPermanent": "Permanent",
         "empty": "No enrollments yet."
       },
       "rowActions": {

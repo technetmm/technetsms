@@ -48,6 +48,7 @@ export async function EnrollmentTable({
             <TableHead>{t("columns.section")}</TableHead>
             <TableHead>{t("columns.status")}</TableHead>
             <TableHead>{t("columns.enrolledDate")}</TableHead>
+            <TableHead>{t("columns.foc")}</TableHead>
             <TableHead>{t("columns.autoInvoice")}</TableHead>
             <TableHead>{t("columns.progress")}</TableHead>
             <TableHead className="text-right">{t("columns.actions")}</TableHead>
@@ -86,6 +87,24 @@ export async function EnrollmentTable({
                 </TableCell>
                 <TableCell>
                   {dateFormatter(locale).format(row.enrolledAt)}
+                </TableCell>
+                <TableCell>
+                  {row.focStartDate ? (
+                    <div className="space-y-1 text-sm">
+                      <Badge variant="outline">FOC</Badge>
+                      <p className="text-xs text-muted-foreground">
+                        {dateFormatter(locale).format(row.focStartDate)}
+                        {" - "}
+                        {row.focEndDate
+                          ? dateFormatter(locale).format(row.focEndDate)
+                          : t("focPermanent")}
+                      </p>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">
+                      {t("notAvailable")}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {latestInvoice ? (
@@ -177,7 +196,7 @@ export async function EnrollmentTable({
           {rows.totalCount === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={8}
                 className="py-10 text-center text-sm text-muted-foreground"
               >
                 {t("empty")}

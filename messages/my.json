@@ -1368,6 +1368,7 @@
           "section": "Section",
           "status": "အခြေအနေ",
           "enrolledDate": "စာရင်းသွင်းသည့်နေ့",
+          "foc": "FOC",
           "autoInvoice": "အလိုအလျောက် Invoice",
           "progress": "တိုးတက်မှု",
           "actions": "လုပ်ဆောင်ရန်"
@@ -1381,6 +1382,7 @@
           "due": "ပေးရမည့်နေ့"
         },
         "notAvailable": "-",
+        "focPermanent": "အမြဲတမ်း",
         "empty": "Enrollment မရှိသေးပါ။"
       },
       "rowActions": {

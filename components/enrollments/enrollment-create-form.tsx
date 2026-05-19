@@ -72,6 +72,8 @@ export function EnrollmentCreateForm({
     "NONE" | "FIXED" | "PERCENT"
   >("NONE");
   const [discountValue, setDiscountValue] = useState<string>("0");
+  const [focStartDate, setFocStartDate] = useState("");
+  const [focEndDate, setFocEndDate] = useState("");
   const isFixedDiscount = discountType === "FIXED";
   const isPercentDiscount = discountType === "PERCENT";
   const pricing = useMemo(() => {
@@ -88,11 +90,17 @@ export function EnrollmentCreateForm({
           ? safeDiscountValue
           : 0;
 
-    const cappedDiscount = Math.min(originalAmount, discountAmount);
+    const focAppliesToday =
+      Boolean(focStartDate) &&
+      todayLocal >= focStartDate &&
+      (!focEndDate || todayLocal <= focEndDate);
+    const cappedDiscount = focAppliesToday
+      ? originalAmount
+      : Math.min(originalAmount, discountAmount);
     const totalAmount = Math.max(0, originalAmount - cappedDiscount);
 
     return { originalAmount, discountAmount: cappedDiscount, totalAmount };
-  }, [discountType, discountValue, selectedSection]);
+  }, [discountType, discountValue, focEndDate, focStartDate, selectedSection, todayLocal]);
   const lastHandledKeyRef = useRef<string>("");
 
   useEffect(() => {
@@ -280,6 +288,32 @@ export function EnrollmentCreateForm({
                 : isPercentDiscount
                   ? "Enter the discount percentage."
                   : `Discounts use the school's default currency (${currency}) when fixed amount is selected.`}
+            </p>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="focStartDate">FOC Start Date</Label>
+            <Input
+              id="focStartDate"
+              name="focStartDate"
+              type="date"
+              value={focStartDate}
+              onChange={(event) => setFocStartDate(event.target.value)}
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="focEndDate">FOC End Date</Label>
+            <Input
+              id="focEndDate"
+              name="focEndDate"
+              type="date"
+              min={focStartDate || undefined}
+              value={focEndDate}
+              onChange={(event) => setFocEndDate(event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave blank for permanent FOC.
             </p>
           </div>
 
