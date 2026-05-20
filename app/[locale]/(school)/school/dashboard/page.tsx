@@ -66,10 +66,8 @@ export default async function DashboardPage({
     classCount,
     activeStaffCount,
     unpaidInvoicesCount,
-    paymentRevenue,
-    refundRevenue,
-    recentPayments,
-    recentRefunds,
+    invoiceRevenue,
+    recentInvoices,
     tenant,
     recentEnrollments,
     todayTimetableSlots,
@@ -85,21 +83,13 @@ export default async function DashboardPage({
         status: { in: [PaymentStatus.UNPAID, PaymentStatus.PARTIAL] },
       },
     }),
-    prisma.payment.aggregate({
-      _sum: { amount: true },
+    prisma.invoice.aggregate({
+      _sum: { finalAmount: true },
       where: { schoolId, createdAt: { gte: startOfMonth } },
     }),
-    prisma.refund.aggregate({
-      _sum: { amount: true },
-      where: { schoolId, createdAt: { gte: startOfMonth } },
-    }),
-    prisma.payment.findMany({
+    prisma.invoice.findMany({
       where: { schoolId, createdAt: { gte: chartStartMonth } },
-      select: { amount: true, createdAt: true },
-    }),
-    prisma.refund.findMany({
-      where: { schoolId, createdAt: { gte: chartStartMonth } },
-      select: { amount: true, createdAt: true },
+      select: { finalAmount: true, createdAt: true },
     }),
     prisma.tenant.findFirst({
       where: { id: schoolId },
@@ -158,9 +148,7 @@ export default async function DashboardPage({
     ),
   ]);
 
-  const monthlyRevenue =
-    Number(paymentRevenue._sum.amount ?? 0) -
-    Number(refundRevenue._sum.amount ?? 0);
+  const monthlyRevenue = Number(invoiceRevenue._sum.finalAmount ?? 0);
   const currency = tenant?.currency ?? Currency.USD;
   const monthlyRevenueChart = Array.from({ length: 6 }).map((_, index) => {
     const date = new Date(
@@ -169,25 +157,17 @@ export default async function DashboardPage({
       1,
     );
 
-    const paymentTotal = recentPayments
+    const invoiceTotal = recentInvoices
       .filter(
-        (payment) =>
-          payment.createdAt.getFullYear() === date.getFullYear() &&
-          payment.createdAt.getMonth() === date.getMonth(),
+        (invoice) =>
+          invoice.createdAt.getFullYear() === date.getFullYear() &&
+          invoice.createdAt.getMonth() === date.getMonth(),
       )
-      .reduce((sum, payment) => sum + Number(payment.amount), 0);
-
-    const refundTotal = recentRefunds
-      .filter(
-        (refund) =>
-          refund.createdAt.getFullYear() === date.getFullYear() &&
-          refund.createdAt.getMonth() === date.getMonth(),
-      )
-      .reduce((sum, refund) => sum + Number(refund.amount), 0);
+      .reduce((sum, invoice) => sum + Number(invoice.finalAmount), 0);
 
     return {
       month: date.toLocaleString(locale, { month: "short" }),
-      value: paymentTotal - refundTotal,
+      value: invoiceTotal,
     };
   });
   const tableMessages = {

@@ -298,3 +298,9 @@ export function shortFormatMoney(amount: number | string) {
 export function teacherNameFormatter(name: string, gender: Gender) {
   return gender === Gender.MALE ? `Sir. ${name}` : `Tr. ${name}`;
 }
+
+export function getDayOfWeekAbbreviation(day: number, month: number, year: number): string {
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return daysOfWeek[date.getUTCDay()];
+}

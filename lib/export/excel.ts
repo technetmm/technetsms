@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { getDayOfWeekAbbreviation } from "@/lib/formatter";
 
 export function downloadExcel(buffer: ArrayBuffer, filename: string) {
   const blob = new Blob([buffer], {
@@ -132,7 +133,7 @@ export async function exportStaffAttendanceToExcel({
   
   const sheetName = `${staffName} - ${monthNames[month - 1]} ${year}`;
   
-  const headers = ["Section", ...daysArray.map(day => day.toString()), "Present", "Absent", "Late", "Leave", "Replacement"];
+  const headers = ["Section", ...daysArray.map(day => `${day}/${getDayOfWeekAbbreviation(day, month, year)}`), "Present", "Absent", "Late", "Leave", "Replacement"];
   
   const rows: Array<Array<string | number>> = [];
   const cellColors: Array<Array<string | null>> = [];
@@ -261,7 +262,7 @@ export async function exportStudentAttendanceToExcel({
   
   const sheetName = `${studentName} - ${monthNames[month - 1]} ${year}`;
   
-  const headers = ["Section", ...daysArray.map(day => day.toString()), "Present", "Absent", "Late", "Leave", "Replacement"];
+  const headers = ["Section", ...daysArray.map(day => `${day}/${getDayOfWeekAbbreviation(day, month, year)}`), "Present", "Absent", "Late", "Leave", "Replacement"];
   
   const rows: Array<Array<string | number>> = [];
   const cellColors: Array<Array<string | null>> = [];
