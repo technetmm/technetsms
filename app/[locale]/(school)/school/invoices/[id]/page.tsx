@@ -11,6 +11,7 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/enum-labels";
 import { formatMoney } from "@/lib/formatter";
+import { InvoiceDiscountForm } from "@/components/invoices/invoice-discount-form";
 import { InvoicePaymentForm } from "@/components/invoices/invoice-payment-form";
 import { InvoiceRefundForm } from "@/components/invoices/invoice-refund-form";
 import { BackButton } from "@/components/shared/back-button";
@@ -104,10 +105,21 @@ export default async function InvoiceDetailPage({
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Discount</CardTitle>
+            <CardTitle>Total Discount</CardTitle>
           </CardHeader>
           <CardContent>
             {formatMoney(Number(invoice.discount), invoice.tenant.currency)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>One-time Discount</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {formatMoney(
+              Number(invoice.oneTimeDiscount),
+              invoice.tenant.currency,
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -167,6 +179,19 @@ export default async function InvoiceDetailPage({
               {enumLabel(invoice.status, PAYMENT_STATUS_LABELS)}
             </Badge>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>One-time Invoice Discount</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <InvoiceDiscountForm
+            invoiceId={invoice.id}
+            currency={invoice.tenant.currency}
+            oneTimeDiscount={invoice.oneTimeDiscount.toString()}
+          />
         </CardContent>
       </Card>
 

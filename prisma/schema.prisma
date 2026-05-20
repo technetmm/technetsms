@@ -650,6 +650,7 @@ model Invoice {
   billingMonth   Int?
   originalAmount Decimal
   discount       Decimal       @default(0)
+  oneTimeDiscount Decimal       @default(0)
   finalAmount    Decimal
   paidAmount     Decimal       @default(0)
   status         PaymentStatus @default(UNPAID)

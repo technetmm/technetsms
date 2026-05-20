@@ -162,6 +162,7 @@ export async function generateMonthlyInvoices(
         id: true,
         billingYear: true,
         billingMonth: true,
+        oneTimeDiscount: true,
         paidAmount: true,
         _count: { select: { payments: true } },
       },
@@ -237,9 +238,18 @@ export async function generateMonthlyInvoices(
           discount: new Prisma.Decimal(0),
         },
       );
-      const finalAmount = invoiceAmounts.originalAmount.sub(
-        invoiceAmounts.discount,
+      const invoiceOneTimeDiscount = existingInvoice
+        ? new Prisma.Decimal(existingInvoice.oneTimeDiscount)
+        : new Prisma.Decimal(0);
+      const rawTotalDiscount = invoiceAmounts.discount.add(
+        invoiceOneTimeDiscount,
       );
+      const totalDiscount = rawTotalDiscount.greaterThan(
+        invoiceAmounts.originalAmount,
+      )
+        ? invoiceAmounts.originalAmount
+        : rawTotalDiscount;
+      const finalAmount = invoiceAmounts.originalAmount.sub(totalDiscount);
 
       if (existingInvoice) {
         if (
@@ -250,7 +260,7 @@ export async function generateMonthlyInvoices(
             where: { id: existingInvoice.id },
             data: {
               originalAmount: invoiceAmounts.originalAmount,
-              discount: invoiceAmounts.discount,
+              discount: totalDiscount,
               finalAmount,
               paidAmount: new Prisma.Decimal(0),
               status: finalAmount.lessThanOrEqualTo(0)
@@ -274,7 +284,8 @@ export async function generateMonthlyInvoices(
           billingYear: period.billingYear,
           billingMonth: period.billingMonth,
           originalAmount: invoiceAmounts.originalAmount,
-          discount: invoiceAmounts.discount,
+          discount: totalDiscount,
+          oneTimeDiscount: invoiceOneTimeDiscount,
           finalAmount,
           paidAmount: new Prisma.Decimal(0),
           status: finalAmount.lessThanOrEqualTo(0)
@@ -298,6 +309,7 @@ export async function generateMonthlyInvoices(
         id: invoice.id,
         billingYear: invoice.billingYear,
         billingMonth: invoice.billingMonth,
+        oneTimeDiscount: invoice.oneTimeDiscount,
         paidAmount: invoice.paidAmount,
         _count: { payments: 0 },
       });
