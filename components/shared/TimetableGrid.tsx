@@ -103,9 +103,7 @@ const generateTimeSlots = (slots: TimetableSlot[]) => {
 
   // Get all unique start times from timetable slots
   const startTimes = slots.map((slot) => slot.startTime);
-  const uniqueStartTimes = Array.from(new Set(startTimes)).sort();
-
-  return uniqueStartTimes;
+  return Array.from(new Set(startTimes)).sort();
 };
 
 export function TimetableGrid({
@@ -523,7 +521,7 @@ export function TimetableGrid({
                 <div className="min-w-400 rounded-md border md:min-w-200">
                   {/* Calendar Grid Header */}
                   <div className="grid grid-cols-8 border-b bg-muted/40">
-                    <div className="border-r p-2 text-xs font-medium text-muted-foreground">
+                    <div className="border-r p-2 text-center text-xs font-medium text-muted-foreground">
                       Time
                     </div>
                     {DAYS.map((day) => (
@@ -532,14 +530,11 @@ export function TimetableGrid({
                         className={cn(
                           "border-r p-2 text-center text-xs font-medium last:border-r-0",
                           nowContext?.dayOfWeek === day
-                            ? "font-semibold text-foreground"
+                            ? "font-semibold text-foreground border-b-4 border-b-emerald-500 dark:border-b-emerald-800"
                             : "text-muted-foreground",
                         )}
                       >
                         <div>{dayLabel(day)}</div>
-                        {nowContext?.dayOfWeek === day && (
-                          <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                        )}
                       </div>
                     ))}
                   </div>

@@ -21,7 +21,7 @@ import {
   CalendarX2Icon,
   ClipboardCheckIcon,
   CreditCardIcon,
-  BarChart3Icon,
+  BarChartBigIcon,
   ReceiptIcon,
   FileTextIcon,
   LayoutDashboardIcon,
@@ -36,6 +36,7 @@ import {
   ShieldUserIcon,
   HandshakeIcon,
   CalendarSyncIcon,
+  FileChartPieIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -89,7 +90,7 @@ export function AppSidebar({
         {
           title: t("items.analytics"),
           url: "/school/analytics",
-          icon: <BarChart3Icon />,
+          icon: <BarChartBigIcon />,
         },
         {
           title: t("items.deviceApprovals"),
@@ -209,7 +210,7 @@ export function AppSidebar({
         {
           title: t("items.reporting"),
           url: "/school/reporting",
-          icon: <FileTextIcon />,
+          icon: <FileChartPieIcon />,
         },
       ],
     },

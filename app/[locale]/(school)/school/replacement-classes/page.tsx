@@ -6,7 +6,7 @@ import {
   getAssignedStaffs,
   getPaginatedReplacementClasses,
 } from "@/app/(school)/school/timetable/actions";
-import { requireSchoolAdminAccess } from "@/lib";
+import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { getLocale } from "next-intl/server";
 import { formatCalendarDate, formatTimetableTimeRange } from "@/lib/formatter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
