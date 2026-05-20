@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AttendanceStatus, DayOfWeek } from "@/app/generated/prisma/enums";
 import { getTeacherAttendance } from "@/app/[locale]/(teacher)/teacher/actions";
 import { buildTimetableDateMap } from "@/lib/timetable-effective";
+import { getDayOfWeekAbbreviation } from "@/lib/formatter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -331,9 +332,11 @@ export default function TeacherAttendancePage() {
                       Section
                     </TableHead>
                     {daysArray.map((day) => (
-                      <TableHead key={day} className="text-center w-10 px-1">
+                      <TableHead key={day} className="text-center w-14 px-1">
                         <div className="flex flex-col items-center">
-                          <span>{day}</span>
+                          <span className="whitespace-nowrap text-xs font-semibold">
+                            {day}/{getDayOfWeekAbbreviation(day, selectedMonth, selectedYear)}
+                          </span>
                           {today === day ? (
                             <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
                           ) : null}

@@ -18,6 +18,8 @@ import {
   buildTimetableDateMap,
   timetableOverlapsDateRangeWhere,
 } from "@/lib/timetable-effective";
+import { getDayOfWeekAbbreviation } from "@/lib/formatter";
+import { cn } from "@/lib";
 
 export default async function StaffAttendanceReportPage({
   searchParams,
@@ -218,20 +220,31 @@ export default async function StaffAttendanceReportPage({
                 Section
               </TableHead>
               {daysArray.map((day) => (
-                <TableHead key={day} className="text-center w-10 px-1">
-                  <div className="flex flex-col items-center">
-                    <span>{day}</span>
-                    {today === day ? (
-                      <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                    ) : null}
-                  </div>
+                <TableHead
+                  key={day}
+                  className={cn(
+                    "text-center w-14 px-1 border border-b-4 -rotate-45",
+                    today === day && "border-b-emerald-500",
+                  )}
+                >
+                  <span className="whitespace-nowrap text-xs font-semibold">
+                    {day}/{getDayOfWeekAbbreviation(day, month, year)}
+                  </span>
                 </TableHead>
               ))}
-              <TableHead className="text-center min-w-15">Present</TableHead>
-              <TableHead className="text-center min-w-15">Absent</TableHead>
-              <TableHead className="text-center min-w-15">Late</TableHead>
-              <TableHead className="text-center min-w-15">Leave</TableHead>
-              <TableHead className="text-center min-w-15">
+              <TableHead className="text-center min-w-15 border border-b-4">
+                Present
+              </TableHead>
+              <TableHead className="text-center min-w-15 border border-b-4">
+                Absent
+              </TableHead>
+              <TableHead className="text-center min-w-15 border border-b-4">
+                Late
+              </TableHead>
+              <TableHead className="text-center min-w-15 border border-b-4">
+                Leave
+              </TableHead>
+              <TableHead className="text-center min-w-15 border border-b-4">
                 Replacement
               </TableHead>
             </TableRow>
@@ -327,19 +340,19 @@ export default async function StaffAttendanceReportPage({
                         </TableCell>
                       );
                     })}
-                    <TableCell className="text-center font-bold text-green-600 dark:text-green-400">
+                    <TableCell className="text-center font-bold border text-green-600 dark:text-green-400">
                       {presentCount}
                     </TableCell>
-                    <TableCell className="text-center font-bold text-red-600 dark:text-red-400">
+                    <TableCell className="text-center font-bold border text-red-600 dark:text-red-400">
                       {absentCount}
                     </TableCell>
-                    <TableCell className="text-center font-bold text-yellow-600 dark:text-yellow-400">
+                    <TableCell className="text-center font-bold border text-yellow-600 dark:text-yellow-400">
                       {lateCount}
                     </TableCell>
-                    <TableCell className="text-center font-bold text-blue-600 dark:text-blue-400">
+                    <TableCell className="text-center font-bold border text-blue-600 dark:text-blue-400">
                       {leaveCount}
                     </TableCell>
-                    <TableCell className="text-center font-bold text-purple-600 dark:text-purple-400">
+                    <TableCell className="text-center font-bold border text-purple-600 dark:text-purple-400">
                       {replacementCount}
                     </TableCell>
                   </TableRow>
