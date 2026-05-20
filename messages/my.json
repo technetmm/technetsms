@@ -774,7 +774,8 @@
   },
   "AnalyticsPage": {
     "charts": {
-      "attendanceTrend": "တက်ရောက်မှု လမ်းကြောင်း (30 ရက်)"
+      "attendanceTrend": "တက်ရောက်မှု လမ်းကြောင်း (30 ရက်)",
+      "monthlyRevenue": "လစဉ် ဝင်ငွေ"
     },
     "stats": {
       "attendanceRate": "တက်ရောက်မှုနှုန်း",

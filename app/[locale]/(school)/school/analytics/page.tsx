@@ -15,7 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney } from "@/lib/formatter";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { RevenueChart } from "@/components/shared/revenue-chart";
 
 function toYmd(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -52,7 +53,10 @@ function formatSalaryRateType(value: string) {
 
 export default async function AnalyticsPage() {
   await requireSchoolAdminAccess();
-  const t = await getTranslations("AnalyticsPage");
+  const [t, locale] = await Promise.all([
+    getTranslations("AnalyticsPage"),
+    getLocale(),
+  ]);
   const schoolId = await requireTenant();
 
   const from = new Date();
@@ -62,6 +66,11 @@ export default async function AnalyticsPage() {
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
+  const chartStartMonth = new Date(
+    monthStart.getFullYear(),
+    monthStart.getMonth() - 5,
+    1,
+  );
   const nextMonthStart = new Date(
     monthStart.getFullYear(),
     monthStart.getMonth() + 1,
@@ -81,6 +90,7 @@ export default async function AnalyticsPage() {
     activeStaff,
     attendanceRecords,
     teachers,
+    recentInvoices,
   ] = await Promise.all([
     prisma.attendance.count({ where: { schoolId, date: { gte: from } } }),
     prisma.attendance.count({
@@ -139,7 +149,7 @@ export default async function AnalyticsPage() {
       },
     }),
     prisma.staff.findMany({
-      where: { schoolId, status: StaffStatus.ACTIVE },
+      where: { schoolId, status: StaffStatus.ACTIVE, sections: { some: {} } },
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -163,6 +173,10 @@ export default async function AnalyticsPage() {
           },
         },
       },
+    }),
+    prisma.invoice.findMany({
+      where: { schoolId, createdAt: { gte: chartStartMonth } },
+      select: { finalAmount: true, createdAt: true },
     }),
   ]);
 
@@ -331,6 +345,27 @@ export default async function AnalyticsPage() {
     };
   });
 
+  const monthlyRevenueChart = Array.from({ length: 6 }).map((_, index) => {
+    const date = new Date(
+      chartStartMonth.getFullYear(),
+      chartStartMonth.getMonth() + index,
+      1,
+    );
+
+    const invoiceTotal = recentInvoices
+      .filter(
+        (invoice) =>
+          invoice.createdAt.getFullYear() === date.getFullYear() &&
+          invoice.createdAt.getMonth() === date.getMonth(),
+      )
+      .reduce((sum, invoice) => sum + Number(invoice.finalAmount), 0);
+
+    return {
+      month: date.toLocaleString(locale, { month: "short" }),
+      value: invoiceTotal,
+    };
+  });
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -353,6 +388,13 @@ export default async function AnalyticsPage() {
           title={t("stats.activeStaff")}
           value={activeStaff.toString()}
           hint={t("stats.activeStaffHint")}
+        />
+      </div>
+
+      <div className="grid gap-4">
+        <RevenueChart
+          title={t("charts.monthlyRevenue")}
+          data={monthlyRevenueChart}
         />
       </div>
 
@@ -555,17 +597,6 @@ export default async function AnalyticsPage() {
           )}
         </CardContent>
       </Card>
-
-      <div className="rounded-lg border bg-background p-6">
-        <h3 className="text-sm font-medium text-muted-foreground">
-          {t("notes.title")}
-        </h3>
-        <ul className="mt-4 space-y-2 text-sm">
-          <li>{t("notes.item1")}</li>
-          <li>{t("notes.item2")}</li>
-          <li>{t("notes.item3")}</li>
-        </ul>
-      </div>
     </div>
   );
 }

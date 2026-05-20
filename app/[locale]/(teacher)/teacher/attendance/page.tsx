@@ -29,6 +29,7 @@ import {
   TrendingUp,
   XCircle,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type TeacherAttendanceData = {
   attendanceList: Array<{
@@ -174,7 +175,9 @@ export default function TeacherAttendancePage() {
       effectiveFrom: timetable.effectiveFrom
         ? new Date(timetable.effectiveFrom)
         : null,
-      effectiveTo: timetable.effectiveTo ? new Date(timetable.effectiveTo) : null,
+      effectiveTo: timetable.effectiveTo
+        ? new Date(timetable.effectiveTo)
+        : null,
     })),
     { daysArray, month: selectedMonth, year: selectedYear },
   );
@@ -332,15 +335,21 @@ export default function TeacherAttendancePage() {
                       Section
                     </TableHead>
                     {daysArray.map((day) => (
-                      <TableHead key={day} className="text-center w-14 px-1">
-                        <div className="flex flex-col items-center">
-                          <span className="whitespace-nowrap text-xs font-semibold">
-                            {day}/{getDayOfWeekAbbreviation(day, selectedMonth, selectedYear)}
-                          </span>
-                          {today === day ? (
-                            <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                          ) : null}
-                        </div>
+                      <TableHead
+                        key={day}
+                        className={cn(
+                          "text-center w-14 h-16 px-1 border border-b-4 -rotate-45",
+                          today === day && "border-b-emerald-500",
+                        )}
+                      >
+                        <span className="whitespace-nowrap text-xs font-semibold">
+                          {day}/
+                          {getDayOfWeekAbbreviation(
+                            day,
+                            selectedMonth,
+                            selectedYear,
+                          )}
+                        </span>
                       </TableHead>
                     ))}
                     <TableHead className="text-center min-w-15">

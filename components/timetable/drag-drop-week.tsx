@@ -675,7 +675,7 @@ export function DragDropWeekTimetable({
             <div className="hidden overflow-x-auto md:block">
               <div className="min-w-200 rounded-md border">
                 <div className="grid grid-cols-8 border-b bg-muted/40">
-                  <div className="border-r p-2 text-xs font-medium text-muted-foreground">
+                  <div className="border-r p-2 text-xs text-center font-medium text-muted-foreground">
                     Time
                   </div>
                   {days.map((day) => (
@@ -684,14 +684,11 @@ export function DragDropWeekTimetable({
                       className={cn(
                         "border-r p-2 text-center text-xs font-medium last:border-r-0",
                         nowContext?.dayOfWeek === day
-                          ? "font-semibold text-foreground"
+                          ? "font-semibold text-foreground border-b-4 border-b-emerald-500 dark:border-b-emerald-800"
                           : "text-muted-foreground",
                       )}
                     >
                       <div>{dayLabel(day)}</div>
-                      {nowContext?.dayOfWeek === day && (
-                        <span className="mt-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                      )}
                     </div>
                   ))}
                 </div>
