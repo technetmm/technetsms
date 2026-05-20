@@ -120,13 +120,11 @@ export async function getTimetable(
 export async function getTimetableById(id: string) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
-  const today = getAppStartOfDayUtc();
 
   return prisma.timetable.findFirst({
     where: {
       id,
       schoolId,
-      ...activeTimetableWhereForDate(today),
     },
     select: {
       id: true,
@@ -426,7 +424,7 @@ export async function updateTimetableSlot(
             data: { effectiveTo: yesterday },
           });
 
-          return tx.timetable.create({
+          const newSlot = await tx.timetable.create({
             data: {
               schoolId,
               sectionId: parsed.data.sectionId,
@@ -440,6 +438,49 @@ export async function updateTimetableSlot(
             },
             select: { id: true },
           });
+
+          // Migrate future cancellations
+          await tx.timetableCancellation.updateMany({
+            where: {
+              timetableId: parsed.data.id,
+              cancelDate: { gte: today },
+            },
+            data: {
+              timetableId: newSlot.id,
+            },
+          });
+
+          // Migrate future/pending replacement classes
+          await tx.replacementClass.updateMany({
+            where: {
+              timetableId: parsed.data.id,
+              OR: [
+                { replacementDate: { gte: today } },
+                { originalDate: { gte: today } },
+              ],
+            },
+            data: {
+              timetableId: newSlot.id,
+            },
+          });
+
+          // Migrate pending or future class action requests
+          await tx.classActionRequest.updateMany({
+            where: {
+              timetableId: parsed.data.id,
+              OR: [
+                { status: "PENDING" },
+                { cancelDate: { gte: today } },
+                { replacementDate: { gte: today } },
+                { originalDate: { gte: today } },
+              ],
+            },
+            data: {
+              timetableId: newSlot.id,
+            },
+          });
+
+          return newSlot;
         });
 
     // Fire-and-forget: send notifications without blocking the response.

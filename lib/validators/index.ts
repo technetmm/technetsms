@@ -333,6 +333,15 @@ export const invoiceDeleteSchema = z.object({
   id: z.string().min(1, "Invoice id is required"),
 });
 
+export const invoiceOneTimeDiscountSchema = z.object({
+  invoiceId: z.string().min(1, "Invoice is required"),
+  oneTimeDiscount: z.preprocess(
+    (value) =>
+      value === "" || value === null || value === undefined ? 0 : value,
+    z.coerce.number().min(0, "Discount must be >= 0"),
+  ),
+});
+
 export const invoiceGenerateByStudentSchema = z.object({
   studentId: z.string().min(1, "Student is required"),
 });
