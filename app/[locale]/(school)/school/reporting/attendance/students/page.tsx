@@ -19,7 +19,7 @@ import {
   timetableOverlapsDateRangeWhere,
 } from "@/lib/timetable-effective";
 import { getDayOfWeekAbbreviation } from "@/lib/formatter";
-import { cn } from "@/lib";
+import { cn } from "@/lib/utils";
 
 export default async function StudentAttendanceReportPage({
   searchParams,
@@ -237,7 +237,7 @@ export default async function StudentAttendanceReportPage({
                 <TableHead
                   key={day}
                   className={cn(
-                    "text-center w-14 px-1 border border-b-4 -rotate-45",
+                    "text-center w-14 h-16 px-1 border border-b-4 -rotate-45",
                     today === day && "border-b-emerald-500",
                   )}
                 >

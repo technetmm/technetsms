@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { getPaginatedPendingDeviceApprovalRows } from "@/lib/auth/device-approval-queue";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { StatCard } from "@/components/shared/stat-card";
-import { RevenueChart } from "@/components/shared/revenue-chart";
 import { TimezoneDisplay } from "@/components/shared/timezone-display";
 import {
   Currency,
@@ -55,11 +54,6 @@ export default async function DashboardPage({
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
   startOfMonth.setHours(0, 0, 0, 0);
-  const chartStartMonth = new Date(
-    startOfMonth.getFullYear(),
-    startOfMonth.getMonth() - 5,
-    1,
-  );
 
   const [
     studentCount,
@@ -67,7 +61,6 @@ export default async function DashboardPage({
     activeStaffCount,
     unpaidInvoicesCount,
     invoiceRevenue,
-    recentInvoices,
     tenant,
     recentEnrollments,
     todayTimetableSlots,
@@ -86,10 +79,6 @@ export default async function DashboardPage({
     prisma.invoice.aggregate({
       _sum: { finalAmount: true },
       where: { schoolId, createdAt: { gte: startOfMonth } },
-    }),
-    prisma.invoice.findMany({
-      where: { schoolId, createdAt: { gte: chartStartMonth } },
-      select: { finalAmount: true, createdAt: true },
     }),
     prisma.tenant.findFirst({
       where: { id: schoolId },
@@ -150,26 +139,6 @@ export default async function DashboardPage({
 
   const monthlyRevenue = Number(invoiceRevenue._sum.finalAmount ?? 0);
   const currency = tenant?.currency ?? Currency.USD;
-  const monthlyRevenueChart = Array.from({ length: 6 }).map((_, index) => {
-    const date = new Date(
-      chartStartMonth.getFullYear(),
-      chartStartMonth.getMonth() + index,
-      1,
-    );
-
-    const invoiceTotal = recentInvoices
-      .filter(
-        (invoice) =>
-          invoice.createdAt.getFullYear() === date.getFullYear() &&
-          invoice.createdAt.getMonth() === date.getMonth(),
-      )
-      .reduce((sum, invoice) => sum + Number(invoice.finalAmount), 0);
-
-    return {
-      month: date.toLocaleString(locale, { month: "short" }),
-      value: invoiceTotal,
-    };
-  });
   const tableMessages = {
     errors: {
       unableToProcess: t("deviceTable.errors.unableToProcess"),
@@ -262,21 +231,15 @@ export default async function DashboardPage({
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <RevenueChart
-          title={t("charts.monthlyRevenue")}
-          data={monthlyRevenueChart}
-        />
-        <div className="rounded-lg border bg-background p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">
-            {t("highlights.title")}
-          </h3>
-          <ul className="mt-4 space-y-3 text-sm">
-            <li>{t("highlights.topProgram")}</li>
-            <li>{t("highlights.avgAttendance")}</li>
-            <li>{t("highlights.pendingInvoices")}</li>
-          </ul>
-        </div>
+      <div className="rounded-lg border bg-background p-6">
+        <h3 className="text-sm font-medium text-muted-foreground">
+          {t("highlights.title")}
+        </h3>
+        <ul className="mt-4 space-y-3 text-sm">
+          <li>{t("highlights.topProgram")}</li>
+          <li>{t("highlights.avgAttendance")}</li>
+          <li>{t("highlights.pendingInvoices")}</li>
+        </ul>
       </div>
 
       <TodaySchedule

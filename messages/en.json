@@ -774,7 +774,8 @@
   },
   "AnalyticsPage": {
     "charts": {
-      "attendanceTrend": "Attendance Trend (30 days)"
+      "attendanceTrend": "Attendance Trend (30 days)",
+      "monthlyRevenue": "Monthly Revenue"
     },
     "stats": {
       "attendanceRate": "Attendance Rate",

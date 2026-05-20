@@ -7,7 +7,7 @@ import {
   undoCancelTimetableClassForDate,
 } from "@/app/(school)/school/timetable/actions";
 import { formatCalendarDate, formatTimetableTimeRange } from "@/lib/formatter";
-import { requireSchoolAdminAccess } from "@/lib";
+import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { getLocale } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
