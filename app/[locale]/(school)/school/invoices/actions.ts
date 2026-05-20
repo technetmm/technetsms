@@ -36,6 +36,7 @@ import {
   enrollmentActorRoleSchema,
   invoiceDeleteSchema,
   invoiceGenerateByStudentSchema,
+  invoiceOneTimeDiscountSchema,
   paymentCreateSchema,
   refundCreateSchema,
 } from "@/lib/validators";
@@ -183,6 +184,7 @@ export async function getInvoices() {
       status: true,
       originalAmount: true,
       discount: true,
+      oneTimeDiscount: true,
       finalAmount: true,
       paidAmount: true,
       dueDate: true,
@@ -277,6 +279,7 @@ export async function getPaginatedInvoices({
           status: true,
           originalAmount: true,
           discount: true,
+          oneTimeDiscount: true,
           finalAmount: true,
           paidAmount: true,
           dueDate: true,
@@ -337,6 +340,7 @@ export async function getInvoiceById(id: string) {
       status: true,
       originalAmount: true,
       discount: true,
+      oneTimeDiscount: true,
       finalAmount: true,
       paidAmount: true,
       dueDate: true,
@@ -585,6 +589,97 @@ export async function deleteInvoice(
   };
 }
 
+export async function updateInvoiceOneTimeDiscount(
+  _prevState: BillingActionState,
+  formData: FormData,
+): Promise<BillingActionState> {
+  const actor = await requireStaffOrAdmin();
+  if (!actor.ok) return { status: "error", message: actor.message };
+
+  const parsed = invoiceOneTimeDiscountSchema.safeParse(
+    formDataToObject(formData),
+  );
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.errors[0]?.message,
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.findFirst({
+        where: { id: parsed.data.invoiceId, schoolId: actor.schoolId },
+        select: {
+          id: true,
+          originalAmount: true,
+          discount: true,
+          oneTimeDiscount: true,
+          paidAmount: true,
+        },
+      });
+
+      if (!invoice) {
+        throw new Error("Invoice not found.");
+      }
+
+      const originalAmount = new Prisma.Decimal(invoice.originalAmount);
+      const paidAmount = new Prisma.Decimal(invoice.paidAmount);
+      const currentDiscount = new Prisma.Decimal(invoice.discount);
+      const currentOneTimeDiscount = new Prisma.Decimal(
+        invoice.oneTimeDiscount,
+      );
+      const baseDiscount = currentDiscount.sub(currentOneTimeDiscount);
+      const regularDiscount = baseDiscount.lessThan(0)
+        ? new Prisma.Decimal(0)
+        : baseDiscount;
+      const oneTimeDiscount = new Prisma.Decimal(parsed.data.oneTimeDiscount);
+      const totalDiscount = regularDiscount.add(oneTimeDiscount);
+
+      if (totalDiscount.greaterThan(originalAmount)) {
+        throw new Error("Discount cannot exceed the invoice original fee.");
+      }
+
+      const finalAmount = originalAmount.sub(totalDiscount);
+      if (paidAmount.greaterThan(finalAmount)) {
+        throw new Error(
+          "Discount would make the final fee lower than the paid amount.",
+        );
+      }
+
+      await tx.invoice.update({
+        where: { id: invoice.id },
+        data: {
+          oneTimeDiscount,
+          discount: totalDiscount,
+          finalAmount,
+          status: finalAmount.lessThanOrEqualTo(0)
+            ? PaymentStatus.PAID
+            : resolveInvoiceStatus(finalAmount, paidAmount),
+        },
+      });
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Unable to update invoice discount.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/invoices");
+  revalidateLocalizedPath("/school/payments");
+  return {
+    status: "success",
+    message: "Invoice discount updated.",
+    msgID: Date.now(),
+  };
+}
+
 export async function generateStudentMonthlyInvoice(
   _prevState: BillingActionState,
   formData: FormData,
@@ -675,6 +770,7 @@ export async function generateStudentMonthlyInvoice(
         },
         select: {
           id: true,
+          oneTimeDiscount: true,
           paidAmount: true,
           _count: { select: { payments: true } },
         },
@@ -705,7 +801,16 @@ export async function generateStudentMonthlyInvoice(
           discount: new Prisma.Decimal(0),
         },
       );
-      const finalAmount = amounts.originalAmount.sub(amounts.discount);
+      const oneTimeDiscount = existing
+        ? new Prisma.Decimal(existing.oneTimeDiscount)
+        : new Prisma.Decimal(0);
+      const rawTotalDiscount = amounts.discount.add(oneTimeDiscount);
+      const totalDiscount = rawTotalDiscount.greaterThan(
+        amounts.originalAmount,
+      )
+        ? amounts.originalAmount
+        : rawTotalDiscount;
+      const finalAmount = amounts.originalAmount.sub(totalDiscount);
       const billingDayOfMonth = normalizeBillingDay(
         periodEnrollments[0].billingDayOfMonth ||
           student.tenant?.billingDayOfMonth,
@@ -728,7 +833,7 @@ export async function generateStudentMonthlyInvoice(
           where: { id: existing.id },
           data: {
             originalAmount: amounts.originalAmount,
-            discount: amounts.discount,
+            discount: totalDiscount,
             finalAmount,
             paidAmount: new Prisma.Decimal(0),
             status: finalAmount.lessThanOrEqualTo(0)
@@ -749,7 +854,8 @@ export async function generateStudentMonthlyInvoice(
           billingYear: period.billingYear,
           billingMonth: period.billingMonth,
           originalAmount: amounts.originalAmount,
-          discount: amounts.discount,
+          discount: totalDiscount,
+          oneTimeDiscount,
           finalAmount,
           paidAmount: new Prisma.Decimal(0),
           status: finalAmount.lessThanOrEqualTo(0)
