@@ -1,6 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Clock, Users } from "lucide-react";
-import { TimetableGrid } from "@/components/shared/TimetableGrid";
+import {
+  TimetableGrid,
+  TimetableSlot,
+} from "@/components/shared/TimetableGrid";
 import { TeacherAccessFallback } from "@/components/teacher/teacher-access-fallback";
 import {
   exportTeacherTimetableToExcel,
@@ -35,57 +38,68 @@ export default async function TeacherTimetablePage() {
   const todayDateKey = todayInTeacherTimeZone.toISOString().slice(0, 10);
   const todayDate = new Date(`${todayDateKey}T00:00:00.000Z`);
 
-  const [timetableSlots, replacementClasses, pendingRequests] = await Promise.all([
-    prisma.timetable.findMany({
-      where: {
-        schoolId: scope.schoolId,
-        staffId: scope.staffId,
-        ...activeTimetableWhereForDate(todayDate),
-      },
-      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
-      select: {
-        id: true,
-        dayOfWeek: true,
-        startTime: true,
-        endTime: true,
-        room: true,
-        section: {
-          include: {
-            class: { select: { name: true } },
-            enrollments: { select: { student: { select: { name: true } } } },
-            staffMappings: {
-              include: {
-                staff: { select: { name: true, gender: true } },
+  const [timetableSlots, replacementClasses, pendingRequests] =
+    await Promise.all([
+      prisma.timetable.findMany({
+        where: {
+          schoolId: scope.schoolId,
+          staffId: scope.staffId,
+          ...activeTimetableWhereForDate(todayDate),
+        },
+        orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
+        select: {
+          id: true,
+          dayOfWeek: true,
+          startTime: true,
+          endTime: true,
+          room: true,
+          section: {
+            include: {
+              class: { select: { name: true } },
+              enrollments: {
+                select: {
+                  student: { select: { name: true, id: true, gender: true } },
+                },
+              },
+              staffMappings: {
+                include: {
+                  staff: { select: { name: true, gender: true } },
+                },
               },
             },
           },
-        },
-        cancellations: {
-          where: {
-            cancelDate: {
-              gte: todayDate,
+          cancellations: {
+            where: {
+              cancelDate: {
+                gte: todayDate,
+              },
+            },
+            select: {
+              id: true,
+              cancelDate: true,
             },
           },
-          select: {
-            id: true,
-            cancelDate: true,
-          },
         },
-      },
-    }),
-    getTeacherReplacementClasses({ replacementDateFrom: todayDate }),
-    prisma.classActionRequest.findMany({
-      where: {
-        requestedByUserId: scope.userId,
-        status: "PENDING",
-        schoolId: scope.schoolId,
-      },
-      select: { timetableId: true, replacementClassId: true }
-    })
-  ]);
+      }),
+      getTeacherReplacementClasses({ replacementDateFrom: todayDate }),
+      prisma.classActionRequest.findMany({
+        where: {
+          requestedByUserId: scope.userId,
+          status: "PENDING",
+          schoolId: scope.schoolId,
+        },
+        select: { timetableId: true, replacementClassId: true },
+      }),
+    ]);
 
-  const pendingTimetableIds = new Set(pendingRequests.map(r => r.timetableId));
-  const pendingReplacementIds = new Set(pendingRequests.filter(r => r.replacementClassId).map(r => r.replacementClassId));
+  const pendingTimetableIds = new Set(
+    pendingRequests.map((r) => r.timetableId),
+  );
+  const pendingReplacementIds = new Set(
+    pendingRequests
+      .filter((r) => r.replacementClassId)
+      .map((r) => r.replacementClassId),
+  );
 
   const timetables = timetableSlots.map(({ cancellations, ...slot }) => ({
     ...slot,
@@ -131,11 +145,14 @@ export default async function TeacherTimetablePage() {
       </div>
 
       {/* Weekly Grid View */}
-      <TimetableGrid timeZone={scope.timeZone} slots={allSlots} />
+      <TimetableGrid
+        timeZone={scope.timeZone}
+        slots={allSlots as unknown as TimetableSlot[]}
+      />
 
       {/* Today's Schedule Detail */}
       <TodaySchedule
-        timetableSlots={todayScheduleSlots}
+        timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
         timeZone={scope.timeZone}
       />
 

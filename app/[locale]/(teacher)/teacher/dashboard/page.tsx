@@ -9,6 +9,7 @@ import { dateFormatter } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
 import NextClass from "@/components/shared/next-class";
 import { createTimetableNowContext } from "@/lib/timetable-highlight";
+import { TimetableSlot } from "@/components/shared/TimetableGrid";
 
 export default async function TeacherDashboardPage() {
   const scope = await requireTeacherAccess();
@@ -42,86 +43,85 @@ export default async function TeacherDashboardPage() {
     todayTimetable,
     todayReplacementClasses,
     notifications,
-  ] =
-    await Promise.all([
-      prisma.sectionStaff.count({
-        where: {
-          staffId: scope.staffId,
-          section: { schoolId: scope.schoolId },
+  ] = await Promise.all([
+    prisma.sectionStaff.count({
+      where: {
+        staffId: scope.staffId,
+        section: { schoolId: scope.schoolId },
+      },
+    }),
+    prisma.staffAttendance.groupBy({
+      by: ["status"],
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        date: {
+          gte: new Date(today.getFullYear(), today.getMonth(), 1),
+          lt: new Date(today.getFullYear(), today.getMonth() + 1, 1),
         },
-      }),
-      prisma.staffAttendance.groupBy({
-        by: ["status"],
-        where: {
-          schoolId: scope.schoolId,
-          staffId: scope.staffId,
-          date: {
-            gte: new Date(today.getFullYear(), today.getMonth(), 1),
-            lt: new Date(today.getFullYear(), today.getMonth() + 1, 1),
+      },
+      _count: true,
+    }),
+    prisma.timetable.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        dayOfWeek: todayContext.dayOfWeek,
+        cancellations: {
+          none: {
+            cancelDate: todayDate,
           },
         },
-        _count: true,
-      }),
-      prisma.timetable.findMany({
-        where: {
-          schoolId: scope.schoolId,
-          staffId: scope.staffId,
-          dayOfWeek: todayContext.dayOfWeek,
-          cancellations: {
-            none: {
-              cancelDate: todayDate,
-            },
-          },
-        },
-        include: {
-          section: {
-            include: {
-              class: { select: { name: true } },
-              enrollments: { select: { student: { select: { name: true } } } },
-              staffMappings: {
-                select: {
-                  staff: { select: { name: true, gender: true } },
-                },
+      },
+      include: {
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: { select: { student: { select: { name: true } } } },
+            staffMappings: {
+              select: {
+                staff: { select: { name: true, gender: true } },
               },
             },
           },
         },
-        orderBy: { startTime: "asc" },
-      }),
-      prisma.replacementClass.findMany({
-        where: {
-          schoolId: scope.schoolId,
-          staffId: scope.staffId,
-          replacementDate: todayDate,
-        },
-        select: {
-          id: true,
-          timetableId: true,
-          originalDate: true,
-          replacementDate: true,
-          startTime: true,
-          endTime: true,
-          room: true,
-          section: {
-            include: {
-              class: { select: { name: true } },
-              enrollments: { select: { student: { select: { name: true } } } },
-              staffMappings: {
-                select: {
-                  staff: { select: { name: true, gender: true } },
-                },
+      },
+      orderBy: { startTime: "asc" },
+    }),
+    prisma.replacementClass.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffId: scope.staffId,
+        replacementDate: todayDate,
+      },
+      select: {
+        id: true,
+        timetableId: true,
+        originalDate: true,
+        replacementDate: true,
+        startTime: true,
+        endTime: true,
+        room: true,
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: { select: { student: { select: { name: true } } } },
+            staffMappings: {
+              select: {
+                staff: { select: { name: true, gender: true } },
               },
             },
           },
         },
-        orderBy: { startTime: "asc" },
-      }),
-      prisma.notification.findMany({
-        where: { userId: scope.userId },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
-    ]);
+      },
+      orderBy: { startTime: "asc" },
+    }),
+    prisma.notification.findMany({
+      where: { userId: scope.userId },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+  ]);
 
   const stats = monthAttendanceStats.reduce(
     (acc, item) => {
@@ -152,10 +152,9 @@ export default async function TeacherDashboardPage() {
     originalDate: replacement.originalDate.toISOString().slice(0, 10),
     replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
   }));
-  const todayScheduleSlots = [
-    ...todayTimetable,
-    ...todayReplacementSlots,
-  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const todayScheduleSlots = [...todayTimetable, ...todayReplacementSlots].sort(
+    (a, b) => a.startTime.localeCompare(b.startTime),
+  );
 
   return (
     <div className="space-y-6">
@@ -213,12 +212,12 @@ export default async function TeacherDashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <TodayTimetable
-          timetableSlots={todayScheduleSlots}
+          timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
           timeZone={scope.timeZone}
         />
 
         <NextClass
-          timetableSlots={todayScheduleSlots}
+          timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
           timeZone={scope.timeZone}
         />
       </div>

@@ -6,6 +6,7 @@ import {
   convertTimetableSlotToTimeZone,
   formatCalendarDate,
   formatTimetableTimeRange,
+  teacherNameFormatter,
 } from "@/lib/formatter";
 import {
   getTimetableSlotBackgroundClass,
@@ -28,6 +29,13 @@ type TimetableSlot = {
     id: string;
     name: string;
     class: { name: string };
+    enrollments: {
+      student: {
+        id: string;
+        name: string;
+        gender: Gender;
+      };
+    }[];
   };
   staff?: {
     name: string;
@@ -91,8 +99,14 @@ export function TimetableSlotCard({
       </div>
       {slot.staff && (
         <div className="mt-1 text-muted-foreground font-semibold">
-          {slot.staff.gender === Gender.MALE ? "Sir. " : "Tr. "}
-          {slot.staff.name}
+          {teacherNameFormatter(slot.staff.name, slot.staff.gender)}
+        </div>
+      )}
+      {slot.section.enrollments && (
+        <div className="mt-1 text-muted-foreground font-medium">
+          {slot.section.enrollments
+            .map((enrollment) => enrollment.student.name)
+            .join(", ")}
         </div>
       )}
       <div className="text-[11px] text-muted-foreground mt-1">
