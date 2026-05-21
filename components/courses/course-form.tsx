@@ -20,6 +20,7 @@ import {
   ComboboxList,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
+import { useTranslations } from "next-intl";
 
 const initialState: CourseActionState = { status: "idle" };
 
@@ -64,6 +65,11 @@ export function CourseForm({
   );
   const anchor = useComboboxAnchor();
   const lastHandledKeyRef = useRef<string>("");
+  const t = useTranslations(
+    mode === "create"
+      ? "SchoolEntities.courses.create"
+      : "SchoolEntities.courses.edit",
+  );
 
   useEffect(() => {
     if (pending) {
@@ -111,24 +117,22 @@ export function CourseForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            {mode === "create" ? "Create Course" : "Edit Course"}
-          </CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="name">Course name</Label>
+            <Label htmlFor="name">{t("form.nameLabel")}</Label>
             <Input
               id="name"
               name="name"
-              placeholder="English Foundation"
+              placeholder={t("form.namePlaceholder")}
               defaultValue={initialData?.name ?? ""}
               required
             />
           </div>
 
           <div className="grid gap-2">
-            <Label>Subjects</Label>
+            <Label>{t("form.subjectLabel")}</Label>
             <Combobox
               multiple
               autoHighlight
@@ -145,13 +149,15 @@ export function CourseForm({
                       {values.map((value: Subject) => (
                         <ComboboxChip key={value.id}>{value.name}</ComboboxChip>
                       ))}
-                      <ComboboxChipsInput placeholder="Search..." />
+                      <ComboboxChipsInput
+                        placeholder={t("form.subjectPlaceholder")}
+                      />
                     </React.Fragment>
                   )}
                 </ComboboxValue>
               </ComboboxChips>
               <ComboboxContent anchor={anchor}>
-                <ComboboxEmpty>No items found.</ComboboxEmpty>
+                <ComboboxEmpty>{t("form.noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
                   {(item: Subject) => (
                     <ComboboxItem key={item.id} value={item}>
@@ -170,8 +176,8 @@ export function CourseForm({
 
       <div className="flex justify-end">
         <SubmitButton
-          label={mode === "create" ? "Create Course" : "Save Changes"}
-          loadingLabel={mode === "create" ? "Creating..." : "Saving..."}
+          label={t("form.button")}
+          loadingLabel={t("form.loading")}
         />
       </div>
     </form>

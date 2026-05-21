@@ -31,7 +31,12 @@ export function SubjectForm({ mode, action, initialData }: SubjectFormProps) {
     FormData
   >(action, initialState);
   const lastHandledKeyRef = useRef<string>("");
-  const t = useTranslations("subjects.create.form");
+
+  const t = useTranslations(
+    mode === "create"
+      ? "SchoolEntities.subjects.create"
+      : "SchoolEntities.subjects.edit",
+  );
 
   useEffect(() => {
     if (pending) {
@@ -63,17 +68,15 @@ export function SubjectForm({ mode, action, initialData }: SubjectFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            {mode === "create" ? t("title") : t("edit.title")}
-          </CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="name">{t("nameLabel")}</Label>
+            <Label htmlFor="name">{t("form.nameLabel")}</Label>
             <Input
               id="name"
               name="name"
-              placeholder={t("namePlaceholder")}
+              placeholder={t("form.namePlaceholder")}
               defaultValue={initialData?.name ?? ""}
               required
             />
@@ -83,9 +86,11 @@ export function SubjectForm({ mode, action, initialData }: SubjectFormProps) {
 
       <div className="flex justify-end">
         <SubmitButton
-          label={mode === "create" ? t("createButton") : t("editButton")}
+          label={
+            mode === "create" ? t("form.createButton") : t("form.editButton")
+          }
           loadingLabel={
-            mode === "create" ? t("createLoading") : t("editLoading")
+            mode === "create" ? t("form.createLoading") : t("form.editLoading")
           }
         />
       </div>

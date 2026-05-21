@@ -58,11 +58,7 @@
       "free": {
         "name": "Free",
         "description": "For early-stage schools",
-        "points": [
-          "Up to 50 students",
-          "Core dashboard",
-          "Email support"
-        ]
+        "points": ["Up to 50 students", "Core dashboard", "Email support"]
       },
       "basic": {
         "name": "Basic",
@@ -76,11 +72,7 @@
       "premium": {
         "name": "Premium",
         "description": "For enterprise operations",
-        "points": [
-          "Unlimited students",
-          "Advanced reports",
-          "Priority support"
-        ]
+        "points": ["Unlimited students", "Advanced reports", "Priority support"]
       }
     }
   },
@@ -1110,8 +1102,6 @@
           "namePlaceholder": "English",
           "createButton": "Create Subject",
           "createLoading": "Creating...",
-          "editButton": "Save Changes",
-          "editLoading": "Saving...",
           "saveError": "Unable to save subject",
           "saveSuccess": "Saved"
         }
@@ -1119,7 +1109,15 @@
       "edit": {
         "title": "Edit Subject",
         "description": "Update subject details.",
-        "back": "Back"
+        "back": "Back",
+        "form": {
+          "nameLabel": "Subject name",
+          "namePlaceholder": "English",
+          "editButton": "Save Changes",
+          "editLoading": "Saving...",
+          "saveError": "Unable to save subject",
+          "saveSuccess": "Saved"
+        }
       },
       "table": {
         "columns": {
@@ -1164,12 +1162,34 @@
       "create": {
         "title": "Create Course",
         "description": "Add a course and assign a subject.",
-        "back": "Back to Courses"
+        "back": "Back to Courses",
+        "form": {
+          "nameLabel": "Course name",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "Subject",
+          "subjectPlaceholder": "Select subject...",
+          "button": "Create Course",
+          "loading": "Creating...",
+          "saveError": "Unable to save course",
+          "saveSuccess": "Saved",
+          "noItemsFound": "No items found."
+        }
       },
       "edit": {
         "title": "Edit Course",
         "description": "Update course details and subject assignment.",
-        "back": "Back"
+        "back": "Back",
+        "form": {
+          "nameLabel": "Course name",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "Subject",
+          "subjectPlaceholder": "Select subject...",
+          "button": "Save Changes",
+          "loading": "Saving...",
+          "saveError": "Unable to save course",
+          "saveSuccess": "Saved",
+          "noItemsFound": "No items found."
+        }
       },
       "table": {
         "columns": {
@@ -1207,12 +1227,40 @@
       "create": {
         "title": "Create Class",
         "description": "Add a new class.",
-        "back": "Back to Classes"
+        "back": "Back to Classes",
+        "form": {
+          "nameLabel": "Class Name",
+          "namePlaceholder": "English 101",
+          "course": "Course",
+          "coursePlaceholder": "Select course...",
+          "fee": "Class Fee",
+          "classType": "Class Type",
+          "billingType": "Billing Type",
+          "billingTypePlaceholder": "Select billing type...",
+          "programType": "Program Type",
+          "submitButton": "Save Changes",
+          "submitButtonLoading": "Saving...",
+          "noItemsFound": "No items found."
+        }
       },
       "edit": {
         "title": "Edit Class",
         "description": "Update class details.",
-        "back": "Cancel"
+        "back": "Cancel",
+        "form": {
+          "nameLabel": "Class Name",
+          "namePlaceholder": "English 101",
+          "course": "Course",
+          "coursePlaceholder": "Select course...",
+          "fee": "Class Fee",
+          "classType": "Class Type",
+          "billingType": "Billing Type",
+          "billingTypePlaceholder": "Select billing type...",
+          "programType": "Program Type",
+          "submitButton": "Save Changes",
+          "submitButtonLoading": "Saving...",
+          "noItemsFound": "No items found."
+        }
       },
       "filters": {
         "search": "Search",

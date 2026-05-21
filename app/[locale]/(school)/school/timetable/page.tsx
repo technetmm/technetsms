@@ -2,7 +2,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { TimetableTable } from "@/components/timetable/timetable-table";
-import { DragDropWeekTimetable } from "@/components/timetable/drag-drop-week";
+import {
+  DragDropWeekTimetable,
+  Slot,
+} from "@/components/timetable/drag-drop-week";
 import { requireSchoolAdminAccess } from "@/lib/rbac";
 import {
   getReplacementClasses,
@@ -84,7 +87,7 @@ export default async function TimetablePage({
         }
       />
       <DragDropWeekTimetable
-        slots={allSlots}
+        slots={allSlots as unknown as Slot[]}
         timeZone={viewerTimeZone}
         sourceTimeZone={APP_TIME_ZONE}
       />

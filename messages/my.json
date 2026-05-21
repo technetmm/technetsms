@@ -1119,7 +1119,17 @@
       "edit": {
         "title": "ဘာသာရပ် အချက်အလက် ပြင်ဆင်မည်",
         "description": "ဘာသာရပ်အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "ဘာသာရပ်အမည်",
+          "namePlaceholder": "အင်္ဂလိ",
+          "createButton": "ဘာသာရပ်အသစ်ထည့်မည်",
+          "createLoading": "ဖန်တီးနေသည်...",
+          "editButton": "ပြောင်းလဲမှုများမည်",
+          "editLoading": "သိမ်းနေသည်...",
+          "saveError": "ဘာသာရပ်ကို မသိမ်းနိုင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ"
+        }
       },
       "table": {
         "columns": {
@@ -1164,12 +1174,34 @@
       "create": {
         "title": "သင်တန်းအသစ်တစ်ခု ထည့်မည်",
         "description": "သင်တန်း အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "သင်တန်းအမည်",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "ဘာသာရပ်",
+          "subjectPlaceholder": "ဘာသာရပ်ကို ရွေးပါ...",
+          "button": "သင်တန်းအသစ်ထည့်မည်",
+          "loading": "ဖန်တီးနေသည်...",
+          "saveError": "သင်တန်းကို ထည့်ရန် မအောင်မြင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ",
+          "noItemsFound": "မတွေ့ပါ။"
+        }
       },
       "edit": {
         "title": "သင်တန်း ပြင်ဆင်မည်",
         "description": "သင်တန်း အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "သင်တန်းအမည်",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "ဘာသာရပ်",
+          "subjectPlaceholder": "ဘာသာရပ်ကို ရွေးပါ...",
+          "button": "သင်တန်းအသစ်ထည့်မည်",
+          "loading": "ဖန်တီးနေသည်...",
+          "saveError": "သင်တန်းကို သိမ်းရန် မအောင်မြင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ",
+          "noItemsFound": "မတွေ့ပါ။"
+        }
       },
       "table": {
         "columns": {
@@ -1207,12 +1239,40 @@
       "create": {
         "title": "အတန်းအသစ် ဖန်တီးမည်",
         "description": "အတန်း အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "အတန်းများသို့ ပန်ကန်"
+        "back": "အတန်းများသို့ ပန်ကန်",
+        "form": {
+          "nameLabel": "အတန်းအမည်",
+          "namePlaceholder": "English 101",
+          "course": "သင်တန်း",
+          "coursePlaceholder": "သင်တန်းကို ရွေးပါ...",
+          "fee": "သင်တန်းကြေး",
+          "classType": "အတန်းအမျိုးအစား",
+          "billingType": "သင်တန်းကြေးပေးသည့် အမျိုးအစား",
+          "billingTypePlaceholder": "သင်တန်းကြေးပေးသည့် အမျိုးအစားကို ရွေးပါ...",
+          "programType": "အစီအစဉ်အမျိုးအစား",
+          "submitButton": "ပြင်ဆင်မည်",
+          "submitButtonLoading": "ဖန်တီးနေသည်...",
+          "noItemsFound": "မရှိပါ။"
+        }
       },
       "edit": {
         "title": "အတန်း ပြင်ဆင်မည်",
         "description": "အတန်း အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "အတန်းအမည်",
+          "namePlaceholder": "English 101",
+          "course": "သင်တန်း",
+          "coursePlaceholder": "သင်တန်းကို ရွေးပါ...",
+          "fee": "သင်တန်းကြေး",
+          "classType": "အတန်းအမျိုးအစား",
+          "billingType": "သင်တန်းကြေးပေးသည့် အမျိုးအစား",
+          "billingTypePlaceholder": "သင်တန်းကြေးပေးသည့် အမျိုးအစားကို ရွေးပါ...",
+          "programType": "အစီအစဉ်အမျိုးအစား",
+          "submitButton": "ပြင်ဆင်မည်",
+          "submitButtonLoading": "ဖန်တီးနေသည်...",
+          "noItemsFound": "မရှိပါ။"
+        }
       },
       "filters": {
         "search": "ရှာဖွေရန်",
