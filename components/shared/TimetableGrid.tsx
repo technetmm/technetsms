@@ -63,7 +63,13 @@ export type TimetableSlot = {
     name: string;
     meetingLink?: string | null;
     class: { name: string };
-    enrollments: { student: { name: string } }[];
+    enrollments: {
+      student: {
+        id: string;
+        name: string;
+        gender: Gender;
+      };
+    }[];
     staffMappings: { staff: { name: string; gender: Gender } }[];
   };
   staff?: {
@@ -411,7 +417,7 @@ export function TimetableGrid({
                               <ContextMenuTrigger asChild>
                                 <div>
                                   <TimetableSlotCard
-                                    slot={slot}
+                                    slot={slot as unknown as TimetableSlot}
                                     timeZone={timeZone}
                                   />
                                   {slot.isReplacement ? (
@@ -686,7 +692,7 @@ export function TimetableGrid({
                                     ) : (
                                       <TimetableSlotCard
                                         key={slot.id}
-                                        slot={slot}
+                                        slot={slot as unknown as TimetableSlot}
                                         timeZone={timeZone}
                                       />
                                     ),

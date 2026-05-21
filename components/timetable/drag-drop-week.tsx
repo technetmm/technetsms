@@ -60,13 +60,24 @@ import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 
-type Slot = {
+export type Slot = {
   id: string;
   dayOfWeek: DayOfWeek;
   startTime: string;
   endTime: string;
   staff: { id: string; name: string; gender: Gender };
-  section: { id: string; name: string; class: { id: string; name: string } };
+  section: {
+    id: string;
+    name: string;
+    class: { id: string; name: string };
+    enrollments: {
+      student: {
+        id: string;
+        name: string;
+        gender: Gender;
+      };
+    }[];
+  };
   isCancelled?: boolean;
   isReplacement?: boolean;
   replacementClassId?: string;
@@ -499,6 +510,11 @@ export function DragDropWeekTimetable({
                                           slot.staff.gender,
                                         )}
                                       </div>
+                                      <div className="mt-1 text-muted-foreground font-medium">
+                                        {slot.section.enrollments
+                                          .map((enroll) => enroll.student.name)
+                                          .join(", ")}
+                                      </div>
                                       <div className="text-[11px] text-muted-foreground mt-1">
                                         {slot.section.class.name}
                                       </div>
@@ -772,6 +788,14 @@ export function DragDropWeekTimetable({
                                                   slot.staff.name,
                                                   slot.staff.gender,
                                                 )}
+                                              </div>
+                                              <div className="mt-1 text-muted-foreground font-medium">
+                                                {slot.section.enrollments
+                                                  .map(
+                                                    (enroll) =>
+                                                      enroll.student.name,
+                                                  )
+                                                  .join(", ")}
                                               </div>
                                               <div className="text-[11px] text-muted-foreground mt-1">
                                                 {slot.section.class.name}

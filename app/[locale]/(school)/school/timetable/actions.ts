@@ -99,6 +99,12 @@ export async function getTimetable(
           name: true,
           meetingLink: true,
           class: { select: { id: true, name: true } },
+          enrollments: {
+            where: { status: "ACTIVE" },
+            select: {
+              student: { select: { id: true, name: true, gender: true } },
+            },
+          },
         },
       },
       cancellations: {
@@ -900,7 +906,7 @@ export async function getAssignedStaffs() {
       id: true,
       name: true,
     },
-    orderBy: { name: 'asc' }
+    orderBy: { name: "asc" },
   });
 
   return staff;
@@ -928,7 +934,7 @@ export async function getSectionsByStaffId(staffId: string) {
         },
       },
     },
-    orderBy: { name: 'asc' }
+    orderBy: { name: "asc" },
   });
 
   return sections;
@@ -1120,7 +1126,11 @@ export async function getReplacementClasses(filters?: {
           name: true,
           meetingLink: true,
           class: { select: { id: true, name: true } },
-          enrollments: { select: { student: { select: { name: true } } } },
+          enrollments: {
+            select: {
+              student: { select: { name: true, id: true, gender: true } },
+            },
+          },
           staffMappings: {
             include: {
               staff: { select: { name: true, gender: true } },

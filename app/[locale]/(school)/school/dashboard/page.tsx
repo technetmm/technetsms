@@ -23,6 +23,7 @@ import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { TodaySchedule } from "@/components/shared/today-schedule";
 import { getReplacementClasses } from "@/app/(school)/school/timetable/actions";
 import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
+import { TimetableSlot } from "@/components/shared/TimetableGrid";
 
 export default async function DashboardPage({
   searchParams,
@@ -116,7 +117,9 @@ export default async function DashboardPage({
             class: { select: { name: true } },
             enrollments: {
               where: { status: EnrollmentStatus.ACTIVE },
-              select: { student: { select: { name: true } } },
+              select: {
+                student: { select: { name: true, gender: true, id: true } },
+              },
             },
             staffMappings: {
               include: {
@@ -243,7 +246,7 @@ export default async function DashboardPage({
       </div>
 
       <TodaySchedule
-        timetableSlots={todayScheduleSlots}
+        timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
         timeZone={effectiveTimeZone}
         sectionHrefPrefix="/school/sections"
       />
