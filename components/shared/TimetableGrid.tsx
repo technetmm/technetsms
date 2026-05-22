@@ -115,9 +115,11 @@ const generateTimeSlots = (slots: TimetableSlot[]) => {
 export function TimetableGrid({
   slots,
   timeZone,
+  viewFullTimetableHref = "/teacher/timetable",
 }: {
   slots: TimetableSlot[];
   timeZone?: string;
+  viewFullTimetableHref?: string | null;
 }) {
   const t = useTranslations("TeacherSite.dashboard.timetable");
   const boardT = useTranslations("SchoolEntities.timetable.board");
@@ -366,11 +368,15 @@ export function TimetableGrid({
                 day: dayLabel(nowContext?.dayOfWeek ?? "MON"),
               })}
             </Badge>
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link href="/teacher/timetable">{t("viewFullTimetable")}</Link>
-              </Button>
-            </div>
+            {viewFullTimetableHref ? (
+              <div className="flex gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link href={viewFullTimetableHref}>
+                    {t("viewFullTimetable")}
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
           </div>
         </div>
         <div className="p-4">
