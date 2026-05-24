@@ -2,14 +2,21 @@ import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Bell, BookOpen, TrendingUp } from "lucide-react";
-import { requireTeacherAccess } from "@/app/(teacher)/teacher/actions";
+import {
+  getTeacherReplacementClasses,
+  requireTeacherAccess,
+} from "@/app/(teacher)/teacher/actions";
 import Link from "next/link";
 import { TodayTimetable } from "@/components/shared/today-timetable";
 import { dateFormatter } from "@/lib/formatter";
 import { getLocale } from "next-intl/server";
 import NextClass from "@/components/shared/next-class";
-import { createTimetableNowContext } from "@/lib/timetable-highlight";
+import {
+  createTimetableNowContext,
+  JS_DAY_TO_TIMETABLE_DAY,
+} from "@/lib/timetable-highlight";
 import { TimetableSlot } from "@/components/shared/TimetableGrid";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 export default async function TeacherDashboardPage() {
   const scope = await requireTeacherAccess();
@@ -40,9 +47,10 @@ export default async function TeacherDashboardPage() {
   const [
     sectionCount,
     monthAttendanceStats,
-    todayTimetable,
-    todayReplacementClasses,
     notifications,
+    timetableSlots,
+    replacementClasses,
+    pendingRequests,
   ] = await Promise.all([
     prisma.sectionStaff.count({
       where: {
@@ -62,64 +70,60 @@ export default async function TeacherDashboardPage() {
       },
       _count: true,
     }),
+    prisma.notification.findMany({
+      where: { userId: scope.userId },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
     prisma.timetable.findMany({
       where: {
         schoolId: scope.schoolId,
         staffId: scope.staffId,
-        dayOfWeek: todayContext.dayOfWeek,
-        cancellations: {
-          none: {
-            cancelDate: todayDate,
-          },
-        },
+        ...activeTimetableWhereForDate(todayDate),
       },
-      include: {
-        section: {
-          include: {
-            class: { select: { name: true } },
-            enrollments: { select: { student: { select: { name: true } } } },
-            staffMappings: {
-              select: {
-                staff: { select: { name: true, gender: true } },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { startTime: "asc" },
-    }),
-    prisma.replacementClass.findMany({
-      where: {
-        schoolId: scope.schoolId,
-        staffId: scope.staffId,
-        replacementDate: todayDate,
-      },
+      orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }],
       select: {
         id: true,
-        timetableId: true,
-        originalDate: true,
-        replacementDate: true,
+        dayOfWeek: true,
         startTime: true,
         endTime: true,
         room: true,
         section: {
           include: {
             class: { select: { name: true } },
-            enrollments: { select: { student: { select: { name: true } } } },
-            staffMappings: {
+            enrollments: {
               select: {
+                student: { select: { name: true, id: true, gender: true } },
+              },
+            },
+            staffMappings: {
+              include: {
                 staff: { select: { name: true, gender: true } },
               },
             },
           },
         },
+        cancellations: {
+          where: {
+            cancelDate: {
+              gte: todayDate,
+            },
+          },
+          select: {
+            id: true,
+            cancelDate: true,
+          },
+        },
       },
-      orderBy: { startTime: "asc" },
     }),
-    prisma.notification.findMany({
-      where: { userId: scope.userId },
-      orderBy: { createdAt: "desc" },
-      take: 5,
+    getTeacherReplacementClasses({ replacementDateFrom: todayDate }),
+    prisma.classActionRequest.findMany({
+      where: {
+        requestedByUserId: scope.userId,
+        status: "PENDING",
+        schoolId: scope.schoolId,
+      },
+      select: { timetableId: true, replacementClassId: true },
     }),
   ]);
 
@@ -138,9 +142,24 @@ export default async function TeacherDashboardPage() {
   const totalClasses = totalPresent + totalAbsent + totalLate + totalLeave;
   const attendanceRate =
     totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
-  const todayReplacementSlots = todayReplacementClasses.map((replacement) => ({
+  const pendingTimetableIds = new Set(
+    pendingRequests.map((r) => r.timetableId),
+  );
+  const pendingReplacementIds = new Set(
+    pendingRequests
+      .filter((r) => r.replacementClassId)
+      .map((r) => r.replacementClassId),
+  );
+
+  const timetables = timetableSlots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.length > 0,
+    hasPendingRequest: pendingTimetableIds.has(slot.id),
+  }));
+  const replacementSlots = replacementClasses.map((replacement) => ({
     id: `replacement-${replacement.id}`,
-    dayOfWeek: todayContext.dayOfWeek,
+    dayOfWeek:
+      JS_DAY_TO_TIMETABLE_DAY[replacement.replacementDate.getUTCDay()] ?? "MON",
     startTime: replacement.startTime,
     endTime: replacement.endTime,
     room: replacement.room,
@@ -148,13 +167,22 @@ export default async function TeacherDashboardPage() {
     isCancelled: false,
     isReplacement: true,
     replacementClassId: replacement.id,
-    timetableId: replacement.timetableId,
     originalDate: replacement.originalDate.toISOString().slice(0, 10),
     replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    timetableId: replacement.timetableId,
+    remark: replacement.remark,
+    hasPendingRequest: pendingReplacementIds.has(replacement.id),
   }));
-  const todayScheduleSlots = [...todayTimetable, ...todayReplacementSlots].sort(
-    (a, b) => a.startTime.localeCompare(b.startTime),
-  );
+  const allSlots = [...timetables, ...replacementSlots];
+  const todayScheduleSlots = allSlots
+    .filter(
+      (t) =>
+        t.dayOfWeek === todayContext.dayOfWeek &&
+        !t.isCancelled &&
+        (!("isReplacement" in t && t.isReplacement) ||
+          t.replacementDate === todayDateKey),
+    )
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div className="space-y-6">
