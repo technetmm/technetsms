@@ -2416,6 +2416,10 @@
       "studentAttendance": {
         "title": "Student Attendance Report",
         "description": "View attendance reports for students."
+      },
+      "studentTimetable": {
+        "title": "Student Timetable",
+        "description": "View weekly timetable slots for each student."
       }
     }
   }
