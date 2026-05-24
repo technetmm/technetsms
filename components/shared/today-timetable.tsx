@@ -99,6 +99,25 @@ export function TodayTimetable({
                         <span className="sr-only">{t("openLink")}</span>
                       </Link>
                     )}
+                    {slotState === "active" && (
+                      <Badge
+                        variant="default"
+                        className="bg-emerald-600 text-white dark:bg-emerald-800 dark:text-white"
+                      >
+                        {t("now")}
+                      </Badge>
+                    )}
+                    {slotState === "upcoming" && (
+                      <Badge
+                        variant="default"
+                        className="bg-sky-600 text-white dark:bg-sky-800 dark:text-white"
+                      >
+                        {t("upcoming")}
+                      </Badge>
+                    )}
+                    {slotState === "past" && (
+                      <Badge variant="default">{t("finished")}</Badge>
+                    )}
                     <Badge variant="outline">
                       {formatTimetableTime(timetable.startTime, locale)}
                     </Badge>

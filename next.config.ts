@@ -42,7 +42,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/:locale(en|my)/school/reporting/attendance",
+        source: "/:locale(en|my)/school/reporting/:path",
         destination: "/:locale/school/reporting",
         permanent: true,
       },
