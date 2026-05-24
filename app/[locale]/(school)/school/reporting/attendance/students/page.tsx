@@ -172,9 +172,9 @@ export default async function StudentAttendanceReportPage({
     replacementMap[replacement.sectionId].add(day);
   });
 
-  const getStatusLabel = (status: string, hasTimetable: boolean) => {
+  const getStatusLabel = (status: string, isReplacement: boolean) => {
     if (!status) return "-";
-    if (status === "PRESENT" && !hasTimetable) return "R";
+    if (status === "PRESENT" && isReplacement) return "R";
 
     switch (status) {
       case "PRESENT":
@@ -311,7 +311,6 @@ export default async function StudentAttendanceReportPage({
                         sectionReplacements?.has(day) ?? false;
                       if (
                         status === AttendanceStatus.PRESENT &&
-                        !hasTimetable &&
                         isReplacement
                       ) {
                         replacementCount++;
@@ -331,7 +330,6 @@ export default async function StudentAttendanceReportPage({
                           <span
                             className={`text-xs font-medium ${
                               status === AttendanceStatus.PRESENT &&
-                              !hasTimetable &&
                               isReplacement
                                 ? "text-purple-600 dark:text-purple-400"
                                 : status === "PRESENT"
@@ -346,7 +344,7 @@ export default async function StudentAttendanceReportPage({
                             }`}
                           >
                             {status
-                              ? getStatusLabel(status, hasTimetable)
+                              ? getStatusLabel(status, isReplacement)
                               : "-"}
                           </span>
                         </TableCell>
