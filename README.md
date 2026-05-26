@@ -102,31 +102,6 @@ Environment-specific profiles:
 - Production migrate env (`.env.migrate`): `pnpm db:prod:*`
 - UAT migrate env (`.env.migrate.uat`): `pnpm db:uat:*`
 
-## Docker Compose Stack
-
-Production-like stack in `docker-compose.yml` includes:
-- App (`Next.js standalone`)
-- PostgreSQL
-- Redis
-- NGINX reverse proxy
-- Prometheus + Grafana
-- Elasticsearch + Logstash + Kibana
-
-Useful commands:
-
-```bash
-docker compose up -d
-docker compose logs -f
-docker compose down
-docker compose --profile tools run --rm migrate
-```
-
-Development hot-reload overlay:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
 ## Kubernetes
 
 Manifests are in `k8s/`:
@@ -161,7 +136,7 @@ kubectl apply -f k8s/
 - `lib/`: domain logic, auth, billing, exports, jobs
 - `prisma/`: schema, migrations, seed script
 - `docs/`: documentation artifacts (including ERD)
-- `infra/` and `k8s/`: ops and deployment configs
+- `k8s/`: Kubernetes deployment configs
 
 ## Push Reminder Dispatch
 

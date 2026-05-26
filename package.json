@@ -31,12 +31,6 @@
     "release:build-gate": "pnpm db:generate && pnpm build",
     "release:migration-gate": "pnpm db:migrate:status",
     "release:check": "pnpm release:build-gate && pnpm release:migration-gate",
-    "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f app postgres redis",
-    "docker:reset": "docker compose down -v",
-    "docker:rebuild": "docker compose up --build -d",
-    "docker:migrate": "docker compose --profile tools run --rm migrate",
     "prepare": "husky"
   },
   "lint-staged": {
