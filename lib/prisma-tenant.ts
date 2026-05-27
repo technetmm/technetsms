@@ -1,5 +1,6 @@
 import type { Session } from "next-auth";
 import { UserRole } from "@/app/generated/prisma/enums";
+import type { PrismaClient } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const schoolScopedModels = new Set([
@@ -14,10 +15,23 @@ const schoolScopedModels = new Set([
   "section",
   "enrollment",
   "attendance",
+  "staffattendance",
+  "classsession",
+  "attendancecorrection",
   "payment",
+  "invoice",
+  "refund",
+  "payroll",
+  "payrollrun",
+  "payrollsnapshot",
+  "payrolladjustment",
   "role",
   "userroleassignment",
   "auditlog",
+  "classactionrequest",
+  "timetable",
+  "timetablecancellation",
+  "replacementclass",
 ]);
 
 function mergeWhereWithSchool(
@@ -29,7 +43,7 @@ function mergeWhereWithSchool(
   return { ...where, schoolId };
 }
 
-export function getPrismaClient(session: Session | null) {
+export function getPrismaClient(session: Session | null): PrismaClient {
   const role = session?.user?.role as UserRole | undefined;
   const schoolId =
     (session?.user?.schoolId as string | null | undefined) ?? null;
@@ -94,5 +108,5 @@ export function getPrismaClient(session: Session | null) {
         },
       },
     },
-  });
+  }) as unknown as PrismaClient;
 }

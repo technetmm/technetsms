@@ -49,7 +49,6 @@ This project uses the App Router. Important local details:
 - `lib/`: domain services, auth helpers, jobs, notifications, exports, RBAC, and shared server logic.
 - `messages/`: locale message files.
 - `prisma/`: schema, migrations, and seed script.
-- `k8s/`: Kubernetes manifests.
 - `types/`: shared TypeScript types.
 
 Do not edit generated files under `app/generated/prisma/` directly. Update `prisma/schema.prisma` and run `pnpm db:generate`.
@@ -93,7 +92,6 @@ Do not edit generated files under `app/generated/prisma/` directly. Update `pris
 ## Deployment and Infra
 
 - Docker setup has been removed from this project. Do not add Dockerfiles, compose files, `.dockerignore`, Docker package scripts, or Docker-oriented docs unless explicitly requested.
-- Kubernetes manifests are still kept in `k8s/`.
 - Deployment notes currently target Vercel plus Supabase Postgres.
 
 ## Code Style

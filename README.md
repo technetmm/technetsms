@@ -102,23 +102,6 @@ Environment-specific profiles:
 - Production migrate env (`.env.migrate`): `pnpm db:prod:*`
 - UAT migrate env (`.env.migrate.uat`): `pnpm db:uat:*`
 
-## Kubernetes
-
-Manifests are in `k8s/`:
-- `namespace.yaml`
-- `configmap.yaml`
-- `secret.example.yaml`
-- `app-deployment.yaml`
-- `app-service.yaml`
-- `ingress.yaml`
-- `hpa.yaml`
-
-Apply:
-
-```bash
-kubectl apply -f k8s/
-```
-
 ## Deployment Notes (Vercel + Supabase)
 
 - App deploy target: Vercel
@@ -136,7 +119,6 @@ kubectl apply -f k8s/
 - `lib/`: domain logic, auth, billing, exports, jobs
 - `prisma/`: schema, migrations, seed script
 - `docs/`: documentation artifacts (including ERD)
-- `k8s/`: Kubernetes deployment configs
 
 ## Push Reminder Dispatch
 

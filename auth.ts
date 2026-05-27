@@ -187,6 +187,7 @@ export const authOptions: NextAuthOptions = {
           },
         });
 
+        console.log("User lookup result", { user: Boolean(user) });
         if (!user?.passwordHash) return null;
 
         const isValid = await bcrypt.compare(
