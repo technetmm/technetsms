@@ -1,11 +1,7 @@
-import Link from "next/link";
-import {
-  getPaginatedInvoices,
-} from "@/app/(school)/school/invoices/actions";
+import { getPaginatedInvoices } from "@/app/(school)/school/invoices/actions";
 import { InvoiceGenerateForm } from "@/components/invoices/invoice-generate-form";
 import { PageHeader } from "@/components/shared/page-header";
 import { TablePagination } from "@/components/shared/table-pagination";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -27,13 +23,8 @@ import {
 import { InvoiceType, PaymentStatus } from "@/app/generated/prisma/enums";
 import { InvoicesFilters } from "@/components/invoices/invoice-filters";
 import { InvoicePaidAllForm } from "@/components/invoices/invoice-paid-all-form";
+import { InvoiceRowActionsMenu } from "@/components/invoices/invoice-row-actions-menu";
 import { getTranslations } from "next-intl/server";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 export default async function InvoicesPage({
   searchParams,
@@ -196,35 +187,12 @@ export default async function InvoicesPage({
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={`/school/invoices/${invoice.id}`}>
-                          {t("table.actions.view")}
-                        </Link>
-                      </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button size="sm">
-                            {t("table.actions.downloadPdf")}
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link
-                              href={`/en/school/invoices/${invoice.id}/pdf`}
-                            >
-                              English (en)
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link
-                              href={`/my/school/invoices/${invoice.id}/pdf`}
-                            >
-                              Myanmar (my)
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <div className="flex justify-end">
+                      <InvoiceRowActionsMenu
+                        invoiceId={invoice.id}
+                        studentName={invoice.student.name}
+                        isPaid={invoice.status === PaymentStatus.PAID}
+                      />
                     </div>
                   </TableCell>
                 </TableRow>

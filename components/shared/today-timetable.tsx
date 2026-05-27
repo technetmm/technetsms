@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar } from "lucide-react";
+import { Calendar, ExternalLink } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "../ui/badge";
 import {
@@ -9,10 +9,9 @@ import {
 } from "@/lib/timetable-highlight";
 import { cn } from "@/lib/utils";
 import { TimetableSlot } from "./TimetableGrid";
-import { UserRole } from "@/app/generated/prisma/enums";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { formatTimetableTime } from "@/lib/formatter";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { Button } from "../ui/button";
 import { useSession } from "next-auth/react";
@@ -24,6 +23,7 @@ export function TodayTimetable({
   timetableSlots: TimetableSlot[];
   timeZone: string;
 }) {
+  const t = useTranslations("SchoolDashboard.todaySchedule");
   const nowContext = useTimetableNowContext(timeZone);
   const locale = useLocale();
   const { data: session } = useSession();
@@ -56,9 +56,8 @@ export function TodayTimetable({
                 : "default";
 
               return (
-                <Link
+                <div
                   key={timetable.id}
-                  href={`/teacher/sections/${timetable.section.id}`}
                   className={cn(
                     "flex items-center justify-between p-4 rounded-lg border cursor-pointer hover:bg-muted",
                     getTimetableSlotBackgroundClass(slotState),
@@ -68,11 +67,16 @@ export function TodayTimetable({
                     <div>
                       <div className="font-medium">
                         {timetable.section.name}
+                        {timetable.isReplacement && (
+                          <Badge variant="default" className="ml-2">
+                            {t("replacement")}
+                          </Badge>
+                        )}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {session?.user.role === UserRole.STUDENT
-                          ? `${timetable.section.staffMappings.map((s) => (s.staff.gender === "MALE" ? "Sir. " + s.staff.name : "Tr. " + s.staff.name)).join(", ")}`
-                          : `${timetable.section.enrollments.map((e) => e.student.name).join(", ")}`}
+                        {timetable.section.enrollments
+                          .map((e) => e.student.name)
+                          .join(", ")}
                       </div>
                       {timetable.room && (
                         <div className="text-sm text-muted-foreground">
@@ -81,10 +85,44 @@ export function TodayTimetable({
                       )}
                     </div>
                   </div>
-                  <Badge variant="outline">
-                    {formatTimetableTime(timetable.startTime, locale)}
-                  </Badge>
-                </Link>
+                  <div className="flex items-center gap-2">
+                    {timetable.section.meetingLink && (
+                      <Link
+                        href={timetable.section.meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t("openLink")}
+                        title={t("openLink")}
+                        className="inline-flex size-8 items-center justify-center rounded-md border border-input hover:bg-accent hover:text-accent-foreground"
+                      >
+                        <ExternalLink className="size-4" />
+                        <span className="sr-only">{t("openLink")}</span>
+                      </Link>
+                    )}
+                    {slotState === "active" && (
+                      <Badge
+                        variant="default"
+                        className="bg-emerald-600 text-white dark:bg-emerald-800 dark:text-white"
+                      >
+                        {t("now")}
+                      </Badge>
+                    )}
+                    {slotState === "upcoming" && (
+                      <Badge
+                        variant="default"
+                        className="bg-sky-600 text-white dark:bg-sky-800 dark:text-white"
+                      >
+                        {t("upcoming")}
+                      </Badge>
+                    )}
+                    {slotState === "past" && (
+                      <Badge variant="default">{t("finished")}</Badge>
+                    )}
+                    <Badge variant="outline">
+                      {formatTimetableTime(timetable.startTime, locale)}
+                    </Badge>
+                  </div>
+                </div>
               );
             })}
           </div>

@@ -39,7 +39,7 @@ export default async function HomePage() {
   }
 
   if (session?.user?.role === UserRole.STUDENT) {
-    redirect({ href: "/student/dashboard", locale });
+    redirect({ href: "/unauthorized", locale });
   }
 
   return (

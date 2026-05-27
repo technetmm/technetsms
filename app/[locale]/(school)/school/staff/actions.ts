@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/app/generated/prisma/client";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { formDataToObject, emptyToUndefined } from "@/lib/form-utils";
 import { staffCreateSchema, staffUpdateSchema } from "@/lib/validators";
@@ -157,8 +157,10 @@ export async function createStaff(
           hireDate: parsed.data.hireDate,
           exitDate: parsed.data.exitDate,
           status: parsed.data.status,
+          salaryCurrency: parsed.data.salaryCurrency,
+          salaryRateType: parsed.data.salaryRateType,
           remark: parsed.data.remark,
-          ratePerHour: parsed.data.ratePerHour,
+          salaryRate: parsed.data.salaryRate,
         },
       });
       createdStaffId = staff.id;
@@ -384,8 +386,10 @@ export async function updateStaff(
               ? undefined
               : parsed.data.exitDate,
           status: parsed.data.status,
+          salaryCurrency: parsed.data.salaryCurrency,
+          salaryRateType: parsed.data.salaryRateType,
           remark: parsed.data.remark,
-          ratePerHour: parsed.data.ratePerHour,
+          salaryRate: parsed.data.salaryRate,
         },
       });
     });
@@ -659,7 +663,7 @@ export async function updateStaffHourlyRate(
   try {
     await prisma.staff.update({
       where: { id: parsed.data.staffId },
-      data: { ratePerHour: new Prisma.Decimal(parsed.data.hourlyRate) },
+      data: { salaryRate: new Prisma.Decimal(parsed.data.hourlyRate) },
     });
 
     await logAction({
@@ -700,7 +704,7 @@ export async function getStaffWithHourlyRates() {
       id: true,
       name: true,
       email: true,
-      ratePerHour: true,
+      salaryRate: true,
       status: true,
       tenant: { select: { currency: true } },
     },

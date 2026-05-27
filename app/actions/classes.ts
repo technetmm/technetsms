@@ -20,7 +20,7 @@ export async function createClass(
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
   const session = await getServerAuth();
-  const prismaTenant = getPrismaClient(session ?? {});
+  const prismaTenant = getPrismaClient(session ?? null);
 
   const raw = formDataToObject(formData);
   const parsed = classCreateSchema.safeParse(raw);
@@ -61,7 +61,7 @@ export async function createSection(
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
   const session = await getServerAuth();
-  const prismaTenant = getPrismaClient(session ?? {});
+  const prismaTenant = getPrismaClient(session ?? null);
 
   const raw = formDataToObject(formData);
   const staffIds = formData

@@ -28,6 +28,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "../ui/combobox";
+import { useTranslations } from "next-intl";
 
 const initialState: ClassActionState = { status: "idle" };
 
@@ -66,6 +67,11 @@ export function ClassForm({
     courses.find((c) => c.id === initialData?.courseId) || null,
   );
   const lastHandledKeyRef = useRef<string>("");
+  const t = useTranslations(
+    mode === "create"
+      ? "SchoolEntities.classes.create"
+      : "SchoolEntities.classes.edit",
+  );
 
   useEffect(() => {
     if (pending) {
@@ -100,32 +106,31 @@ export function ClassForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            {mode === "create" ? "Create Class" : "Edit Class"}
-          </CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="name">Class Name</Label>
+            <Label htmlFor="name">{t("form.nameLabel")}</Label>
             <Input
               id="name"
               name="name"
               defaultValue={initialData?.name ?? ""}
+              placeholder={t("form.namePlaceholder")}
               required
             />
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="courseId">Course</Label>
+            <Label htmlFor="courseId">{t("form.course")}</Label>
             <Combobox
               items={courses}
               value={selectedCourse}
               onValueChange={(value: Option | null) => setSelectedCourse(value)}
               itemToStringLabel={(item) => item?.name ?? ""}
             >
-              <ComboboxInput placeholder="Search course..." />
+              <ComboboxInput placeholder={t("form.coursePlaceholder")} />
               <ComboboxContent>
-                <ComboboxEmpty>No courses found.</ComboboxEmpty>
+                <ComboboxEmpty>{t("form.noItemsFound")}</ComboboxEmpty>
                 <ComboboxList>
                   {(item: Option) => (
                     <ComboboxItem key={item.id} value={item}>
@@ -138,20 +143,21 @@ export function ClassForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="fee">Class Fee</Label>
+            <Label htmlFor="fee">{t("form.fee")}</Label>
             <Input
               id="fee"
               name="fee"
               type="number"
               step="0.01"
               min="0"
-              defaultValue={initialData?.fee ?? 0}
+              defaultValue={initialData?.fee ?? ""}
+              placeholder="0"
               required
             />
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="classType">Class Type</Label>
+            <Label htmlFor="classType">{t("form.classType")}</Label>
             <Select
               name="classType"
               defaultValue={initialData?.classType ?? ClassType.ONE_ON_ONE}
@@ -168,13 +174,13 @@ export function ClassForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="billingType">Billing Type</Label>
+            <Label htmlFor="billingType">{t("form.billingType")}</Label>
             <Select
               name="billingType"
               defaultValue={initialData?.billingType ?? BillingType.ONE_TIME}
             >
               <SelectTrigger id="billingType" className="w-full">
-                <SelectValue placeholder="Select billing type" />
+                <SelectValue placeholder={t("form.billingTypePlaceholder")} />
               </SelectTrigger>
               <SelectContent position="popper">
                 <SelectItem value={BillingType.ONE_TIME}>One-time</SelectItem>
@@ -184,7 +190,7 @@ export function ClassForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="programType">Program Type</Label>
+            <Label htmlFor="programType">{t("form.programType")}</Label>
             <Select
               name="programType"
               defaultValue={initialData?.programType ?? ProgramType.REGULAR}
@@ -207,8 +213,8 @@ export function ClassForm({
 
       <div className="flex justify-end">
         <SubmitButton
-          label={mode === "create" ? "Create Class" : "Save Changes"}
-          loadingLabel={mode === "create" ? "Creating..." : "Saving..."}
+          label={t("form.submitButton")}
+          loadingLabel={t("form.submitButtonLoading")}
         />
       </div>
     </form>

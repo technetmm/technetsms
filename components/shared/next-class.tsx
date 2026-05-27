@@ -39,7 +39,7 @@ export default function NextClass({
           Next Class
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-2">
         {timetables && timetables.length === 0 ? (
           <p className="text-muted-foreground">
             No classes scheduled for today
@@ -48,6 +48,9 @@ export default function NextClass({
           timetables.map((timetable) => (
             <Link
               key={timetable.id}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={"Open Link"}
               href={
                 timetable.section.meetingLink ||
                 `/teacher/sections/${timetable.section.id}`

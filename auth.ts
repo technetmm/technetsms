@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import {
   buildDeviceApprovalError,
   DEVICE_APPROVAL_DENIED_CODE,
@@ -46,6 +46,7 @@ import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
 import { UserRole } from "./app/generated/prisma/enums";
+import { createRoleBasedNotifications } from "@/lib/notifications/creator";
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -109,7 +110,20 @@ function resolveTwoFactorError(input: {
 type SessionLockState = {
   activeSessionId: string | null;
   activeSessionExpiresAt: Date | null;
+  activeSessionUserAgent?: string | null;
+  activeSessionIp?: string | null;
 };
+
+function isRecoverablePrismaConnectionError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+
+  return (
+    message.includes("Server has closed the connection") ||
+    message.includes("Connection terminated") ||
+    message.includes("ECONNRESET") ||
+    message.includes("Can't reach database server")
+  );
+}
 
 function getHeaderValue(req: unknown, headerName: string) {
   const request = req as
@@ -173,6 +187,7 @@ export const authOptions: NextAuthOptions = {
           },
         });
 
+        console.log("User lookup result", { user: Boolean(user) });
         if (!user?.passwordHash) return null;
 
         const isValid = await bcrypt.compare(
@@ -554,6 +569,22 @@ export const authOptions: NextAuthOptions = {
           user as typeof user & { sessionId?: string }
         ).sessionId;
         token.lastActivity = new Date().toISOString();
+
+        // Create welcome notifications on sign-in
+        try {
+          const userName = (user as typeof user & { name?: string }).name;
+          const userRole = user.role as UserRole;
+
+          // Create role-based notifications asynchronously (don't block auth)
+          createRoleBasedNotifications(user.id, userRole, userName).catch(
+            (error) => {
+              console.error("Failed to create sign-in notifications:", error);
+            },
+          );
+        } catch (error) {
+          console.error("Error creating sign-in notifications:", error);
+        }
+
         return token;
       }
 
@@ -565,19 +596,35 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
-      const dbUser = (await (
-        prisma.user as unknown as {
-          findUnique: (args: unknown) => Promise<SessionLockState | null>;
+      let dbUser: SessionLockState | null;
+      try {
+        dbUser = (await (
+          prisma.user as unknown as {
+            findUnique: (args: unknown) => Promise<SessionLockState | null>;
+          }
+        ).findUnique({
+          where: { id: tokenUserId },
+          select: {
+            activeSessionId: true,
+            activeSessionExpiresAt: true,
+            activeSessionUserAgent: true,
+            activeSessionIp: true,
+          },
+        })) as SessionLockState | null;
+      } catch (error) {
+        if (!isRecoverablePrismaConnectionError(error)) {
+          throw error;
         }
-      ).findUnique({
-        where: { id: tokenUserId },
-        select: {
-          activeSessionId: true,
-          activeSessionExpiresAt: true,
-          activeSessionUserAgent: true,
-          activeSessionIp: true,
-        },
-      })) as SessionLockState | null;
+
+        console.error(
+          "Skipped session lock check after database reconnect error",
+          {
+            userId: tokenUserId,
+            error,
+          },
+        );
+        return token;
+      }
 
       const now = new Date();
       const lastActivity = token.lastActivity
@@ -645,7 +692,8 @@ export const authOptions: NextAuthOptions = {
 
       // Implement sliding session expiration
       if (
-        shouldRefreshSession(dbUser.activeSessionExpiresAt!, lastActivity, now)
+        dbUser?.activeSessionExpiresAt &&
+        shouldRefreshSession(dbUser.activeSessionExpiresAt, lastActivity, now)
       ) {
         const newExpiresAt = new Date(now.getTime() + SESSION_LOCK_TTL_MS);
 

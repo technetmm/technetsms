@@ -77,7 +77,6 @@ function translateValidationMessage(
 function revalidateSettingsPages() {
   revalidateLocalizedPath("/school/settings");
   revalidateLocalizedPath("/teacher/settings");
-  revalidateLocalizedPath("/student/settings");
   revalidateLocalizedPath("/platform/settings");
 }
 
@@ -774,7 +773,6 @@ export async function verifyEmailChangeAction(
 ): Promise<ActionState> {
   const t = await getSettingsActionTranslations();
   const session = await getServerAuth();
-  console.log("session", session);
   if (!session?.user?.id) {
     return {
       status: "error",

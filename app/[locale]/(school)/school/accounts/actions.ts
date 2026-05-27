@@ -1,7 +1,7 @@
 "use server";
 
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { paginateQuery } from "@/lib/pagination";
 import { containsInsensitive } from "@/lib/table-filters";
@@ -82,7 +82,7 @@ export async function paginateUserAccount({
     count: () => prisma.user.count({ where }),
     query: async ({ skip, take }) => {
       const users = await prisma.user.findMany({
-        where,
+        where: { ...where, NOT: { id: sessionUser.id } },
         orderBy: { createdAt: "desc" },
         skip,
         take,

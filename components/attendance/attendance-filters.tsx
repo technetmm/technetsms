@@ -10,24 +10,22 @@ import { useTranslations } from "next-intl";
 
 export function AttendanceFilters({
   q,
-  studentId,
   sectionId,
   status,
-  date,
   dateFrom,
   dateTo,
-  students,
   sections,
 }: {
   q?: string;
-  studentId?: string;
   sectionId?: string;
   status?: string;
-  date?: string;
   dateFrom?: string;
   dateTo?: string;
-  students: { id: string; name: string }[];
-  sections: { id: string; name: string; class: { name: string } }[];
+  sections: {
+    id: string;
+    name: string;
+    class: { name: string };
+  }[];
 }) {
   const t = useTranslations("SchoolEntities.attendance.filters");
   const commonT = useTranslations("Common");
@@ -45,19 +43,6 @@ export function AttendanceFilters({
       </div>
 
       <TableFilterSelect
-        id="studentId"
-        name="studentId"
-        label={t("student")}
-        placeholder={t("allStudents")}
-        defaultValue={studentId}
-        allLabel={t("allStudents")}
-        options={students.map((student) => ({
-          value: student.id,
-          label: student.name,
-        }))}
-      />
-
-      <TableFilterSelect
         id="sectionId"
         name="sectionId"
         label={t("section")}
@@ -69,11 +54,6 @@ export function AttendanceFilters({
           label: section.name,
         }))}
       />
-
-      <div className="grid gap-2">
-        <Label htmlFor="date">{t("date")}</Label>
-        <Input id="date" name="date" type="date" defaultValue={date ?? ""} />
-      </div>
 
       <TableFilterSelect
         id="status"

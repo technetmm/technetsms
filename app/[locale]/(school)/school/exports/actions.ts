@@ -1,10 +1,9 @@
 "use server";
 
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { buildExcelBuffer } from "@/lib/export/excel";
 import { buildSimpleTablePdfBuffer } from "@/lib/export/pdf";
-import { saveExportFile } from "@/lib/export/storage";
 import { logAction } from "@/lib/audit-log";
 import { Currency } from "@/app/generated/prisma/enums";
 import { formatMoney } from "@/lib/formatter";
@@ -14,10 +13,37 @@ export type ExportState = {
   status: "idle" | "success" | "error";
   message?: string;
   url?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
 };
+
+const EXCEL_MIME_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const PDF_MIME_TYPE = "application/pdf";
 
 function stamp(prefix: string) {
   return `${prefix}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+}
+
+function buildDownloadResult({
+  fileName,
+  mimeType,
+  buffer,
+}: {
+  fileName: string;
+  mimeType: string;
+  buffer: Buffer | ArrayBuffer;
+}): ExportState {
+  const content =
+    buffer instanceof ArrayBuffer ? Buffer.from(new Uint8Array(buffer)) : buffer;
+
+  return {
+    status: "success",
+    fileName,
+    mimeType,
+    base64: content.toString("base64"),
+  };
 }
 
 export async function exportStudentsToExcel(): Promise<ExportState> {
@@ -28,28 +54,80 @@ export async function exportStudentsToExcel(): Promise<ExportState> {
     where: { schoolId },
     orderBy: { createdAt: "desc" },
     select: {
+      id: true,
+      userId: true,
+      schoolId: true,
+      branchId: true,
       name: true,
+      otherName: true,
       gender: true,
-      phone: true,
-      status: true,
+      dob: true,
       admissionDate: true,
+      fatherName: true,
+      motherName: true,
+      phone: true,
+      address: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      branch: {
+        select: {
+          name: true,
+        },
+      },
+      user: {
+        select: {
+          email: true,
+        },
+      },
     },
   });
 
   const buffer = await buildExcelBuffer({
     sheetName: "Students",
-    headers: ["Name", "Gender", "Phone", "Status", "Admission Date"],
+    headers: [
+      "Student ID",
+      "User ID",
+      "School ID",
+      "Branch ID",
+      "Branch",
+      "Name",
+      "Other Name",
+      "Gender",
+      "Date of Birth",
+      "Admission Date",
+      "Father Name",
+      "Mother Name",
+      "Phone",
+      "Address",
+      "Status",
+      "Account Email",
+      "Created At",
+      "Updated At",
+    ],
     rows: students.map((s) => [
+      s.id,
+      s.userId ?? "-",
+      s.schoolId,
+      s.branchId ?? "-",
+      s.branch?.name ?? "-",
       s.name,
+      s.otherName ?? "-",
       s.gender,
-      s.phone ?? "-",
-      s.status,
+      s.dob,
       s.admissionDate,
+      s.fatherName ?? "-",
+      s.motherName ?? "-",
+      s.phone ?? "-",
+      s.address ?? "-",
+      s.status,
+      s.user?.email ?? "-",
+      s.createdAt,
+      s.updatedAt,
     ]),
   });
 
-  const filename = `${stamp("students")}.xlsx`;
-  const url = await saveExportFile({ filename, buffer });
+  const fileName = `${stamp("students")}.xlsx`;
 
   await logAction({
     action: "EXPORT",
@@ -58,7 +136,11 @@ export async function exportStudentsToExcel(): Promise<ExportState> {
     metadata: { format: "xlsx", count: students.length },
   });
 
-  return { status: "success", url };
+  return buildDownloadResult({
+    fileName,
+    mimeType: EXCEL_MIME_TYPE,
+    buffer,
+  });
 }
 
 export async function exportStaffToExcel(): Promise<ExportState> {
@@ -69,28 +151,107 @@ export async function exportStaffToExcel(): Promise<ExportState> {
     where: { schoolId },
     orderBy: { createdAt: "desc" },
     select: {
+      id: true,
+      userId: true,
+      schoolId: true,
+      branchId: true,
       name: true,
+      jobTitle: true,
+      nrcNumber: true,
+      dob: true,
       email: true,
+      gender: true,
+      maritalStatus: true,
+      parmentAddress: true,
+      currentAddress: true,
       phone: true,
-      status: true,
       hireDate: true,
+      exitDate: true,
+      status: true,
+      yearOfService: true,
+      remark: true,
+      salaryRateType: true,
+      salaryCurrency: true,
+      salaryRate: true,
+      createdAt: true,
+      updatedAt: true,
+      branch: {
+        select: {
+          name: true,
+        },
+      },
+      user: {
+        select: {
+          email: true,
+          role: true,
+        },
+      },
     },
   });
 
   const buffer = await buildExcelBuffer({
     sheetName: "Staff",
-    headers: ["Name", "Email", "Phone", "Status", "Hire Date"],
+    headers: [
+      "Staff ID",
+      "User ID",
+      "School ID",
+      "Branch ID",
+      "Branch",
+      "Name",
+      "Job Title",
+      "NRC Number",
+      "Date of Birth",
+      "Email",
+      "Account Email",
+      "Account Role",
+      "Gender",
+      "Marital Status",
+      "Permanent Address",
+      "Current Address",
+      "Phone",
+      "Hire Date",
+      "Exit Date",
+      "Status",
+      "Year of Service",
+      "Salary Rate Type",
+      "Salary Currency",
+      "Salary Rate",
+      "Remark",
+      "Created At",
+      "Updated At",
+    ],
     rows: staff.map((t) => [
+      t.id,
+      t.userId,
+      t.schoolId,
+      t.branchId ?? "-",
+      t.branch?.name ?? "-",
       t.name,
+      t.jobTitle,
+      t.nrcNumber,
+      t.dob,
       t.email,
+      t.user.email,
+      t.user.role,
+      t.gender,
+      t.maritalStatus,
+      t.parmentAddress ?? "-",
+      t.currentAddress ?? "-",
       t.phone ?? "-",
-      t.status,
       t.hireDate,
+      t.exitDate,
+      t.status,
+      t.yearOfService ?? "-",
+      t.salaryRateType,
+      t.salaryCurrency,
+      Number(t.salaryRate),
+      t.remark ?? "-",
+      t.createdAt,
+      t.updatedAt,
     ]),
   });
 
-  const filename = `${stamp("staff")}.xlsx`;
-  const url = await saveExportFile({ filename, buffer });
+  const fileName = `${stamp("staff")}.xlsx`;
 
   await logAction({
     action: "EXPORT",
@@ -99,7 +260,11 @@ export async function exportStaffToExcel(): Promise<ExportState> {
     metadata: { format: "xlsx", count: staff.length },
   });
 
-  return { status: "success", url };
+  return buildDownloadResult({
+    fileName,
+    mimeType: EXCEL_MIME_TYPE,
+    buffer,
+  });
 }
 
 export async function exportAttendanceToExcel(): Promise<ExportState> {
@@ -133,8 +298,7 @@ export async function exportAttendanceToExcel(): Promise<ExportState> {
     ]),
   });
 
-  const filename = `${stamp("attendance")}.xlsx`;
-  const url = await saveExportFile({ filename, buffer });
+  const fileName = `${stamp("attendance")}.xlsx`;
 
   await logAction({
     action: "EXPORT",
@@ -143,7 +307,11 @@ export async function exportAttendanceToExcel(): Promise<ExportState> {
     metadata: { format: "xlsx", count: attendance.length },
   });
 
-  return { status: "success", url };
+  return buildDownloadResult({
+    fileName,
+    mimeType: EXCEL_MIME_TYPE,
+    buffer,
+  });
 }
 
 export async function exportPaymentsToPDF(): Promise<ExportState> {
@@ -200,8 +368,7 @@ export async function exportPaymentsToPDF(): Promise<ExportState> {
     ]),
   });
 
-  const filename = `${stamp("payments")}.pdf`;
-  const url = await saveExportFile({ filename, buffer });
+  const fileName = `${stamp("payments")}.pdf`;
 
   await logAction({
     action: "EXPORT",
@@ -210,5 +377,9 @@ export async function exportPaymentsToPDF(): Promise<ExportState> {
     metadata: { format: "pdf", count: payments.length, total },
   });
 
-  return { status: "success", url };
+  return buildDownloadResult({
+    fileName,
+    mimeType: PDF_MIME_TYPE,
+    buffer,
+  });
 }

@@ -1,4 +1,4 @@
-import { Currency } from "@/app/generated/prisma/enums";
+import { Currency, Gender } from "@/app/generated/prisma/enums";
 import { DayOfWeek } from "@/app/generated/prisma/enums";
 
 export const dateFormatter = (
@@ -8,7 +8,10 @@ export const dateFormatter = (
   new Intl.DateTimeFormat(
     locale,
     options || {
-      dateStyle: "long",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      formatMatcher: "best fit",
     },
   );
 
@@ -53,8 +56,10 @@ export const dateTimeFormatter = (
   new Intl.DateTimeFormat(
     locale,
     options || {
-      dateStyle: "long",
-      timeStyle: "short",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      formatMatcher: "best fit",
     },
   );
 
@@ -163,8 +168,13 @@ export function formatUserDateTime(
   const date = value instanceof Date ? value : new Date(value);
   return dateTimeFormatter(locale, {
     ...(options || {
-      dateStyle: "medium",
-      timeStyle: "short",
+      month: "2-digit",
+      day: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
     }),
     ...(timeZone ? { timeZone } : {}),
   }).format(date);
@@ -272,4 +282,25 @@ export function formatMoney(
   currency: Currency | string,
 ) {
   return money(currency).format(Number(amount));
+}
+
+export function shortFormatMoney(amount: number | string) {
+  const num = Number(amount);
+  if (num >= 1000000) {
+    return `${(num / 1000000).toFixed(1)}M`;
+  }
+  if (num >= 1000) {
+    return `${(num / 1000).toFixed(1)}K`;
+  }
+  return num;
+}
+
+export function teacherNameFormatter(name: string, gender: Gender) {
+  return gender === Gender.MALE ? `Sir. ${name}` : `Tr. ${name}`;
+}
+
+export function getDayOfWeekAbbreviation(day: number, month: number, year: number): string {
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return daysOfWeek[date.getUTCDay()];
 }

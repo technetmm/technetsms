@@ -62,7 +62,9 @@ export async function AccountTable({
               <TableHead>{t("columns.created")}</TableHead>
               <TableHead>{t("columns.status")}</TableHead>
               {showActionsColumn ? (
-                <TableHead className="text-right">{t("columns.actions")}</TableHead>
+                <TableHead className="text-right">
+                  {t("columns.actions")}
+                </TableHead>
               ) : null}
             </TableRow>
           </TableHeader>

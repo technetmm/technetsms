@@ -50,7 +50,11 @@ export default async function RootLayout({
         inter.variable,
       )}
     >
-      <body className="min-h-full flex flex-col bg-sidebar">
+      <body
+        className="min-h-full flex flex-col bg-sidebar"
+        suppressHydrationWarning
+        suppressContentEditableWarning
+      >
         <main>{children}</main>
         <Analytics />
         <SpeedInsights />

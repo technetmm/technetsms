@@ -30,6 +30,7 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
+import { Textarea } from "../ui/textarea";
 
 const initialState: TimetableActionState = { status: "idle" };
 
@@ -50,6 +51,7 @@ type TimetableFormProps = {
     startTime: string;
     endTime: string;
     room: string | null;
+    remark: string | null;
   };
   redirectPath?: string;
   cancelPath?: string;
@@ -88,8 +90,10 @@ export function TimetableForm({
     initialStaff,
   );
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
+  const [remarkLength, setRemarkLength] = useState<number>(0);
 
   const lastHandledKeyRef = useRef<string>("");
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -116,6 +120,7 @@ export function TimetableForm({
 
   useEffect(() => {
     if (state.status === "idle") return;
+    if (!submittedRef.current) return;
 
     const key = `${state.msgID}:${state.status}:${state.message ?? ""}`;
     if (lastHandledKeyRef.current === key) return;
@@ -131,12 +136,20 @@ export function TimetableForm({
     }
   }, [redirectPath, router, state]);
 
+  useEffect(() => {
+    if (initialData?.remark) {
+      setTimeout(() => setRemarkLength(initialData.remark?.length ?? 0), 0);
+    }
+  }, [initialData]);
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (!selectedStaff) {
       event.preventDefault();
       toast.error("Please select a staff.");
       return;
     }
+
+    submittedRef.current = true;
   }
 
   return (
@@ -246,6 +259,22 @@ export function TimetableForm({
               defaultValue={initialData?.endTime ?? "10:00"}
               required
             />
+          </div>
+
+          <div className="grid gap-2 md:col-span-2">
+            <Label htmlFor="remark">Remark (Optional)</Label>
+            <Textarea
+              id="remark"
+              name="remark"
+              className="w-full max-h-50"
+              defaultValue={initialData?.remark ?? ""}
+              rows={3}
+              maxLength={500}
+              onChange={(e) => setRemarkLength(e.target.value.length)}
+            />
+            <div className="text-xs text-muted-foreground text-right">
+              {remarkLength}/500
+            </div>
           </div>
         </CardContent>
       </Card>

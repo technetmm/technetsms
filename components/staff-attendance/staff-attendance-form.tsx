@@ -11,7 +11,7 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import type { StaffAttendanceActionState } from "@/app/(school)/school/staff-attendance/actions";
-import { getSectionsByStaffAndDay } from "@/app/(school)/school/staff-attendance/actions";
+import { getSectionsByStaffAndDate } from "@/app/(school)/school/staff-attendance/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/shared/submit-button";
@@ -39,6 +39,7 @@ import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 const initialState: StaffAttendanceActionState = { status: "idle" };
 
 type Option = { id: string; name: string };
+type SectionOption = Option & { requiresLeaveStatus?: boolean };
 
 type Props = {
   action: (
@@ -63,15 +64,24 @@ export function StaffAttendanceForm({ action, staff }: Props) {
   const [selectedStatus, setSelectedStatus] = useState<AttendanceStatus>(
     AttendanceStatus.PRESENT,
   );
-  const [filteredSections, setFilteredSections] = useState<Option[]>([]);
+  const [selectedSectionId, setSelectedSectionId] = useState("");
+  const [filteredSections, setFilteredSections] = useState<SectionOption[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+  const selectedSection = filteredSections.find(
+    (section) => section.id === selectedSectionId,
+  );
+  const isCancelledOnlyClass = Boolean(selectedSection?.requiresLeaveStatus);
+  const displayedStatus = isCancelledOnlyClass
+    ? AttendanceStatus.LEAVE
+    : selectedStatus;
 
   const resetForm = useCallback(() => {
     setRemarkLength(0);
     setSelectedStaff(null);
     setSelectedDate(today);
     setSelectedStatus(AttendanceStatus.PRESENT);
+    setSelectedSectionId("");
     setFilteredSections([]);
   }, [today]);
 
@@ -105,32 +115,19 @@ export function StaffAttendanceForm({ action, staff }: Props) {
         return;
       }
 
-      const date = new Date(selectedDate);
-      const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, etc.
-
-      const dayMap: { [key: number]: string } = {
-        0: "SUN",
-        1: "MON",
-        2: "TUE",
-        3: "WED",
-        4: "THU",
-        5: "FRI",
-        6: "SAT",
-      };
-
-      const dayString = dayMap[dayOfWeek];
-
       try {
-        // Fetch sections from backend based on staff ID and day of week
-        const staffSections = await getSectionsByStaffAndDay(
+        // Fetch sections from backend based on staff ID and selected date
+        const staffSections = await getSectionsByStaffAndDate(
           selectedStaff.id,
-          dayString,
+          selectedDate,
         );
 
         setFilteredSections(staffSections);
+        setSelectedSectionId("");
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
+        setSelectedSectionId("");
       }
     };
 
@@ -187,6 +184,8 @@ export function StaffAttendanceForm({ action, staff }: Props) {
               name="sectionId"
               id="formSectionId"
               className="w-full"
+              value={selectedSectionId}
+              onChange={(event) => setSelectedSectionId(event.target.value)}
               disabled={
                 !selectedStaff || !selectedDate || filteredSections.length === 0
               }
@@ -204,12 +203,20 @@ export function StaffAttendanceForm({ action, staff }: Props) {
 
           <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
+            {isCancelledOnlyClass ? (
+              <input
+                type="hidden"
+                name="status"
+                value={AttendanceStatus.LEAVE}
+              />
+            ) : null}
             <Select
-              name="status"
-              value={selectedStatus}
+              name={isCancelledOnlyClass ? undefined : "status"}
+              value={displayedStatus}
               onValueChange={(value) =>
                 setSelectedStatus(value as AttendanceStatus)
               }
+              disabled={isCancelledOnlyClass}
             >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />

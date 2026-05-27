@@ -34,6 +34,7 @@ type Props = {
     remark?: string | null;
     personLabel: string;
     sectionLabel: string;
+    requiresLeaveStatus?: boolean;
   };
 };
 
@@ -57,6 +58,9 @@ export function AttendanceEditForm({
   const [remarkLength, setRemarkLength] = useState(
     attendance.remark?.length ?? 0,
   );
+  const statusValue = attendance.requiresLeaveStatus
+    ? AttendanceStatus.LEAVE
+    : attendance.status;
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -96,7 +100,18 @@ export function AttendanceEditForm({
           </div>
           <div className="grid gap-2">
             <Label htmlFor="status">{t("status")}</Label>
-            <Select name="status" defaultValue={attendance.status}>
+            {attendance.requiresLeaveStatus ? (
+              <input
+                type="hidden"
+                name="status"
+                value={AttendanceStatus.LEAVE}
+              />
+            ) : null}
+            <Select
+              name={attendance.requiresLeaveStatus ? undefined : "status"}
+              defaultValue={statusValue}
+              disabled={attendance.requiresLeaveStatus}
+            >
               <SelectTrigger id="status" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />
               </SelectTrigger>

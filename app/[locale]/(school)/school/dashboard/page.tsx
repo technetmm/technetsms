@@ -1,16 +1,29 @@
 import { DeviceApprovalTable } from "@/components/auth/device-approval-table";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { prisma } from "@/lib/prisma/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { prisma } from "@/lib/prisma";
 import { getPaginatedPendingDeviceApprovalRows } from "@/lib/auth/device-approval-queue";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { StatCard } from "@/components/shared/stat-card";
-import { RevenueChart } from "@/components/shared/revenue-chart";
 import { TimezoneDisplay } from "@/components/shared/timezone-display";
-import { Currency } from "@/app/generated/prisma/enums";
+import {
+  Currency,
+  EnrollmentStatus,
+  PaymentStatus,
+  StaffStatus,
+} from "@/app/generated/prisma/enums";
 import { formatMoney } from "@/lib/formatter";
 import { parsePageParam } from "@/lib/pagination";
 import { getLocale, getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { createTimetableNowContext } from "@/lib/timetable-highlight";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { TodaySchedule } from "@/components/shared/today-schedule";
+import { getReplacementClasses } from "@/app/(school)/school/timetable/actions";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
+import { TimetableSlot } from "@/components/shared/TimetableGrid";
 
 export default async function DashboardPage({
   searchParams,
@@ -27,6 +40,17 @@ export default async function DashboardPage({
     getTranslations("SchoolDashboard"),
     getLocale(),
   ]);
+  const effectiveTimeZone = resolveEffectiveTimeZone(sessionUser.timeZone);
+  const todayTimetableDay = createTimetableNowContext(
+    new Date(),
+    effectiveTimeZone,
+  ).dayOfWeek;
+  const todayInSchoolTimeZone = new Date(
+    new Date().toLocaleString("en-US", { timeZone: effectiveTimeZone }),
+  );
+  const todayCancelDate = new Date(
+    `${todayInSchoolTimeZone.toISOString().slice(0, 10)}T00:00:00.000Z`,
+  );
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -35,25 +59,78 @@ export default async function DashboardPage({
   const [
     studentCount,
     classCount,
-    paymentRevenue,
-    refundRevenue,
+    activeStaffCount,
+    unpaidInvoicesCount,
+    invoiceRevenue,
     tenant,
+    recentEnrollments,
+    todayTimetableSlots,
+    todayReplacementClasses,
     deviceApprovalRequests,
   ] = await Promise.all([
     prisma.student.count({ where: { schoolId } }),
     prisma.class.count({ where: { schoolId } }),
-    prisma.payment.aggregate({
-      _sum: { amount: true },
-      where: { schoolId, createdAt: { gte: startOfMonth } },
+    prisma.staff.count({ where: { schoolId, status: StaffStatus.ACTIVE } }),
+    prisma.invoice.count({
+      where: {
+        schoolId,
+        status: { in: [PaymentStatus.UNPAID, PaymentStatus.PARTIAL] },
+      },
     }),
-    prisma.refund.aggregate({
-      _sum: { amount: true },
+    prisma.invoice.aggregate({
+      _sum: { finalAmount: true },
       where: { schoolId, createdAt: { gte: startOfMonth } },
     }),
     prisma.tenant.findFirst({
       where: { id: schoolId },
       select: { currency: true },
     }),
+    prisma.enrollment.findMany({
+      where: { schoolId },
+      include: {
+        student: { select: { name: true } },
+        section: { include: { class: { select: { name: true } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    prisma.timetable.findMany({
+      where: {
+        schoolId,
+        dayOfWeek: todayTimetableDay,
+        ...activeTimetableWhereForDate(todayCancelDate),
+        cancellations: {
+          none: {
+            cancelDate: todayCancelDate,
+          },
+        },
+      },
+      orderBy: [{ startTime: "asc" }],
+      select: {
+        id: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        room: true,
+        section: {
+          include: {
+            class: { select: { name: true } },
+            enrollments: {
+              where: { status: EnrollmentStatus.ACTIVE },
+              select: {
+                student: { select: { name: true, gender: true, id: true } },
+              },
+            },
+            staffMappings: {
+              include: {
+                staff: { select: { name: true, gender: true } },
+              },
+            },
+          },
+        },
+      },
+    }),
+    getReplacementClasses({ replacementDateFrom: todayCancelDate }),
     getPaginatedPendingDeviceApprovalRows(
       {
         role: sessionUser.role,
@@ -63,9 +140,7 @@ export default async function DashboardPage({
     ),
   ]);
 
-  const monthlyRevenue =
-    Number(paymentRevenue._sum.amount ?? 0) -
-    Number(refundRevenue._sum.amount ?? 0);
+  const monthlyRevenue = Number(invoiceRevenue._sum.finalAmount ?? 0);
   const currency = tenant?.currency ?? Currency.USD;
   const tableMessages = {
     errors: {
@@ -103,6 +178,30 @@ export default async function DashboardPage({
     },
     empty: t("deviceTable.empty"),
   };
+  const todayReplacementSlots = todayReplacementClasses
+    .filter(
+      (replacement) =>
+        replacement.replacementDate.getTime() === todayCancelDate.getTime(),
+    )
+    .map((replacement) => ({
+      id: `replacement-${replacement.id}`,
+      dayOfWeek: todayTimetableDay,
+      startTime: replacement.startTime,
+      endTime: replacement.endTime,
+      room: replacement.room,
+      staff: replacement.staff,
+      section: replacement.section,
+      isCancelled: false,
+      isReplacement: true,
+      replacementClassId: replacement.id,
+      timetableId: replacement.timetableId,
+      originalDate: replacement.originalDate.toISOString().slice(0, 10),
+      replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    }));
+  const todayScheduleSlots = [
+    ...todayTimetableSlots,
+    ...todayReplacementSlots,
+  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   return (
     <div className="space-y-6">
@@ -115,7 +214,7 @@ export default async function DashboardPage({
         </div>
         <TimezoneDisplay />
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title={t("stats.totalStudents")}
           value={studentCount.toString()}
@@ -128,20 +227,105 @@ export default async function DashboardPage({
           title={t("stats.monthlyRevenue")}
           value={formatMoney(monthlyRevenue, currency)}
         />
+        <StatCard
+          title={t("stats.activeStaff")}
+          value={activeStaffCount.toString()}
+          hint={t("stats.unpaidInvoicesHint", { count: unpaidInvoicesCount })}
+        />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <RevenueChart title={t("charts.monthlyRevenue")} />
-        <div className="rounded-lg border bg-background p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">
-            {t("highlights.title")}
-          </h3>
-          <ul className="mt-4 space-y-3 text-sm">
-            <li>{t("highlights.topProgram")}</li>
-            <li>{t("highlights.avgAttendance")}</li>
-            <li>{t("highlights.pendingInvoices")}</li>
-          </ul>
-        </div>
+      <div className="rounded-lg border bg-background p-6">
+        <h3 className="text-sm font-medium text-muted-foreground">
+          {t("highlights.title")}
+        </h3>
+        <ul className="mt-4 space-y-3 text-sm">
+          <li>{t("highlights.topProgram")}</li>
+          <li>{t("highlights.avgAttendance")}</li>
+          <li>{t("highlights.pendingInvoices")}</li>
+        </ul>
+      </div>
+
+      <TodaySchedule
+        timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
+        timeZone={effectiveTimeZone}
+        sectionHrefPrefix="/school/sections"
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("operations.title")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="outline">
+                {t("operations.unpaidInvoices", { count: unpaidInvoicesCount })}
+              </Badge>
+              <Badge variant="outline">
+                {t("operations.recentAdmissions", {
+                  count: recentEnrollments.length,
+                })}
+              </Badge>
+            </div>
+            <div className="space-y-2">
+              {recentEnrollments.length > 0 ? (
+                recentEnrollments.map((enrollment) => (
+                  <div
+                    key={enrollment.id}
+                    className="flex items-center justify-between rounded-md border px-3 py-2"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">
+                        {enrollment.student.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {enrollment.section.class.name} /{" "}
+                        {enrollment.section.name}
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {new Intl.DateTimeFormat(locale, {
+                        dateStyle: "medium",
+                      }).format(enrollment.createdAt)}
+                    </p>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t("operations.noAdmissions")}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("quickActions.title")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            <Button asChild className="justify-start" variant="outline">
+              <Link href="/school/students/create">
+                {t("quickActions.addStudent")}
+              </Link>
+            </Button>
+            <Button asChild className="justify-start" variant="outline">
+              <Link href="/school/enrollments/create">
+                {t("quickActions.enrollStudent")}
+              </Link>
+            </Button>
+            <Button asChild className="justify-start" variant="outline">
+              <Link href="/school/invoices">
+                {t("quickActions.manageInvoices")}
+              </Link>
+            </Button>
+            <Button asChild className="justify-start" variant="outline">
+              <Link href="/school/attendance">
+                {t("quickActions.takeAttendance")}
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>

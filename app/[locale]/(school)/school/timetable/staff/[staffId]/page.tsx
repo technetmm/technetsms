@@ -4,6 +4,7 @@ import { DayOfWeek } from "@/app/generated/prisma/enums";
 import {
   exportStaffTimetableToExcel,
   exportStaffTimetableToPdf,
+  getReplacementClasses,
   getTimetable,
 } from "@/app/(school)/school/timetable/actions";
 import { TimetableFilters } from "@/components/timetable/timetable-filters";
@@ -13,14 +14,15 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parsePageParam } from "@/lib/pagination";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";
 import { resolveEffectiveTimeZone } from "@/lib/time-zone";
-import { APP_TIME_ZONE } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { BackButton } from "@/components/shared/back-button";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
+import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
 
 export default async function StaffWeeklyTimetablePage({
   params,
@@ -50,7 +52,8 @@ export default async function StaffWeeklyTimetablePage({
     DayOfWeek.SUN,
   ] as const);
 
-  const [t, staff, slots, viewer] = await Promise.all([
+  const today = getAppStartOfDayUtc();
+  const [t, staff, slots, viewer, replacementClasses] = await Promise.all([
     getTranslations("SchoolEntities.timetable.list"),
     prisma.staff.findFirst({
       where: { id: staffId, schoolId },
@@ -61,9 +64,31 @@ export default async function StaffWeeklyTimetablePage({
       where: { id: sessionUser.id },
       select: { timeZone: true },
     }),
+    getReplacementClasses({ staffId, replacementDateFrom: today }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
-  console.log(viewerTimeZone);
+  const mappedSlots = slots.map(({ cancellations, ...slot }) => ({
+    ...slot,
+    isCancelled: cancellations.length > 0,
+  }));
+  const mappedReplacementSlots = replacementClasses.map((replacement) => ({
+    id: `replacement-${replacement.id}`,
+    dayOfWeek:
+      JS_DAY_TO_TIMETABLE_DAY[replacement.replacementDate.getUTCDay()] ?? "MON",
+    startTime: replacement.startTime,
+    endTime: replacement.endTime,
+    staff: replacement.staff,
+    section: replacement.section,
+    isCancelled: false,
+    isReplacement: true,
+    replacementClassId: replacement.id,
+    timetableId: replacement.timetableId,
+    originalDate: replacement.originalDate.toISOString().slice(0, 10),
+    replacementDate: replacement.replacementDate.toISOString().slice(0, 10),
+    room: replacement.room,
+    remark: replacement.remark,
+  }));
+  const allSlots = [...mappedSlots, ...mappedReplacementSlots];
 
   if (!staff) {
     redirect("/school/timetable");
@@ -89,7 +114,7 @@ export default async function StaffWeeklyTimetablePage({
         }
       />
       <DragDropWeekTimetable
-        slots={slots}
+        slots={allSlots}
         returnTo={`/school/timetable/staff/${staff.id}`}
         timeZone={viewerTimeZone}
         sourceTimeZone={APP_TIME_ZONE}

@@ -1,5 +1,5 @@
 import { UserRole } from "@/app/generated/prisma/enums";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { paginateQuery } from "@/lib/pagination";
 
 export type DeviceApprovalApprover = {
@@ -25,14 +25,21 @@ export type DeviceApprovalQueueRow = {
 
 function buildApproverUserFilter(approver: DeviceApprovalApprover) {
   if (approver.role === UserRole.SUPER_ADMIN) {
-    return { role: { in: [UserRole.SCHOOL_SUPER_ADMIN, UserRole.SCHOOL_ADMIN] } };
+    return {
+      role: { in: [UserRole.SCHOOL_SUPER_ADMIN, UserRole.SCHOOL_ADMIN] },
+    };
   }
 
-  if (
-    (approver.role === UserRole.SCHOOL_SUPER_ADMIN ||
-      approver.role === UserRole.SCHOOL_ADMIN) &&
-    approver.schoolId
-  ) {
+  if (approver.role === UserRole.SCHOOL_SUPER_ADMIN && approver.schoolId) {
+    return {
+      role: {
+        in: [UserRole.SCHOOL_ADMIN, UserRole.TEACHER, UserRole.STUDENT],
+      },
+      schoolId: approver.schoolId,
+    };
+  }
+
+  if (approver.role === UserRole.SCHOOL_ADMIN && approver.schoolId) {
     return {
       role: { in: [UserRole.TEACHER, UserRole.STUDENT] },
       schoolId: approver.schoolId,
@@ -53,10 +60,17 @@ export function canApproveDeviceRequest(
     );
   }
 
-  if (
-    approver.role === UserRole.SCHOOL_SUPER_ADMIN ||
-    approver.role === UserRole.SCHOOL_ADMIN
-  ) {
+  if (approver.role === UserRole.SCHOOL_SUPER_ADMIN) {
+    return (
+      approver.schoolId != null &&
+      approver.schoolId === requestUser.schoolId &&
+      (requestUser.role === UserRole.SCHOOL_ADMIN ||
+        requestUser.role === UserRole.TEACHER ||
+        requestUser.role === UserRole.STUDENT)
+    );
+  }
+
+  if (approver.role === UserRole.SCHOOL_ADMIN) {
     return (
       approver.schoolId != null &&
       approver.schoolId === requestUser.schoolId &&

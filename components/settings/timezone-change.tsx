@@ -37,8 +37,6 @@ const FALLBACK_TIME_ZONES = [
 
 export function TimezoneChange() {
   const { data: session, update, status } = useSession();
-
-  console.log(status);
   const router = useRouter();
   const timeZoneOptions = useMemo(() => {
     if (typeof Intl.supportedValuesOf === "function") {

@@ -13,26 +13,30 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   CalendarDaysIcon,
   CalendarClockIcon,
+  CalendarX2Icon,
   ClipboardCheckIcon,
   CreditCardIcon,
-  BarChart3Icon,
+  BarChartBigIcon,
   ReceiptIcon,
   FileTextIcon,
   LayoutDashboardIcon,
   UsersIcon,
   GraduationCapIcon,
-  UserRoundIcon,
   BookOpenIcon,
   BookOpenTextIcon,
-  ListChecksIcon,
   ShieldCheckIcon,
   TvMinimalIcon,
-  DollarSignIcon,
-  AwardIcon,
+  GalleryVerticalEnd,
+  IdCardLanyardIcon,
+  ShieldUserIcon,
+  HandshakeIcon,
+  CalendarSyncIcon,
+  FileChartPieIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -59,17 +63,20 @@ export function AppSidebar({
     (role === UserRole.SCHOOL_SUPER_ADMIN || role === UserRole.SCHOOL_ADMIN) &&
     !!schoolId;
   const isTeacher = role === UserRole.TEACHER;
-  const isStudent = role === UserRole.STUDENT;
+  const { isMobile, setOpenMobile } = useSidebar();
   const homeHref = isPlatform
     ? "/platform/dashboard"
     : isTeacher
       ? "/teacher/dashboard"
-      : isStudent
-        ? "/student/dashboard"
-        : "/school/dashboard";
+      : "/school/dashboard";
   const subtitle = isPlatform
     ? t("platform")
     : schoolName?.trim() || t("school");
+  const closeMobileSidebar = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
 
   const schoolNavGroups = [
     {
@@ -83,7 +90,7 @@ export function AppSidebar({
         {
           title: t("items.analytics"),
           url: "/school/analytics",
-          icon: <BarChart3Icon />,
+          icon: <BarChartBigIcon />,
         },
         {
           title: t("items.deviceApprovals"),
@@ -103,12 +110,12 @@ export function AppSidebar({
         {
           title: t("items.staff"),
           url: "/school/staff",
-          icon: <UserRoundIcon />,
+          icon: <IdCardLanyardIcon />,
         },
         {
           title: t("items.users"),
           url: "/school/accounts",
-          icon: <ShieldCheckIcon />,
+          icon: <ShieldUserIcon />,
         },
       ],
     },
@@ -138,7 +145,7 @@ export function AppSidebar({
         {
           title: t("items.enrollments"),
           url: "/school/enrollments",
-          icon: <ListChecksIcon />,
+          icon: <HandshakeIcon />,
         },
       ],
     },
@@ -148,17 +155,32 @@ export function AppSidebar({
         {
           title: t("items.timetable"),
           url: "/school/timetable",
-          icon: <CalendarClockIcon />,
+          icon: <CalendarDaysIcon />,
         },
         {
           title: t("items.studentAttendance"),
           url: "/school/attendance",
-          icon: <CalendarDaysIcon />,
+          icon: <ClipboardCheckIcon />,
         },
         {
           title: t("items.staffAttendance"),
           url: "/school/staff-attendance",
           icon: <ClipboardCheckIcon />,
+        },
+        {
+          title: t("items.classRequests"),
+          url: "/school/class-action-requests",
+          icon: <GalleryVerticalEnd />,
+        },
+        {
+          title: t("items.replacementClasses"),
+          url: "/school/replacement-classes",
+          icon: <CalendarSyncIcon />,
+        },
+        {
+          title: t("items.cancelledClasses"),
+          url: "/school/cancelled-classes",
+          icon: <CalendarX2Icon />,
         },
       ],
     },
@@ -179,6 +201,16 @@ export function AppSidebar({
           title: t("items.payroll"),
           url: "/school/payroll",
           icon: <ReceiptIcon />,
+        },
+      ],
+    },
+    {
+      label: t("groups.accounting"),
+      items: [
+        {
+          title: t("items.reporting"),
+          url: "/school/reporting",
+          icon: <FileChartPieIcon />,
         },
       ],
     },
@@ -228,53 +260,10 @@ export function AppSidebar({
           url: "/teacher/student-attendance",
           icon: <CalendarDaysIcon />,
         },
-      ],
-    },
-  ];
-
-  const studentNavGroups = [
-    {
-      label: t("groups.overview"),
-      items: [
         {
-          title: t("items.dashboard"),
-          url: "/student/dashboard",
-          icon: <LayoutDashboardIcon />,
-        },
-        {
-          title: t("items.timetable"),
-          url: "/student/timetable",
-          icon: <CalendarClockIcon />,
-        },
-        {
-          title: t("items.attendance"),
-          url: "/student/attendance",
-          icon: <CalendarDaysIcon />,
-        },
-      ],
-    },
-    {
-      label: t("groups.academics"),
-      items: [
-        {
-          title: t("items.courses"),
-          url: "/student/courses",
-          icon: <BookOpenIcon />,
-        },
-        {
-          title: t("items.results"),
-          url: "/student/results",
-          icon: <AwardIcon />,
-        },
-      ],
-    },
-    {
-      label: t("groups.finance"),
-      items: [
-        {
-          title: t("items.fees"),
-          url: "/student/fees",
-          icon: <DollarSignIcon />,
+          title: "My Requests",
+          url: "/teacher/requests",
+          icon: <GalleryVerticalEnd />,
         },
       ],
     },
@@ -309,7 +298,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href={homeHref}>
+              <Link href={homeHref} onClick={closeMobileSidebar}>
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                   <LayoutDashboardIcon className="size-4" />
                 </div>
@@ -327,8 +316,6 @@ export function AppSidebar({
           <NavMain label="Platform" items={platformNavMain} />
         ) : isTeacher ? (
           <NavMain groups={teacherNavGroups} />
-        ) : isStudent ? (
-          <NavMain groups={studentNavGroups} />
         ) : (
           <NavMain groups={schoolNavGroups} />
         )}
@@ -338,7 +325,6 @@ export function AppSidebar({
           user={user}
           isPlatform={isPlatform}
           isTeacher={isTeacher}
-          isStudent={isStudent}
           isSchoolAdmin={isSchool}
         />
       </SidebarFooter>

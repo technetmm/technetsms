@@ -1,13 +1,17 @@
 "use server";
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { sectionMultiStaffSchema } from "@/lib/validators";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
 import { containsInsensitive } from "@/lib/table-filters";
+import {
+  notifyTeacherSectionAssigned,
+  notifyTeacherSectionUnassigned,
+} from "@/lib/notifications/school-notifications";
 
 export type SectionActionState = {
   status: "idle" | "success" | "error";
@@ -73,7 +77,7 @@ export async function createSection(
   _prevState: SectionActionState,
   formData: FormData,
 ): Promise<SectionActionState> {
-  await requireSchoolAdmin();
+  const session = await requireSchoolAdmin();
   const schoolId = await requireTenantId();
 
   const parsed = parseSectionInput(formData);
@@ -121,6 +125,26 @@ export async function createSection(
 
   revalidateLocalizedPath("/school/sections");
   revalidateLocalizedPath("/school/classes");
+
+  // Fire-and-forget: notify assigned teachers.
+  if (parsed.data.staffIds.length > 0) {
+    const sectionInfo = await prisma.section.findFirst({
+      where: { schoolId, name: parsed.data.name },
+      select: { id: true, name: true, class: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (sectionInfo) {
+      void notifyTeacherSectionAssigned(prisma, {
+        schoolId,
+        actorId: session.user.id,
+        sectionId: sectionInfo.id,
+        sectionName: sectionInfo.name,
+        className: sectionInfo.class.name,
+        staffIds: parsed.data.staffIds,
+      });
+    }
+  }
+
   return {
     status: "success",
     message: "Section created successfully.",
@@ -333,7 +357,7 @@ export async function updateSection(
   _prevState: SectionActionState,
   formData: FormData,
 ): Promise<SectionActionState> {
-  await requireSchoolAdmin();
+  const session = await requireSchoolAdmin();
   const schoolId = await requireTenantId();
 
   const parsed = parseSectionInput(formData);
@@ -344,10 +368,13 @@ export async function updateSection(
     return { status: "error", message: "Section id is required." };
   }
 
-  const [existingSection, tenantCheck] = await Promise.all([
+  const [oldSection, tenantCheck] = await Promise.all([
     prisma.section.findFirst({
       where: { id: parsed.data.id, schoolId },
-      select: { id: true },
+      select: {
+        id: true,
+        staffMappings: { select: { staffId: true } },
+      },
     }),
     validateTenantReferences(
       schoolId,
@@ -356,9 +383,13 @@ export async function updateSection(
     ),
   ]);
 
-  if (!existingSection)
-    return { status: "error", message: "Section not found." };
+  if (!oldSection) return { status: "error", message: "Section not found." };
   if (!tenantCheck.ok) return { status: "error", message: tenantCheck.message };
+
+  const oldStaffIds = oldSection.staffMappings.map((m) => m.staffId);
+  const newStaffIds = parsed.data.staffIds;
+  const removedStaffIds = oldStaffIds.filter((id) => !newStaffIds.includes(id));
+  const addedStaffIds = newStaffIds.filter((id) => !oldStaffIds.includes(id));
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -377,9 +408,9 @@ export async function updateSection(
         where: { sectionId: parsed.data.id as string },
       });
 
-      if (parsed.data.staffIds.length > 0) {
+      if (newStaffIds.length > 0) {
         await tx.sectionStaff.createMany({
-          data: parsed.data.staffIds.map((staffId) => ({
+          data: newStaffIds.map((staffId) => ({
             sectionId: parsed.data.id as string,
             staffId,
           })),
@@ -397,6 +428,38 @@ export async function updateSection(
 
   revalidateLocalizedPath("/school/sections");
   revalidateLocalizedPath("/school/classes");
+
+  const sectionInfo = await prisma.section.findFirst({
+    where: { id: parsed.data.id as string, schoolId },
+    select: { id: true, name: true, class: { select: { name: true } } },
+  });
+
+  if (sectionInfo) {
+    // Fire-and-forget: notify unassigned teachers.
+    for (const staffId of removedStaffIds) {
+      void notifyTeacherSectionUnassigned(prisma, {
+        schoolId,
+        actorId: session.user.id,
+        sectionId: sectionInfo.id,
+        sectionName: sectionInfo.name,
+        className: sectionInfo.class.name,
+        staffId,
+      });
+    }
+
+    // Fire-and-forget: notify newly assigned teachers.
+    if (addedStaffIds.length > 0) {
+      void notifyTeacherSectionAssigned(prisma, {
+        schoolId,
+        actorId: session.user.id,
+        sectionId: sectionInfo.id,
+        sectionName: sectionInfo.name,
+        className: sectionInfo.class.name,
+        staffIds: addedStaffIds,
+      });
+    }
+  }
+
   return {
     status: "success",
     message: "Section updated successfully.",
@@ -408,7 +471,7 @@ export async function assignStaffToSection(
   sectionId: string,
   staffIds: string[],
 ): Promise<SectionActionState> {
-  await requireSchoolAdmin();
+  const session = await requireSchoolAdmin();
   const schoolId = await requireTenantId();
   const uniqueStaffIds = Array.from(new Set(staffIds)).filter(Boolean);
 
@@ -439,6 +502,23 @@ export async function assignStaffToSection(
   });
 
   revalidateLocalizedPath("/school/sections");
+
+  // Fire-and-forget: notify assigned teachers.
+  const sectionInfo = await prisma.section.findFirst({
+    where: { id: sectionId, schoolId },
+    select: { id: true, name: true, class: { select: { name: true } } },
+  });
+  if (sectionInfo) {
+    void notifyTeacherSectionAssigned(prisma, {
+      schoolId,
+      actorId: session.user.id,
+      sectionId: sectionInfo.id,
+      sectionName: sectionInfo.name,
+      className: sectionInfo.class.name,
+      staffIds: uniqueStaffIds,
+    });
+  }
+
   return { status: "success", message: "Staff assigned successfully." };
 }
 
@@ -446,7 +526,7 @@ export async function removeStaffFromSection(
   sectionId: string,
   staffId: string,
 ): Promise<SectionActionState> {
-  await requireSchoolAdmin();
+  const session = await requireSchoolAdmin();
   const schoolId = await requireTenantId();
 
   const relation = await prisma.sectionStaff.findFirst({
@@ -468,6 +548,23 @@ export async function removeStaffFromSection(
   });
 
   revalidateLocalizedPath("/school/sections");
+
+  // Fire-and-forget: notify the unassigned teacher.
+  const sectionInfo = await prisma.section.findFirst({
+    where: { id: sectionId, schoolId },
+    select: { id: true, name: true, class: { select: { name: true } } },
+  });
+  if (sectionInfo) {
+    void notifyTeacherSectionUnassigned(prisma, {
+      schoolId,
+      actorId: session.user.id,
+      sectionId: sectionInfo.id,
+      sectionName: sectionInfo.name,
+      className: sectionInfo.class.name,
+      staffId,
+    });
+  }
+
   return { status: "success", message: "Staff removed from section." };
 }
 

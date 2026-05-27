@@ -3,6 +3,7 @@
 import { getServerAuth } from "@/auth";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import {
+  AttendanceStatus,
   BillingType,
   Currency,
   DiscountType,
@@ -12,7 +13,7 @@ import {
   UserRole,
 } from "@/app/generated/prisma/enums";
 import { Prisma } from "@/app/generated/prisma/client";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { emptyToNull, formDataToObject } from "@/lib/form-utils";
 import {
   enrollmentAttendanceSchema,
@@ -26,12 +27,25 @@ import {
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import {
   buildDueDateForPeriod,
-  calculateDiscountAmount,
+  calculateEnrollmentDiscountAmount,
   getBillingPeriod,
   normalizeBillingDay,
 } from "@/lib/billing";
 import { paginateQuery } from "@/lib/pagination";
 import { containsInsensitive } from "@/lib/table-filters";
+import {
+  getAttendanceClassStateForSectionOnDate,
+  toUtcMidnight,
+} from "@/lib/attendance-schedule";
+import {
+  notifyStudentEnrolled,
+  notifyStudentEnrollmentUpdated,
+  notifyStudentProgressUpdated,
+} from "@/lib/notifications/school-notifications";
+import {
+  correctStudentAttendance,
+  markStudentAttendanceFromLegacyInput,
+} from "@/lib/modules/attendance/services/attendance.service";
 
 export type EnrollmentActionState = {
   status: "idle" | "success" | "error";
@@ -62,6 +76,7 @@ function resolveInvoiceStatus(
   finalAmount: Prisma.Decimal,
   paidAmount: Prisma.Decimal,
 ) {
+  if (finalAmount.lessThanOrEqualTo(0)) return PaymentStatus.PAID;
   if (paidAmount.lessThanOrEqualTo(0)) return PaymentStatus.UNPAID;
   if (paidAmount.greaterThanOrEqualTo(finalAmount)) return PaymentStatus.PAID;
   return PaymentStatus.PARTIAL;
@@ -84,6 +99,7 @@ async function requireEnrollmentActor() {
   return {
     ok: true as const,
     schoolId: session.user.schoolId,
+    userId: session.user.id,
   };
 }
 
@@ -194,6 +210,8 @@ export async function enrollStudent(
               : null,
           discountType: parsedDiscountType,
           discountValue: parsedDiscountValue,
+          focStartDate: parsed.data.focStartDate,
+          focEndDate: parsed.data.focEndDate,
           status: EnrollmentStatus.ACTIVE,
         },
       });
@@ -212,6 +230,15 @@ export async function enrollStudent(
   revalidateLocalizedPath("/school/students");
   revalidateLocalizedPath("/school/payments");
   revalidateLocalizedPath("/school/sections");
+
+  // Fire-and-forget: notify the enrolled student.
+  void notifyStudentEnrolled(prisma, {
+    schoolId,
+    actorId: actor.userId,
+    studentId: parsed.data.studentId,
+    sectionId: parsed.data.sectionId,
+  });
+
   return {
     status: "success",
     message: "Student enrolled successfully.",
@@ -234,12 +261,12 @@ export async function getEnrollments(filters?: {
       ...(filters?.studentId ? { studentId: filters.studentId } : {}),
       ...(filters?.date
         ? {
-            attendance: {
-              some: {
-                date: filters.date,
-              },
+          attendance: {
+            some: {
+              date: filters.date,
             },
-          }
+          },
+        }
         : {}),
     },
     orderBy: [{ createdAt: "desc" }],
@@ -247,6 +274,8 @@ export async function getEnrollments(filters?: {
       id: true,
       status: true,
       enrolledAt: true,
+      focStartDate: true,
+      focEndDate: true,
       student: {
         select: {
           id: true,
@@ -343,6 +372,8 @@ export async function getPaginatedEnrollments({
           id: true,
           status: true,
           enrolledAt: true,
+          focStartDate: true,
+          focEndDate: true,
           student: {
             select: {
               id: true,
@@ -472,6 +503,8 @@ export async function getEnrollmentEditFormOptions(id: string) {
           status: true,
           discountType: true,
           discountValue: true,
+          focStartDate: true,
+          focEndDate: true,
           student: { select: { id: true, name: true } },
           section: {
             select: {
@@ -524,6 +557,8 @@ export async function getEnrollmentEditFormOptions(id: string) {
       status: enrollment.status,
       discountType: enrollment.discountType,
       discountValue: enrollment.discountValue.toString(),
+      focStartDate: enrollment.focStartDate,
+      focEndDate: enrollment.focEndDate,
       student: enrollment.student,
       sectionLabel: `${enrollment.section.class.name} • ${enrollment.section.name}`,
       billingType: enrollment.section.class.billingType,
@@ -532,7 +567,7 @@ export async function getEnrollmentEditFormOptions(id: string) {
       const baseEnrolledCount = enrolledMap.get(section.id) ?? 0;
       const adjustedEnrolledCount =
         enrollment.status === EnrollmentStatus.ACTIVE &&
-        enrollment.sectionId === section.id
+          enrollment.sectionId === section.id
           ? Math.max(0, baseEnrolledCount - 1)
           : baseEnrolledCount;
       const isFull = adjustedEnrolledCount >= section.capacity;
@@ -556,8 +591,11 @@ export async function updateEnrollment(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
-  await requireSchoolAdminAccess();
-  const schoolId = await requireTenant();
+  const actor = await requireEnrollmentActor();
+  if (!actor.ok) {
+    return { status: "error", message: actor.message, msgID: Date.now() };
+  }
+  const schoolId = actor.schoolId;
 
   const raw = formDataToObject(formData);
   const parsed = enrollmentUpdateSchema.safeParse(raw);
@@ -599,6 +637,22 @@ export async function updateEnrollment(
 
   revalidateLocalizedPath("/school/enrollments");
   revalidateLocalizedPath("/school/sections");
+
+  // Fire-and-forget: notify the student about status change.
+  void notifyStudentEnrollmentUpdated(prisma, {
+    schoolId,
+    actorId: actor.userId,
+    enrollmentId: parsed.data.id,
+    studentId:
+      (
+        await prisma.enrollment.findFirst({
+          where: { id: parsed.data.id, schoolId },
+          select: { studentId: true },
+        })
+      )?.studentId ?? "",
+    newStatus: parsed.data.status,
+  });
+
   return {
     status: "success",
     message: "Enrollment updated.",
@@ -684,8 +738,11 @@ export async function updateEnrollmentDetails(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
-  await requireSchoolAdminAccess();
-  const schoolId = await requireTenant();
+  const actor = await requireEnrollmentActor();
+  if (!actor.ok) {
+    return { status: "error", message: actor.message, msgID: Date.now() };
+  }
+  const schoolId = actor.schoolId;
 
   const raw = formDataToObject(formData);
   const parsed = enrollmentDetailsUpdateSchema.safeParse(raw);
@@ -788,13 +845,21 @@ export async function updateEnrollmentDetails(
       const enrollmentPeriod = getBillingPeriod(parsed.data.enrolledAt);
       const parsedDiscountType = parsed.data.discountType as DiscountType;
       const parsedDiscountValue = new Prisma.Decimal(parsed.data.discountValue);
+      const focStartDate = parsed.data.focStartDate;
+      const focEndDate = parsed.data.focStartDate
+        ? parsed.data.focEndDate
+        : null;
       const originalAmount = new Prisma.Decimal(targetSection.fee).div(
         targetSection.capacity,
       );
-      const discount = calculateDiscountAmount({
+      const discount = calculateEnrollmentDiscountAmount({
         originalAmount,
         discountType: parsedDiscountType,
         discountValue: parsedDiscountValue,
+        focStartDate,
+        focEndDate,
+        billingYear: enrollmentPeriod.billingYear,
+        billingMonth: enrollmentPeriod.billingMonth,
       });
       const finalAmount = originalAmount.sub(discount);
 
@@ -807,6 +872,8 @@ export async function updateEnrollmentDetails(
           status: parsed.data.status,
           discountType: parsedDiscountType,
           discountValue: parsedDiscountValue,
+          focStartDate,
+          focEndDate,
           billingType,
           billingDayOfMonth,
           monthlyBillingActive: billingType === BillingType.MONTHLY,
@@ -838,10 +905,10 @@ export async function updateEnrollmentDetails(
         const dueDate =
           billingType === BillingType.MONTHLY
             ? buildDueDateForPeriod({
-                billingYear: enrollmentPeriod.billingYear,
-                billingMonth: enrollmentPeriod.billingMonth,
-                billingDayOfMonth,
-              })
+              billingYear: enrollmentPeriod.billingYear,
+              billingMonth: enrollmentPeriod.billingMonth,
+              billingDayOfMonth,
+            })
             : getDefaultDueDate();
 
         const dueDatePeriod = getBillingPeriod(dueDate);
@@ -882,6 +949,16 @@ export async function updateEnrollmentDetails(
   revalidateLocalizedPath("/school/invoices");
   revalidateLocalizedPath("/school/payments");
   revalidateLocalizedPath("/school/analytics");
+
+  // Fire-and-forget: notify the student about the enrollment update.
+  void notifyStudentEnrollmentUpdated(prisma, {
+    schoolId,
+    actorId: actor.userId,
+    enrollmentId: parsed.data.id,
+    studentId: parsed.data.studentId,
+    newStatus: parsed.data.status,
+  });
+
   return {
     status: "success",
     message: "Enrollment details updated.",
@@ -927,6 +1004,32 @@ export async function markAttendance(
     };
   }
 
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: parsed.data.sectionId,
+    date: parsed.data.date,
+  });
+
+  if (!classState.canMarkAttendance) {
+    return {
+      status: "error",
+      message:
+        "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
+      msgID: Date.now(),
+    };
+  }
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
+      msgID: Date.now(),
+    };
+  }
+
   const existingAttendance = await prisma.attendance.findFirst({
     where: {
       enrollmentId: enrollment.id,
@@ -944,26 +1047,14 @@ export async function markAttendance(
   }
 
   try {
-    await prisma.attendance.upsert({
-      where: {
-        enrollmentId_date: {
-          enrollmentId: enrollment.id,
-          date: parsed.data.date,
-        },
-      },
-      create: {
-        schoolId,
-        enrollmentId: enrollment.id,
-        date: parsed.data.date,
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
-      update: {
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
+    await markStudentAttendanceFromLegacyInput(prisma, {
+      schoolId,
+      studentId: parsed.data.studentId,
+      sectionId: parsed.data.sectionId,
+      date: parsed.data.date,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      actorId: session?.user?.id,
     });
   } catch {
     return {
@@ -995,11 +1086,11 @@ export async function getAttendanceRecords(filters?: {
       ...(filters?.date ? { date: filters.date } : {}),
       ...(filters?.sectionId || filters?.studentId
         ? {
-            enrollment: {
-              ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
-              ...(filters.studentId ? { studentId: filters.studentId } : {}),
-            },
-          }
+          enrollment: {
+            ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
+            ...(filters.studentId ? { studentId: filters.studentId } : {}),
+          },
+        }
         : {}),
     },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -1064,24 +1155,10 @@ export async function deleteStudentAttendance(
     };
   }
 
-  try {
-    await prisma.attendance.delete({
-      where: { id: attendanceId },
-    });
-  } catch {
-    return {
-      status: "error",
-      message: "Unable to delete student attendance.",
-      msgID: Date.now(),
-    };
-  }
-
-  revalidateLocalizedPath("/school/attendance");
-  revalidateLocalizedPath("/school/enrollments");
-  revalidateLocalizedPath("/school/analytics");
   return {
-    status: "success",
-    message: "Student attendance deleted successfully.",
+    status: "error",
+    message:
+      "Attendance history is immutable. Edit the record to create an audited correction.",
     msgID: Date.now(),
   };
 }
@@ -1090,7 +1167,7 @@ export async function getStudentAttendanceEditData(id: string) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
-  return prisma.attendance.findFirst({
+  const attendance = await prisma.attendance.findFirst({
     where: { id, schoolId },
     select: {
       id: true,
@@ -1117,6 +1194,19 @@ export async function getStudentAttendanceEditData(id: string) {
       },
     },
   });
+
+  if (!attendance) return null;
+
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: attendance.enrollment.section.id,
+    date: attendance.date,
+  });
+
+  return {
+    ...attendance,
+    requiresLeaveStatus: classState.requiresLeaveStatus,
+  };
 }
 
 export async function updateStudentAttendance(
@@ -1139,7 +1229,15 @@ export async function updateStudentAttendance(
 
   const existing = await prisma.attendance.findFirst({
     where: { id: parsed.data.id, schoolId },
-    select: { id: true },
+    select: {
+      id: true,
+      date: true,
+      enrollment: {
+        select: {
+          sectionId: true,
+        },
+      },
+    },
   });
   if (!existing) {
     return {
@@ -1149,15 +1247,32 @@ export async function updateStudentAttendance(
     };
   }
 
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: existing.enrollment.sectionId,
+    date: existing.date,
+  });
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
+      msgID: Date.now(),
+    };
+  }
+
   try {
-    await prisma.attendance.update({
-      where: { id: parsed.data.id },
-      data: {
-        status: parsed.data.status,
-        remark: parsed.data.remark ?? null,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      },
-    } as any);
+    await correctStudentAttendance(prisma, {
+      schoolId,
+      attendanceId: parsed.data.id,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      reason: parsed.data.remark,
+      actorId: session?.user?.id,
+    });
   } catch {
     return {
       status: "error",
@@ -1208,19 +1323,19 @@ export async function getPaginatedAttendanceRecords({
     ...(filters?.date ? { date: filters.date } : {}),
     ...(filters?.dateFrom || filters?.dateTo
       ? {
-          date: {
-            ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
-            ...(filters.dateTo ? { lte: filters.dateTo } : {}),
-          },
-        }
+        date: {
+          ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
+          ...(filters.dateTo ? { lte: filters.dateTo } : {}),
+        },
+      }
       : {}),
     ...(filters?.sectionId || filters?.studentId
       ? {
-          enrollment: {
-            ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
-            ...(filters.studentId ? { studentId: filters.studentId } : {}),
-          },
-        }
+        enrollment: {
+          ...(filters.sectionId ? { sectionId: filters.sectionId } : {}),
+          ...(filters.studentId ? { studentId: filters.studentId } : {}),
+        },
+      }
       : {}),
   };
 
@@ -1283,8 +1398,11 @@ export async function updateProgress(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
-  await requireSchoolAdminAccess();
-  const schoolId = await requireTenant();
+  const actor = await requireEnrollmentActor();
+  if (!actor.ok) {
+    return { status: "error", message: actor.message, msgID: Date.now() };
+  }
+  const schoolId = actor.schoolId;
 
   const raw = formDataToObject(formData);
   const parsed = enrollmentProgressSchema.safeParse({
@@ -1336,6 +1454,16 @@ export async function updateProgress(
   }
 
   revalidateLocalizedPath("/school/enrollments");
+
+  // Fire-and-forget: notify the student about progress update.
+  void notifyStudentProgressUpdated(prisma, {
+    schoolId,
+    actorId: actor.userId,
+    enrollmentId: parsed.data.enrollmentId,
+    progress: parsed.data.progress,
+    remark: parsed.data.remark ?? "-",
+  });
+
   return { status: "success", message: "Progress updated.", msgID: Date.now() };
 }
 
@@ -1369,6 +1497,55 @@ export async function getSectionsByStudentId(studentId: string) {
   );
 }
 
+export async function getSectionsByStudentAndDate(
+  studentId: string,
+  dateInput: string,
+) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+
+  if (!studentId || !dateInput) return [];
+  const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
+  if (Number.isNaN(targetDate.getTime())) return [];
+
+  const sections = await prisma.section.findMany({
+    where: {
+      schoolId,
+      enrollments: {
+        some: {
+          studentId,
+          status: "ACTIVE",
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const eligible = await Promise.all(
+    sections.map(async (section) => {
+      const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+        schoolId,
+        sectionId: section.id,
+        date: targetDate,
+      });
+      return classState.canMarkAttendance
+        ? { ...section, requiresLeaveStatus: classState.requiresLeaveStatus }
+        : null;
+    }),
+  );
+
+  return eligible.filter(
+    (
+      section,
+    ): section is { id: string; name: string; requiresLeaveStatus: boolean } =>
+      Boolean(section),
+  );
+}
+
 export async function getEnrolledStudents() {
   const schoolId = await requireTenant();
 
@@ -1386,6 +1563,7 @@ export async function getEnrolledStudents() {
       id: true,
       name: true,
     },
+    orderBy: { name: 'asc' }
   });
 
   return studnets;

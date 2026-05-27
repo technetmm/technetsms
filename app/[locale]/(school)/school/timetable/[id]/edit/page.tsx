@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma/client";
-import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
+import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { PageHeader } from "@/components/shared/page-header";
 import { TimetableForm } from "@/components/timetable/timetable-form";
-import { updateTimetableSlot } from "@/app/(school)/school/timetable/actions";
+import {
+  getAssignedStaffs,
+  getTimetableById,
+  updateTimetableSlot,
+} from "@/app/(school)/school/timetable/actions";
 
 export default async function EditTimetablePage({
   params,
@@ -13,7 +16,6 @@ export default async function EditTimetablePage({
   searchParams: Promise<{ returnTo?: string }>;
 }) {
   await requireSchoolAdminAccess();
-  const schoolId = await requireTenant();
   const { id } = await params;
   const query = await searchParams;
   const returnTo =
@@ -21,29 +23,9 @@ export default async function EditTimetablePage({
       ? query.returnTo
       : "/school/timetable";
 
-  const [slot, staff, sections] = await Promise.all([
-    prisma.timetable.findFirst({
-      where: { id, schoolId },
-      select: {
-        id: true,
-        staffId: true,
-        sectionId: true,
-        dayOfWeek: true,
-        startTime: true,
-        endTime: true,
-        room: true,
-      },
-    }),
-    prisma.staff.findMany({
-      where: { schoolId },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
-    prisma.section.findMany({
-      where: { schoolId },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, class: { select: { name: true } } },
-    }),
+  const [slot, staff] = await Promise.all([
+    getTimetableById(id),
+    getAssignedStaffs(),
   ]);
 
   if (!slot) notFound();

@@ -53,6 +53,15 @@ enum StaffStatus {
   TERMINATED
 }
 
+enum SalaryRateType {
+  PER_SECTION
+  PER_HOUR
+  PER_DAY
+  PER_WEEK
+  PER_MONTH
+  PER_YEAR
+}
+
 enum ClassType {
   ONE_ON_ONE
   PRIVATE
@@ -75,6 +84,35 @@ enum AttendanceStatus {
   ABSENT
   LATE
   LEAVE
+}
+
+enum ClassSessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum ClassSessionSource {
+  TIMETABLE
+  REPLACEMENT
+  MAKEUP
+  MANUAL
+  LEGACY_BACKFILL
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  GENERATED
+  APPROVED
+  PAID
+  VOIDED
+}
+
+enum AttendanceCorrectionTarget {
+  STUDENT
+  STAFF
 }
 
 enum PaymentStatus {
@@ -123,6 +161,20 @@ enum LoginApprovalStatus {
   CONSUMED
 }
 
+enum ClassActionType {
+  CANCEL
+  UNDO_CANCEL
+  REPLACEMENT
+  UPDATE_REPLACEMENT
+  DELETE_REPLACEMENT
+}
+
+enum ClassActionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                     String    @id @default(cuid())
   name                   String?
@@ -154,6 +206,13 @@ model User {
   pushSubscriptions     PushSubscription[]
   attendanceCreated     Attendance[]
   staffAttendanceCreated StaffAttendance[]
+  classCancellationsCreated TimetableCancellation[] @relation("TimetableCancellationCancelledBy")
+  replacementClassesCreated ReplacementClass[] @relation("ReplacementClassCreatedBy")
+  classSessionsCreated     ClassSession[]
+  payrollRunsGenerated     PayrollRun[]
+  attendanceCorrections    AttendanceCorrection[]
+  classActionRequests       ClassActionRequest[]    @relation("ClassActionRequestedBy")
+  classActionReviews        ClassActionRequest[]    @relation("ClassActionReviewedBy")
 }
 
 model Tenant {
@@ -186,8 +245,15 @@ model Tenant {
   branches           Branch[]
   auditLogs          AuditLog[]
   timetables         Timetable[]
+  timetableCancellations TimetableCancellation[]
+  replacementClasses  ReplacementClass[]
+  classSessions       ClassSession[]
+  attendanceCorrections AttendanceCorrection[]
   payrolls           Payroll[]
   payrollAdjustments PayrollAdjustment[]
+  payrollRuns         PayrollRun[]
+  payrollSnapshots    PayrollSnapshot[]
+  classActionRequests ClassActionRequest[]
 }
 
 model Branch {
@@ -202,6 +268,7 @@ model Branch {
   students Student[]
   staff    Staff[]
   sections Section[]
+  classSessions ClassSession[]
 
   @@unique([schoolId, name])
   @@index([schoolId])
@@ -242,7 +309,9 @@ model Staff {
   status         StaffStatus   @default(ACTIVE)
   yearOfService  Int?
   remark         String?
-  ratePerHour    Decimal       @default(0)
+  salaryRateType SalaryRateType @default(PER_HOUR)
+  salaryCurrency Currency       @default(USD)
+  salaryRate     Decimal       @default(0)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -252,7 +321,11 @@ model Staff {
   sections       SectionStaff[]
   attendanceLogs StaffAttendance[]
   timetables     Timetable[]
+  replacementClasses ReplacementClass[]
+  scheduledClassSessions ClassSession[] @relation("ClassSessionScheduledStaff")
+  actualClassSessions    ClassSession[] @relation("ClassSessionActualStaff")
   payrolls       Payroll[]
+  payrollSnapshots PayrollSnapshot[]
 
   @@index([schoolId])
 }
@@ -354,6 +427,7 @@ model StaffAttendance {
   schoolId  String
   staffId   String
   sectionId String
+  classSessionId String?
   date      DateTime
   status    AttendanceStatus
   remark    String?          @db.Text
@@ -364,12 +438,15 @@ model StaffAttendance {
   tenant  Tenant  @relation(fields: [schoolId], references: [id])
   staff   Staff   @relation(fields: [staffId], references: [id])
   section Section @relation(fields: [sectionId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
   createdBy User?   @relation(fields: [createdById], references: [id])
 
   @@unique([staffId, sectionId, date])
+  @@unique([classSessionId, staffId])
   @@index([schoolId])
   @@index([staffId, date])
   @@index([sectionId, date])
+  @@index([classSessionId])
   @@index([createdById])
 }
 
@@ -382,16 +459,113 @@ model Timetable {
   startTime String
   endTime   String
   room      String?
+  remark    String?   @db.Text
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
   tenant  Tenant  @relation(fields: [schoolId], references: [id])
   section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  cancellations TimetableCancellation[]
+  replacementClasses ReplacementClass[]
+  classSessions ClassSession[]
+  classActionRequests ClassActionRequest[]
 
   @@index([schoolId])
   @@index([staffId, dayOfWeek])
   @@index([sectionId, dayOfWeek])
+  @@index([schoolId, effectiveFrom, effectiveTo])
+}
+
+
+model TimetableCancellation {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  cancelDate       DateTime
+  reason           String?  @db.Text
+  cancelledByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant      Tenant    @relation(fields: [schoolId], references: [id])
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  cancelledBy User?     @relation("TimetableCancellationCancelledBy", fields: [cancelledByUserId], references: [id])
+
+  @@unique([timetableId, cancelDate])
+  @@index([schoolId, cancelDate])
+  @@index([cancelledByUserId])
+}
+
+model ReplacementClass {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  sectionId        String
+  staffId          String
+  originalDate     DateTime
+  replacementDate  DateTime
+  startTime        String
+  endTime          String
+  room             String?
+  remark           String?  @db.Text
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [schoolId], references: [id])
+  timetable Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  section   Section   @relation(fields: [sectionId], references: [id])
+  staff     Staff     @relation(fields: [staffId], references: [id])
+  createdBy User?     @relation("ReplacementClassCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@unique([timetableId, originalDate])
+  @@index([schoolId, replacementDate])
+  @@index([staffId])
+  @@index([replacementDate])
+}
+
+model ClassSession {
+  id                 String             @id @default(cuid())
+  schoolId           String
+  branchId           String?
+  timetableId        String?
+  sectionId          String
+  scheduledStaffId   String
+  actualStaffId      String?
+  sessionDate        DateTime
+  startAt            DateTime
+  endAt              DateTime
+  status             ClassSessionStatus @default(SCHEDULED)
+  source             ClassSessionSource @default(TIMETABLE)
+  cancellationReason String?            @db.Text
+  completedAt        DateTime?
+  lockedAt           DateTime?
+  createdById        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  tenant          Tenant       @relation(fields: [schoolId], references: [id])
+  branch          Branch?      @relation(fields: [branchId], references: [id])
+  timetable       Timetable?   @relation(fields: [timetableId], references: [id], onDelete: SetNull)
+  section         Section      @relation(fields: [sectionId], references: [id])
+  scheduledStaff  Staff        @relation("ClassSessionScheduledStaff", fields: [scheduledStaffId], references: [id])
+  actualStaff     Staff?       @relation("ClassSessionActualStaff", fields: [actualStaffId], references: [id])
+  createdBy       User?        @relation(fields: [createdById], references: [id])
+  attendance      Attendance[]
+  staffAttendance StaffAttendance[]
+  payrollSnapshots PayrollSnapshot[]
+  attendanceCorrections AttendanceCorrection[]
+
+  @@unique([schoolId, timetableId, sessionDate, source])
+  @@index([schoolId, sessionDate])
+  @@index([schoolId, status, startAt])
+  @@index([sectionId, sessionDate])
+  @@index([scheduledStaffId, sessionDate])
+  @@index([actualStaffId, sessionDate])
+  @@index([timetableId])
 }
 
 model Payroll {
@@ -412,6 +586,54 @@ model Payroll {
   @@index([schoolId])
   @@index([staffId])
   @@index([month])
+}
+
+model PayrollRun {
+  id                String           @id @default(cuid())
+  schoolId          String
+  month             DateTime
+  status            PayrollRunStatus @default(GENERATED)
+  totalHours        Decimal          @default(0)
+  totalAmount       Decimal          @default(0)
+  generatedByUserId String?
+  generatedAt       DateTime         @default(now())
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  tenant      Tenant            @relation(fields: [schoolId], references: [id])
+  generatedBy User?             @relation(fields: [generatedByUserId], references: [id])
+  snapshots   PayrollSnapshot[]
+
+  @@unique([schoolId, month])
+  @@index([schoolId, status])
+  @@index([month])
+  @@index([generatedByUserId])
+}
+
+model PayrollSnapshot {
+  id             String         @id @default(cuid())
+  schoolId       String
+  payrollRunId   String
+  staffId        String
+  classSessionId String?
+  hours          Decimal        @default(0)
+  rateType       SalaryRateType
+  rate           Decimal        @default(0)
+  amount         Decimal        @default(0)
+  currency       Currency
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+
+  tenant       Tenant        @relation(fields: [schoolId], references: [id])
+  payrollRun   PayrollRun    @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  staff        Staff         @relation(fields: [staffId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+
+  @@unique([payrollRunId, staffId, classSessionId])
+  @@index([schoolId])
+  @@index([payrollRunId])
+  @@index([staffId])
+  @@index([classSessionId])
 }
 
 model PayrollAdjustment {
@@ -444,11 +666,12 @@ model Section {
   class           Class             @relation(fields: [classId], references: [id])
   branch          Branch?           @relation(fields: [branchId], references: [id])
   tenant          Tenant            @relation(fields: [schoolId], references: [id])
-  scheduleSlots   SectionSchedule[]
   enrollments     Enrollment[]
   staffAttendance StaffAttendance[]
   staffMappings   SectionStaff[]
   timetables      Timetable[]
+  replacementClasses ReplacementClass[]
+  classSessions   ClassSession[]
 
   @@index([schoolId])
 }
@@ -468,21 +691,6 @@ model SectionStaff {
   @@index([staffId])
 }
 
-model SectionSchedule {
-  id        String    @id @default(cuid())
-  sectionId String
-  dayOfWeek DayOfWeek
-  startTime String
-  endTime   String
-  room      String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-
-  section Section @relation(fields: [sectionId], references: [id])
-
-  @@index([sectionId, dayOfWeek])
-}
-
 model Enrollment {
   id                   String           @id @default(cuid())
   schoolId             String
@@ -495,6 +703,8 @@ model Enrollment {
   monthlyStartMonth    Int?
   discountType         DiscountType     @default(NONE)
   discountValue        Decimal          @default(0)
+  focStartDate         DateTime?
+  focEndDate           DateTime?
   enrolledAt           DateTime         @default(now())
   status               EnrollmentStatus @default(ACTIVE)
   createdAt            DateTime         @default(now())
@@ -515,6 +725,7 @@ model Attendance {
   id           String           @id @default(cuid())
   schoolId     String
   enrollmentId String
+  classSessionId String?
   date         DateTime
   status       AttendanceStatus
   remark       String?          @db.Text
@@ -524,12 +735,39 @@ model Attendance {
 
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   tenant     Tenant     @relation(fields: [schoolId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
   createdBy  User?      @relation(fields: [createdById], references: [id])
 
   @@unique([enrollmentId, date])
+  @@unique([classSessionId, enrollmentId])
   @@index([schoolId, date])
   @@index([enrollmentId])
+  @@index([classSessionId])
   @@index([createdById])
+}
+
+model AttendanceCorrection {
+  id                String                     @id @default(cuid())
+  schoolId          String
+  classSessionId    String?
+  target            AttendanceCorrectionTarget
+  attendanceId      String?
+  staffAttendanceId String?
+  previousStatus    AttendanceStatus?
+  newStatus         AttendanceStatus
+  reason            String?                    @db.Text
+  correctedByUserId String?
+  createdAt         DateTime                   @default(now())
+
+  tenant       Tenant        @relation(fields: [schoolId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+  correctedBy  User?         @relation(fields: [correctedByUserId], references: [id])
+
+  @@index([schoolId, createdAt])
+  @@index([classSessionId])
+  @@index([attendanceId])
+  @@index([staffAttendanceId])
+  @@index([correctedByUserId])
 }
 
 model Progress {
@@ -559,6 +797,7 @@ model Invoice {
   billingMonth   Int?
   originalAmount Decimal
   discount       Decimal       @default(0)
+  oneTimeDiscount Decimal       @default(0)
   finalAmount    Decimal
   paidAmount     Decimal       @default(0)
   status         PaymentStatus @default(UNPAID)
@@ -713,9 +952,7 @@ model Notification {
 model PushSubscription {
   id        String   @id @default(cuid())
   userId    String
-  endpoint  String   @unique
-  p256dh    String
-  auth      String
+  token     String   @unique
   userAgent String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -723,4 +960,45 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model ClassActionRequest {
+  id               String            @id @default(cuid())
+  schoolId         String
+  type             ClassActionType
+  status           ClassActionStatus @default(PENDING)
+
+  // Common fields
+  timetableId      String
+  reason           String?           @db.Text
+
+  // Specific to CANCEL / UNDO_CANCEL
+  cancelDate       DateTime?
+
+  // Specific to REPLACEMENT / DELETE_REPLACEMENT
+  originalDate     DateTime?
+  replacementDate  DateTime?
+  startTime        String?
+  endTime          String?
+  room             String?
+
+  // For DELETE_REPLACEMENT/UPDATE (if we store the id of the target replacement class)
+  replacementClassId String?
+
+  requestedByUserId String
+  reviewedByUserId  String?
+  reviewRemark      String?           @db.Text
+  reviewedAt       DateTime?
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  tenant           Tenant            @relation(fields: [schoolId], references: [id])
+  timetable        Timetable         @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  requestedBy      User              @relation("ClassActionRequestedBy", fields: [requestedByUserId], references: [id])
+  reviewedBy       User?             @relation("ClassActionReviewedBy", fields: [reviewedByUserId], references: [id])
+
+  @@index([schoolId, status])
+  @@index([requestedByUserId])
+  @@index([timetableId])
 }

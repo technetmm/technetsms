@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   markAttendance,
-  getSectionsByStudentId,
+  getSectionsByStudentAndDate,
   type EnrollmentActionState,
 } from "@/app/(school)/school/enrollments/actions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +43,7 @@ const initialState: EnrollmentActionState = { status: "idle" };
 type Option = {
   id: string;
   name: string;
+  requiresLeaveStatus?: boolean;
 };
 
 export function EnrollmentAttendanceForm({
@@ -63,16 +64,25 @@ export function EnrollmentAttendanceForm({
   const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
   const [selectedStatus, setSelectedStatus] =
     useState<AttendanceStatus>("PRESENT");
+  const [selectedSectionId, setSelectedSectionId] = useState("");
 
   const [filteredSections, setFilteredSections] = useState<Option[]>([]);
   const [remarkLength, setRemarkLength] = useState<number>(0);
   const lastHandledKeyRef = useRef<string>("");
+  const selectedSection = filteredSections.find(
+    (section) => section.id === selectedSectionId,
+  );
+  const isCancelledOnlyClass = Boolean(selectedSection?.requiresLeaveStatus);
+  const displayedStatus = isCancelledOnlyClass
+    ? AttendanceStatus.LEAVE
+    : selectedStatus;
 
   const resetForm = useCallback(() => {
     setRemarkLength(0);
     setSelectedStudent(null);
     setSelectedDate(defaultDate);
     setFilteredSections([]);
+    setSelectedSectionId("");
     setSelectedStatus("PRESENT");
   }, [defaultDate]);
 
@@ -90,19 +100,22 @@ export function EnrollmentAttendanceForm({
 
       try {
         // Fetch sections from backend based on student ID
-        const studentSections = await getSectionsByStudentId(
+        const studentSections = await getSectionsByStudentAndDate(
           selectedStudent.id,
+          selectedDate,
         );
 
         setFilteredSections(studentSections);
+        setSelectedSectionId("");
       } catch (error) {
         console.error("Error fetching sections:", error);
         setFilteredSections([]);
+        setSelectedSectionId("");
       }
     };
 
     filterSections();
-  }, [selectedStudent?.id, selectedStudent]);
+  }, [selectedStudent?.id, selectedStudent, selectedDate]);
 
   useEffect(() => {
     if (state.status === "idle") return;
@@ -158,25 +171,6 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="formSectionId">{t("section")}</Label>
-            <NativeSelect
-              name="sectionId"
-              id="formSectionId"
-              disabled={!selectedStudent || filteredSections.length === 0}
-              className="w-full"
-            >
-              <NativeSelectOption value="">
-                {t("selectSection")}
-              </NativeSelectOption>
-              {filteredSections.map((section) => (
-                <NativeSelectOption key={section.id} value={section.id}>
-                  {section.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div className="grid gap-2">
             <Label htmlFor="formDate">{t("date")}</Label>
             <Input
               id="formDate"
@@ -190,13 +184,42 @@ export function EnrollmentAttendanceForm({
           </div>
 
           <div className="grid gap-2">
+            <Label htmlFor="formSectionId">{t("section")}</Label>
+            <NativeSelect
+              name="sectionId"
+              id="formSectionId"
+              disabled={!selectedStudent || filteredSections.length === 0}
+              className="w-full"
+              value={selectedSectionId}
+              onChange={(event) => setSelectedSectionId(event.target.value)}
+            >
+              <NativeSelectOption value="">
+                {t("selectSection")}
+              </NativeSelectOption>
+              {filteredSections.map((section) => (
+                <NativeSelectOption key={section.id} value={section.id}>
+                  {section.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+
+          <div className="grid gap-2">
             <Label htmlFor="formStatus">{t("status")}</Label>
+            {isCancelledOnlyClass ? (
+              <input
+                type="hidden"
+                name="status"
+                value={AttendanceStatus.LEAVE}
+              />
+            ) : null}
             <Select
-              name="status"
-              value={selectedStatus}
+              name={isCancelledOnlyClass ? undefined : "status"}
+              value={displayedStatus}
               onValueChange={(value) =>
                 setSelectedStatus(value as AttendanceStatus)
               }
+              disabled={isCancelledOnlyClass}
             >
               <SelectTrigger id="formStatus" className="w-full">
                 <SelectValue placeholder={t("selectStatus")} />

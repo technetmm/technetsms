@@ -102,48 +102,6 @@ Environment-specific profiles:
 - Production migrate env (`.env.migrate`): `pnpm db:prod:*`
 - UAT migrate env (`.env.migrate.uat`): `pnpm db:uat:*`
 
-## Docker Compose Stack
-
-Production-like stack in `docker-compose.yml` includes:
-- App (`Next.js standalone`)
-- PostgreSQL
-- Redis
-- NGINX reverse proxy
-- Prometheus + Grafana
-- Elasticsearch + Logstash + Kibana
-
-Useful commands:
-
-```bash
-docker compose up -d
-docker compose logs -f
-docker compose down
-docker compose --profile tools run --rm migrate
-```
-
-Development hot-reload overlay:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
-## Kubernetes
-
-Manifests are in `k8s/`:
-- `namespace.yaml`
-- `configmap.yaml`
-- `secret.example.yaml`
-- `app-deployment.yaml`
-- `app-service.yaml`
-- `ingress.yaml`
-- `hpa.yaml`
-
-Apply:
-
-```bash
-kubectl apply -f k8s/
-```
-
 ## Deployment Notes (Vercel + Supabase)
 
 - App deploy target: Vercel
@@ -161,19 +119,27 @@ kubectl apply -f k8s/
 - `lib/`: domain logic, auth, billing, exports, jobs
 - `prisma/`: schema, migrations, seed script
 - `docs/`: documentation artifacts (including ERD)
-- `infra/` and `k8s/`: ops and deployment configs
 
 ## Push Reminder Dispatch
 
-Teacher timetable push reminders are dispatched via:
+Teacher and student timetable push reminders are dispatched via:
 
 `POST /api/push/teacher-reminders`
+
+Background worker (Inngest) endpoint:
+
+`/api/inngest`
 
 Required header:
 
 - `x-cron-secret: <PUSH_REMINDER_CRON_SECRET>`
 
 Run this endpoint every minute from your scheduler/cron service.
+
+With Inngest enabled:
+- `teacher-reminder-cron` runs every minute for teacher and student timetable reminders.
+- `monthly-invoice-cron` runs hourly and creates monthly invoices when the due-date gate is reached.
+- `monthly-payroll-cron` runs at 00:10 UTC on day 1 and generates payroll for the previous month.
 
 ## Current Data Model Scope
 

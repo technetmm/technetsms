@@ -228,6 +228,8 @@
   "VerifyEmailPage": {
     "title": "သင့် အီးမေးလ် ကို အတည်ပြုပါ",
     "description": "သင့်အကောင့်ကို ဖွင့်ရန် အီးမေလ် သို့ ပို့ထားသော ဂဏန်း 6 လုံး code ကို ထည့်ပါ။",
+    "emailChangeTitle": "သင့်အီးမေးလ်အသစ်ကို အတည်ပြုပါ",
+    "emailChangeDescription": "အီးမေးလ်ပြောင်းလဲမှုကို ပြီးမြောက်စေရန် သင့်အီးမေးလ်အသစ်သို့ ပို့ထားသော ဂဏန်း 6 လုံး code ကို ထည့်ပါ။",
     "alreadyVerified": "အတည်ပြုပြီးပြီလား?",
     "signIn": "အကောင့်ဝင်မည်"
   },
@@ -271,7 +273,8 @@
       "schedule": "အချိန်ဇယား",
       "finance": "ငွေကြေး",
       "tools": "ကိရိယာများ",
-      "account": "အကောင့်"
+      "account": "အကောင့်",
+      "accounting": "ငွေစာရင်း"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -299,7 +302,11 @@
       "fees": "ကျောင်းခ",
       "notifications": "အကြောင်းကြားချက်များ",
       "downloads": "ဒေါင်းလုပ်များ",
-      "settings": "ဆက်တင်များ"
+      "settings": "ဆက်တင်များ",
+      "reporting": "အစီရင်ခံစာများ",
+      "classRequests": "အတန်းအစား တောင်းဆိုချက်များ",
+      "replacementClasses": "အစားထိုးအတန်းများ",
+      "cancelledClasses": "ပျက်ထားသောအတန်းများ"
     }
   },
   "NavUser": {
@@ -448,68 +455,6 @@
       "changePassword": "Change password"
     }
   },
-  "StudentSettingsOverview": {
-    "title": "ဆက်တင်များ",
-    "description": "သင့်ပရိုဖိုင်၊ preference နှင့် security settings များကို စီမံပါ။",
-    "actions": {
-      "securityStatus": "Security status",
-      "enable2fa": "Enable 2FA"
-    },
-    "overview": {
-      "title": "ဆက်တင် အကျဉ်းချုပ်",
-      "description": "ပြင်ဆင်လိုသော section ကို တိုက်ရိုက်သွားပါ။"
-    },
-    "profilePhoto": {
-      "title": "ပရိုဖိုင်ဓာတ်ပုံ",
-      "description": "သင့်ပရိုဖိုင်ပုံကို တင်ရန် သို့မဟုတ် ဖယ်ရှားရန်။"
-    },
-    "theme": {
-      "title": "အပြင်အဆင်",
-      "description": "အလင်း၊ မှောင် သို့မဟုတ် စနစ်အသွင်အပြင်အကြား ပြောင်းပါ။"
-    },
-    "email": {
-      "title": "အီးမေးလ်",
-      "description": "အကောင့်ဝင်ရန် အသုံးပြုသော အီးမေးလ်ကို ပြင်ဆင်ပါ။"
-    },
-    "password": {
-      "title": "စကားဝှက်",
-      "description": "သင့်အကောင့် စကားဝှက်ကို လုံခြုံစွာ ပြောင်းပါ။"
-    },
-    "twoFactorAuth": {
-      "title": "နှစ်ဆင့်အတည်ပြုခြင်း",
-      "description": "နှစ်ဆင့်အတည်ပြုခြင်းကို ဖွင့်/ပိတ် ပြုလုပ်ပါ။"
-    },
-    "security": {
-      "title": "လုံခြုံရေး",
-      "description": "လုံခြုံရေးအခြေအနေနှင့် sessions များကို ပြန်လည်စစ်ဆေးပါ။"
-    },
-    "language": {
-      "title": "ဘာသာစကား",
-      "description": "Dashboard တစ်လျှောက် အသုံးပြုမည့် ဘာသာစကားကို ရွေးပါ။"
-    },
-    "securitySnapshot": {
-      "title": "Security snapshot",
-      "description": "သင့်ကာကွယ်မှုအခြေအနေကို ပြန်လည်သုံးသပ်ပါ။",
-      "recommended": "Recommended",
-      "good": "Good",
-      "reviewSecurity": "Review security",
-      "twoFactor": {
-        "title": "Two-factor auth",
-        "description": "အတည်ပြုခြင်း အဆင့်တစ်ဆင့် ထပ်ထည့်ပါ။"
-      },
-      "password": {
-        "title": "Password",
-        "description": "လုံခြုံရေးအတွက် ပုံမှန် update လုပ်ထားသည်။"
-      }
-    },
-    "quickUpdates": {
-      "title": "Quick updates",
-      "description": "အများဆုံးအသုံးပြုသော account ပြောင်းလဲမှုများ။",
-      "updateProfilePhoto": "Update profile photo",
-      "changeEmail": "Change email",
-      "changePassword": "Change password"
-    }
-  },
   "TeacherSite": {
     "sections": {
       "title": "ကျွန်ုပ်၏ Sections",
@@ -622,108 +567,6 @@
       }
     }
   },
-  "StudentDashboard": {
-    "title": "ကျောင်းသား Dashboard",
-    "profileNotLinked": {
-      "title": "ကျောင်းသား Dashboard",
-      "description": "သင့်ကျောင်းသားပရိုဖိုင်ကို မချိတ်ဆက်ရသေးပါ။ ကျောင်း admin ကို ဆက်သွယ်ပါ။"
-    },
-    "stats": {
-      "activeEnrollments": "လက်ရှိ အပ်နှံမှုများ",
-      "attendanceRecords": "တက်ရောက်မှုမှတ်တမ်းများ",
-      "pendingInvoices": "မပေးသေးသော Invoice များ"
-    },
-    "welcome": {
-      "title": "ကြိုဆိုပါသည်, {name}",
-      "description": "ဤ dashboard သည် ဖတ်ရှုရန်သာဖြစ်သည်။ သင့်အချိန်ဇယား၊ တက်ရောက်မှု၊ ကြေးနှင့် တိုးတက်မှုများကို ကြည့်ရှုနိုင်သည်။"
-    },
-    "sections": {
-      "title": "ကျွန်ုပ်၏ Sections",
-      "empty": "သင်မည်သည့် section တွင်မှ အပ်နှံထားခြင်းမရှိပါ။",
-      "notAvailable": "မရှိပါ",
-      "columns": {
-        "section": "Section",
-        "class": "အတန်း",
-        "teacher": "ဆရာ/မ",
-        "capacity": "ဦးရေ",
-        "enrolled": "အပ်နှံရက်",
-        "actions": "လုပ်ဆောင်ချက်များ"
-      },
-      "actions": {
-        "view": "ကြည့်ရှုရန်"
-      }
-    },
-    "timetable": {
-      "title": "ကျွန်ုပ်၏ အချိန်ဇယား",
-      "empty": "သင်အပ်နှံထားသော sections အတွက် အချိန်ဇယားမရှိပါ။",
-      "noRoom": "အခန်းမရှိ",
-      "columns": {
-        "time": "အချိန်",
-        "section": "Section",
-        "class": "အတန်း",
-        "teacher": "ဆရာ/မ",
-        "room": "အခန်း"
-      },
-      "days": {
-        "monday": "တနင်္လာ",
-        "tuesday": "အင်္ဂါ",
-        "wednesday": "ဗုဒ္ဓဟူး",
-        "thursday": "ကြာသပတေး",
-        "friday": "သောကြာ",
-        "saturday": "စနေ",
-        "sunday": "တနင်္ဂလာ"
-      }
-    },
-    "sectionDetails": {
-      "backToDashboard": "Dashboard သို့ ပြန်သွားမည်",
-      "sectionInfo": {
-        "title": "Section အချက်အလက်",
-        "class": "အတန်း",
-        "capacity": "ဦးရေ",
-        "room": "အခန်း",
-        "meetingLink": "Meeting Link",
-        "joinMeeting": "Meeting ဝင်မည်",
-        "branch": "ဌာန",
-        "enrolledSince": "အပ်နှံထားသည့်နေ့"
-      },
-      "schedule": {
-        "title": "အချိန်ဇယား",
-        "empty": "ဤ section အတွက် အချိန်ဇယားမရှိပါ။",
-        "noRoom": "အခန်းမရှိ",
-        "columns": {
-          "day": "နေ့",
-          "time": "အချိန်",
-          "teacher": "ဆရာ/မ",
-          "room": "အခန်း"
-        },
-        "days": {
-          "mon": "တနင်္လာ",
-          "tue": "အင်္ဂါ",
-          "wed": "ဗုဒ္ဓဟူး",
-          "thu": "ကြာသပတေး",
-          "fri": "သောကြာ",
-          "sat": "စနေ",
-          "sun": "တနင်္ဂလာ",
-          "monday": "တနင်္လာ",
-          "tuesday": "အင်္ဂါ",
-          "wednesday": "ဗုဒ္ဓဟူး",
-          "thursday": "ကြာသပတေး",
-          "friday": "သောကြာ",
-          "saturday": "စနေ",
-          "sunday": "တနင်္ဂလာ"
-        }
-      },
-      "teachers": {
-        "title": "ဆရာ/မများ",
-        "empty": "ဤ section တွင် ဆရာ/မများ မသတ်မှတ်ထားပါ။"
-      },
-      "classmates": {
-        "title": "အတန်းဖော်များ",
-        "total": "ကျောင်းသား {count} ဦး",
-        "you": "ကျွန်ုပ်"
-      }
-    }
-  },
   "TeacherDashboard": {
     "title": "ဆရာ Dashboard",
     "profileNotLinked": {
@@ -746,7 +589,9 @@
     "stats": {
       "totalStudents": "ကျောင်းသားစုစုပေါင်း",
       "activeClasses": "လက်ရှိဖွင့်ထားသော အတန်းများ",
-      "monthlyRevenue": "လစဉ် ဝင်ငွေ"
+      "monthlyRevenue": "လစဉ် ဝင်ငွေ",
+      "activeStaff": "တာဝန်ထမ်းဆောင်နေသော ဝန်ထမ်း",
+      "unpaidInvoicesHint": "မပေးချေရသေးသော Invoice {count} ခု ရှိသည်"
     },
     "charts": {
       "monthlyRevenue": "လစဉ် ဝင်ငွေ"
@@ -757,8 +602,32 @@
       "avgAttendance": "ပျမ်းမျှတက်ရောက်မှုနှုန်း: 92%",
       "pendingInvoices": "ဒီလ မပေးသေးသော Invoice: 14"
     },
+    "todaySchedule": {
+      "title": "ယနေ့ သင်ကြားရေးအချိန်ဇယား",
+      "empty": "ယနေ့အတွက် အတန်းချိန် မရှိသေးပါ။",
+      "room": "အခန်း {room}",
+      "now": "လက်ရှိ",
+      "upcoming": "မကြာမီ",
+      "finished": "ပြီးဆုံး",
+      "replacement": "အစားထိုးအတန်း",
+      "openLink": "လင့်ခ် ဖွင့်မည်",
+      "viewSectionDetails": "Section အသေးစိတ်ကြည့်မည်"
+    },
     "deviceApprovals": {
       "title": "ဝန်ထမ်းနှင့် ကျောင်းသား Device အတည်ပြုရန် တောင်းဆိုမှုများ"
+    },
+    "operations": {
+      "title": "လုပ်ငန်းလည်ပတ်မှု အခြေအနေ",
+      "unpaidInvoices": "မပေးချေရသေးသော Invoice: {count}",
+      "recentAdmissions": "မကြာသေးမီ Enrollment: {count}",
+      "noAdmissions": "မကြာသေးမီ Enrollment မရှိသေးပါ။"
+    },
+    "quickActions": {
+      "title": "အမြန်လုပ်ဆောင်ရန်",
+      "addStudent": "ကျောင်းသားအသစ်ထည့်မည်",
+      "enrollStudent": "Enrollment ပြုလုပ်မည်",
+      "manageInvoices": "Invoice များ စီမံမည်",
+      "takeAttendance": "တက်ရောက်မှု မှတ်မည်"
     },
     "pagination": {
       "showing": "{total} ခုထဲမှ {start}-{end} ကို ပြသနေသည်",
@@ -905,18 +774,63 @@
   },
   "AnalyticsPage": {
     "charts": {
-      "attendanceTrend": "တက်ရောက်မှု လမ်းကြောင်း (30 ရက်)"
+      "attendanceTrend": "တက်ရောက်မှု လမ်းကြောင်း (30 ရက်)",
+      "monthlyRevenue": "လစဉ် ဝင်ငွေ"
     },
     "stats": {
       "attendanceRate": "တက်ရောက်မှုနှုန်း",
       "present": "တက်ရောက်",
       "absent": "ပျက်ကွက်",
-      "lateLeave": "နောက်ကျ / ခွင့်"
+      "lateLeave": "နောက်ကျ / ခွင့်",
+      "activeStudents": "Active ကျောင်းသားများ",
+      "activeStudentsHint": "လက်ရှိ active အဖြစ် သတ်မှတ်ထားသော ကျောင်းသားများ။",
+      "activeEnrollments": "Active အပ်နှံမှုများ",
+      "activeEnrollmentsHint": "Active ဖြစ်နေသော section အပ်နှံမှုများ။",
+      "activeSections": "Section များ",
+      "activeSectionsHint": "ဤကျောင်းရှိ section များ။",
+      "activeStaff": "Active ဝန်ထမ်းများ",
+      "activeStaffHint": "လက်ရှိ တာဝန်ထမ်းဆောင်နေသော ဝန်ထမ်းများ။"
+    },
+    "statusMix": {
+      "title": "တက်ရောက်မှု အချိုး",
+      "present": "တက်ရောက်",
+      "absent": "ပျက်ကွက်",
+      "late": "နောက်ကျ",
+      "leave": "ခွင့်"
+    },
+    "sections": {
+      "title": "တက်ရောက်မှု အကောင်းဆုံး Section များ",
+      "recorded": "မှတ်တမ်း {count} ခု",
+      "empty": "Section များအတွက် တက်ရောက်မှုမှတ်တမ်း မရှိသေးပါ။"
+    },
+    "attention": {
+      "title": "သတိပြုရန်",
+      "absenceRate": "ပျက်ကွက်",
+      "lateRate": "နောက်ကျ",
+      "records": "မှတ်တမ်းများ",
+      "score": "{count} မှတ်",
+      "breakdown": "ပျက်ကွက် {absent} / နောက်ကျ {late} / ခွင့် {leave}",
+      "empty": "ရွေးချယ်ထားသောကာလအတွင်း ပျက်ကွက် သို့မဟုတ် နောက်ကျ pattern မရှိပါ။"
+    },
+    "teachers": {
+      "title": "ဆရာ Data",
+      "hours": "{count} နာရီ",
+      "columns": {
+        "name": "ဆရာ",
+        "sections": "Section များ",
+        "dayHours": "တစ်ရက် နာရီ",
+        "weekHours": "တစ်ပတ် နာရီ",
+        "monthHours": "တစ်လ နာရီ",
+        "salary": "လစာ",
+        "attendance": "တက်ရောက်မှု"
+      },
+      "empty": "Active ဆရာ မရှိသေးပါ။"
     },
     "notes": {
       "title": "မှတ်ချက်များ",
       "item1": "Count တွင် ရွေးချယ်ထားသော tenant ၏ section အားလုံး ပါဝင်သည်။",
-      "item2": "Trend သည် မှတ်တမ်းရှိသော နောက်ဆုံးရက် 30 ကို ပြသသည်။"
+      "item2": "Trend သည် မှတ်တမ်းရှိသော နောက်ဆုံးရက် 30 ကို ပြသသည်။",
+      "item3": "သတိပြုရန်စာရင်းတွင် ပျက်ကွက်မှုကို နောက်ကျခြင်း သို့မဟုတ် ခွင့်ထက် ပိုမိုအလေးပေးတွက်ထားသည်။"
     }
   },
   "DeviceApprovalsPage": {
@@ -1190,12 +1104,32 @@
       "create": {
         "title": "ဘာသာရပ်အသစ် ဖန်တီးမည်",
         "description": "ဘာသာရပ်အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "ဘာသာရပ်များသို့ ပန်ကန်"
+        "back": "ဘာသာရပ်များသို့ ပန်ကန်",
+        "form": {
+          "nameLabel": "ဘာသာရပ်အမည်",
+          "namePlaceholder": "အင်္ဂလိ",
+          "createButton": "ဘာသာရပ်အသစ်ထည့်မည်",
+          "createLoading": "ဖန်တီးနေသည်...",
+          "editButton": "ပြောင်းလဲမှုများမည်",
+          "editLoading": "သိမ်းနေသည်...",
+          "saveError": "ဘာသာရပ်ကို မသိမ်းနိုင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ"
+        }
       },
       "edit": {
         "title": "ဘာသာရပ် အချက်အလက် ပြင်ဆင်မည်",
         "description": "ဘာသာရပ်အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "ဘာသာရပ်အမည်",
+          "namePlaceholder": "အင်္ဂလိ",
+          "createButton": "ဘာသာရပ်အသစ်ထည့်မည်",
+          "createLoading": "ဖန်တီးနေသည်...",
+          "editButton": "ပြောင်းလဲမှုများမည်",
+          "editLoading": "သိမ်းနေသည်...",
+          "saveError": "ဘာသာရပ်ကို မသိမ်းနိုင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ"
+        }
       },
       "table": {
         "columns": {
@@ -1240,12 +1174,34 @@
       "create": {
         "title": "သင်တန်းအသစ်တစ်ခု ထည့်မည်",
         "description": "သင်တန်း အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "သင်တန်းအမည်",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "ဘာသာရပ်",
+          "subjectPlaceholder": "ဘာသာရပ်ကို ရွေးပါ...",
+          "button": "သင်တန်းအသစ်ထည့်မည်",
+          "loading": "ဖန်တီးနေသည်...",
+          "saveError": "သင်တန်းကို ထည့်ရန် မအောင်မြင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ",
+          "noItemsFound": "မတွေ့ပါ။"
+        }
       },
       "edit": {
         "title": "သင်တန်း ပြင်ဆင်မည်",
         "description": "သင်တန်း အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "သင်တန်းအမည်",
+          "namePlaceholder": "English 101",
+          "subjectLabel": "ဘာသာရပ်",
+          "subjectPlaceholder": "ဘာသာရပ်ကို ရွေးပါ...",
+          "button": "သင်တန်းအသစ်ထည့်မည်",
+          "loading": "ဖန်တီးနေသည်...",
+          "saveError": "သင်တန်းကို သိမ်းရန် မအောင်မြင်ပါ။",
+          "saveSuccess": "သိမ်းပြီးပါပြီ",
+          "noItemsFound": "မတွေ့ပါ။"
+        }
       },
       "table": {
         "columns": {
@@ -1283,12 +1239,40 @@
       "create": {
         "title": "အတန်းအသစ် ဖန်တီးမည်",
         "description": "အတန်း အသစ်တစ်ခု ထည့်ပါ။",
-        "back": "အတန်းများသို့ ပန်ကန်"
+        "back": "အတန်းများသို့ ပန်ကန်",
+        "form": {
+          "nameLabel": "အတန်းအမည်",
+          "namePlaceholder": "English 101",
+          "course": "သင်တန်း",
+          "coursePlaceholder": "သင်တန်းကို ရွေးပါ...",
+          "fee": "သင်တန်းကြေး",
+          "classType": "အတန်းအမျိုးအစား",
+          "billingType": "သင်တန်းကြေးပေးသည့် အမျိုးအစား",
+          "billingTypePlaceholder": "သင်တန်းကြေးပေးသည့် အမျိုးအစားကို ရွေးပါ...",
+          "programType": "အစီအစဉ်အမျိုးအစား",
+          "submitButton": "ပြင်ဆင်မည်",
+          "submitButtonLoading": "ဖန်တီးနေသည်...",
+          "noItemsFound": "မရှိပါ။"
+        }
       },
       "edit": {
         "title": "အတန်း ပြင်ဆင်မည်",
         "description": "အတန်း အချက်အလက်များကို ပြင်ဆင်ပါ။",
-        "back": "နောက်သို့ ပြန်သွားမည်"
+        "back": "နောက်သို့ ပြန်သွားမည်",
+        "form": {
+          "nameLabel": "အတန်းအမည်",
+          "namePlaceholder": "English 101",
+          "course": "သင်တန်း",
+          "coursePlaceholder": "သင်တန်းကို ရွေးပါ...",
+          "fee": "သင်တန်းကြေး",
+          "classType": "အတန်းအမျိုးအစား",
+          "billingType": "သင်တန်းကြေးပေးသည့် အမျိုးအစား",
+          "billingTypePlaceholder": "သင်တန်းကြေးပေးသည့် အမျိုးအစားကို ရွေးပါ...",
+          "programType": "အစီအစဉ်အမျိုးအစား",
+          "submitButton": "ပြင်ဆင်မည်",
+          "submitButtonLoading": "ဖန်တီးနေသည်...",
+          "noItemsFound": "မရှိပါ။"
+        }
       },
       "filters": {
         "search": "ရှာဖွေရန်",
@@ -1445,6 +1429,7 @@
           "section": "Section",
           "status": "အခြေအနေ",
           "enrolledDate": "စာရင်းသွင်းသည့်နေ့",
+          "foc": "FOC",
           "autoInvoice": "အလိုအလျောက် Invoice",
           "progress": "တိုးတက်မှု",
           "actions": "လုပ်ဆောင်ရန်"
@@ -1458,6 +1443,7 @@
           "due": "ပေးရမည့်နေ့"
         },
         "notAvailable": "-",
+        "focPermanent": "အမြဲတမ်း",
         "empty": "Enrollment မရှိသေးပါ။"
       },
       "rowActions": {
@@ -1503,6 +1489,7 @@
         "title": "အချိန်ဇယား",
         "description": "တစ်ပတ်စာ အချိန်ဇယားများကို စီမံပြီး ဝန်ထမ်းအချိန်တိုက်မိမှုများကို ကာကွယ်ပါ။",
         "new": "Slot ဖန်တီးမည်",
+        "newReplacement": "အစားထိုးအတန်းများ ဖန်တီးမည်",
         "filters": "Filter များ",
         "activeTimetable": {
           "title": "လက်ရှိ အချိန်ဇယား",
@@ -1587,6 +1574,7 @@
           "section": "Section",
           "meetingLink": "Meeting Link",
           "room": "အခန်း",
+          "remark": "မှတ်ချက်",
           "actions": "လုပ်ဆောင်ရန်"
         },
         "days": {
@@ -1667,7 +1655,32 @@
           "late": "နောက်ကျ",
           "leave": "ခွင့်"
         },
-        "leave": "ခွင့်"
+        "dateFrom": "စတင်ရက်",
+        "dateTo": "ဆုံးရက်"
+      },
+      "table": {
+        "columns": {
+          "date": "ရက်စွဲ",
+          "student": "ကျောင်းသား",
+          "section": "Section",
+          "status": "အခြေအနေ",
+          "remark": "မှတ်ချက်",
+          "createdBy": "ဖန်တီးသူ",
+          "actions": "လုပ်ဆောင်ချက်များ"
+        },
+        "statusOptions": {
+          "present": "တက်",
+          "absent": "ပျက်ကွက်",
+          "late": "နောက်ကျ",
+          "leave": "ခွင့်"
+        },
+        "delete": {
+          "title": "တက်ရောက်မှု ဖျက်မည်",
+          "description": "ဤတက်ရောက်မှု မှတ်တမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား? ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+          "cancel": "ပယ်ဖျက်မည်",
+          "confirm": "ဖျက်မည်"
+        },
+        "empty": "တက်ရောက်မှု မှတ်တမ်း မရှိသေးပါ။"
       },
       "delete": {
         "title": "တက်ရောက်မှု ဖျက်မည်",
@@ -1780,10 +1793,28 @@
             "paid": "ပေးပြီး"
           },
           "actions": {
+            "more": "လုပ်ဆောင်ချက်များ",
             "view": "ကြည့်မည်",
-            "downloadPdf": "PDF ဒေါင်းလုဒ်"
+            "downloadInvoice": "Invoice ဒေါင်းလုဒ်",
+            "downloadReceipt": "Receipt ဒေါင်းလုဒ်",
+            "downloadPdfEnglish": "PDF ဒေါင်းလုဒ် (English)",
+            "downloadPdfMyanmar": "PDF ဒေါင်းလုဒ် (မြန်မာ)"
           },
           "empty": "Invoice မရှိသေးပါ။"
+        }
+      },
+      "delete": {
+        "button": "ဖျက်မည်",
+        "loading": "ဖျက်နေသည်...",
+        "confirm": {
+          "title": "Invoice ဖျက်မလား?",
+          "description": "{studentName} အတွက် invoice {invoiceId} ကို payments နှင့် refunds အပါအဝင် အပြီးအပိုင် ဖျက်ပါမည်။ ဤလုပ်ငန်းကို ပြန်ဖျက်၍ မရပါ။",
+          "cancel": "မလုပ်ဆောင်ပါ",
+          "confirm": "ဖျက်မည်"
+        },
+        "messages": {
+          "deleted": "Invoice ကို ဖျက်ပြီးပါပြီ။",
+          "deleteFailed": "Invoice ကို ဖျက်ရန် မအောင်မြင်ပါ။"
         }
       },
       "filters": {
@@ -2038,11 +2069,13 @@
     },
     "buttons": {
       "submit": "Update Email",
-      "updating": "Updating..."
+      "updating": "Updating...",
+      "sending": "ပို့နေသည်..."
     },
     "messages": {
       "updated": "Email updated",
-      "updateFailed": "Email ကို update မလုပ်နိုင်ပါ"
+      "updateFailed": "Email ကို update မလုပ်နိုင်ပါ",
+      "verificationSent": "သင့် email အသစ်သို့ verification code ပို့ပြီးပါပြီ"
     }
   },
   "SettingsChangePasswordForm": {
@@ -2210,7 +2243,13 @@
       "schoolOwnerOnly": "School owner admin သာ school info ကို update လုပ်နိုင်ပါသည်။",
       "schoolContextNotFound": "School context မတွေ့ပါ။",
       "invalidSchoolSlug": "မှန်ကန်သော school slug ကို ထည့်ပါ။",
-      "slugTaken": "Slug ကို အသုံးပြုပြီးသား ဖြစ်သည်။"
+      "slugTaken": "Slug ကို အသုံးပြုပြီးသား ဖြစ်သည်။",
+      "emailSendFailed": "Verification email ကို ပို့နိုင်မည် မဟုတ်ပါ။",
+      "codeLength": "Verification code သည် ဂဏန်း 6 လုံး ဖြစ်ရမည်။",
+      "codeMissing": "Verification code မတွေ့ပါ။",
+      "codeExpired": "Verification code သက်တမ်းကုန်ဆုံးပါပြီ။",
+      "codeInvalid": "Verification code မမှန်ကန်ပါ။",
+      "cooldown": "အခြား code တောင်းဆိုမီ ခဏစောင့်ပါ။"
     },
     "success": {
       "profilePhotoUpdated": "Profile photo updated",
@@ -2220,7 +2259,9 @@
       "twoFactorDisabled": "2FA disabled.",
       "emailUpdated": "Email ကို အောင်မြင်စွာ update လုပ်ပြီးပါပြီ။",
       "passwordUpdated": "Password ကို အောင်မြင်စွာ update လုပ်ပြီးပါပြီ။",
-      "schoolProfileUpdated": "School profile updated."
+      "schoolProfileUpdated": "School profile updated.",
+      "emailChangeVerificationSent": "သင့် email အသစ်သို့ verification code ပို့ပြီးပါပြီ။",
+      "verificationCodeResent": "Verification code ကို အောင်မြင်စွာ ပြန်ပို့ပြီးပါပြီ။"
     }
   },
   "Notifications": {
@@ -2278,21 +2319,127 @@
     "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
     "goDashboard": "Dashboard သို့ သွားမည်"
   },
-  "StudentTimetable": {
-    "title": "ကျွန်ုပ်၏ အချိန်ဇယား"
-  },
-  "StudentCourses": {
-    "title": "ကျွန်ုပ်၏ သင်တန်းများ"
-  },
-  "StudentResults": {
-    "title": "ကျွန်ုပ်၏ ရလဒ်များ"
-  },
-  "StudentFees": {
-    "title": "ကျွန်ုပ်၏ ကျောင်းခ"
-  },
   "ForbiddenPage": {
     "title": "ခွင့်ပြုချက် မရှိပါ",
     "description": "ဤစာမျက်နှာကို ဝင်ရောက်ကြည့်ရှုရန် သင့်တွင် ခွင့်ပြုချက် မရှိပါ။",
     "goDashboard": "Dashboard သို့ သွားမည်"
+  },
+  "StudentForm": {
+    "personalInfo": {
+      "title": "ကိုယ်ရေးအချက်အလက်",
+      "fullName": {
+        "label": "အပြည့်အစုံအမည်",
+        "placeholder": "ကျောင်းသားအမည်"
+      },
+      "otherName": {
+        "label": "အခြားအမည် (မြန်မာ)",
+        "placeholder": "မြန်မာအမည်"
+      },
+      "gender": {
+        "label": "ကျား/မ",
+        "placeholder": "ကျား/မ ရွေးပါ",
+        "male": "ကျား",
+        "female": "မ",
+        "other": "အခြား"
+      },
+      "dateOfBirth": {
+        "label": "မွေးနေ့"
+      },
+      "admissionDate": {
+        "label": "တက်ရောက်သည့်နေ့"
+      }
+    },
+    "parentInfo": {
+      "title": "မိဘအချက်အလက်",
+      "fatherName": {
+        "label": "အဖအမည်",
+        "placeholder": "အဖအမည်"
+      },
+      "motherName": {
+        "label": "အမိအမည်",
+        "placeholder": "အမိအမည်"
+      }
+    },
+    "contactInfo": {
+      "title": "ဆက်သွယ်ရေးအချက်အလက်",
+      "phone": {
+        "label": "ဖုန်း",
+        "placeholder": "09xxxxxxxx"
+      },
+      "address": {
+        "label": "လိပ်စာ",
+        "placeholder": "လိပ်စာ"
+      }
+    },
+    "status": {
+      "title": "အခြေအနေ",
+      "label": "အခြေအနေ",
+      "placeholder": "အခြေအနေ ရွေးပါ",
+      "active": "တက်လက်ရှိသော",
+      "inactive": "ရပ်နားသော",
+      "graduated": "ဘွဲ့ရပြီးသော"
+    },
+    "account": {
+      "title": "အကောင့် (ရွေးချယ်ခွင့်)",
+      "createAccountLabel": "ချိတ်ဆက်ထားသော အသုံးပြုသူအကောင့် ဖန်တီးမည်",
+      "hasAccountMessage": "ချိတ်ဆက်ထားသော ကျောင်းသားအကောင့်ဝင်ရန် email ကို အပ်ဒိတ်လုပ်ပါ။ စကားဝှက်ပြောင်းလဲမှုကို သီးခြားစီမံပါသည်။",
+      "noAccountMessage": "ဤကျောင်းသားတွင် ချိတ်ဆက်ထားသော အကောင့် မရှိပါ။ အကောင့်တစ်ခု ဖန်တီးရန် email နှင့် စကားဝှက်ကို ထည့်ပါ။",
+      "email": {
+        "label": "အီးမေးလ်"
+      },
+      "password": {
+        "label": "စကားဝှက်"
+      }
+    },
+    "buttons": {
+      "createStudent": "ကျောင်းသား ဖန်တီးမည်",
+      "saveChanges": "ပြောင်းလဲမှုများ သိမ်းဆည်းမည်",
+      "creating": "ဖန်တီးနေသည်...",
+      "saving": "သိမ်းဆည်းနေသည်..."
+    },
+    "messages": {
+      "studentSaved": "ကျောင်းသား သိမ်းဆည်းပြီးပါပြီ",
+      "unableToSave": "ကျောင်းသားကို သိမ်းဆည်း၍ မရပါ"
+    }
+  },
+  "StudentDetail": {
+    "title": "ကျောင်းသားပရိုဖိုင်အချက်အလက်",
+    "edit": "ပြင်ဆင်မည်",
+    "personal": {
+      "title": "ကိုယ်ရေး",
+      "otherName": "အခြားအမည် (မြန်မာ)",
+      "gender": "ကျား/မ",
+      "dateOfBirth": "မွေးနေ့",
+      "admissionDate": "တက်ရောက်သည့်နေ့",
+      "status": "အခြေအနေ"
+    },
+    "parents": {
+      "title": "မိဘ",
+      "father": "အဖ",
+      "mother": "အမိ"
+    },
+    "contact": {
+      "title": "ဆက်သွယ်ရေး",
+      "phone": "ဖုန်း",
+      "address": "လိပ်စာ"
+    }
+  },
+  "ReportingPage": {
+    "title": "အစီရင်ခံစာများ",
+    "description": "ကျောင်း၏ အစီရင်ခံစာများကို ကြည့်ရှုပါ။",
+    "reports": {
+      "staffAttendance": {
+        "title": "ဝန်ထမ်း တက်ရောက်မှု အစီရင်ခံစာ",
+        "description": "ဝန်ထမ်းများ၏ တက်ရောက်မှု အစီရင်ခံစာများကို ကြည့်ရှုပါ။"
+      },
+      "studentAttendance": {
+        "title": "ကျောင်းသား တက်ရောက်မှု အစီရင်ခံစာ",
+        "description": "ကျောင်းသားများ၏ တက်ရောက်မှု အစီရင်ခံစာများကို ကြည့်ရှုပါ။"
+      },
+      "studentTimetable": {
+        "title": "ကျောင်းသား အချိန်ဇယား",
+        "description": "ကျောင်းသားတစ်ဦးချင်းစီ၏ အပတ်စဉ် အချိန်ဇယားကို ကြည့်ရှုပါ။"
+      }
+    }
   }
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { formDataToObject } from "@/lib/form-utils";
 import { classCreateSchema } from "@/lib/validators";
 import { requireSchoolAdmin } from "@/lib/permissions";

@@ -1,8 +1,9 @@
 "use server";
 
 import { getServerAuth } from "@/auth";
+import { AttendanceStatus } from "@/app/generated/prisma/enums";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { formDataToObject } from "@/lib/form-utils";
 import { paginateQuery } from "@/lib/pagination";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
@@ -11,6 +12,15 @@ import {
   attendanceUpdateSchema,
 } from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
+import {
+  getAttendanceClassStateForSectionOnDate,
+  toUtcMidnight,
+} from "@/lib/attendance-schedule";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
+import {
+  correctStaffAttendance,
+  markStaffAttendanceFromLegacyInput,
+} from "@/lib/modules/attendance/services/attendance.service";
 
 export type StaffAttendanceActionState = {
   status: "idle" | "success" | "error";
@@ -177,6 +187,33 @@ export async function markStaffAttendance(
     };
   }
 
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: parsed.data.sectionId,
+    staffId: parsed.data.staffId,
+    date: parsed.data.date,
+  });
+
+  if (!classState.canMarkAttendance) {
+    return {
+      status: "error",
+      message:
+        "Attendance cannot be marked for this date because the class is cancelled and no replacement class is scheduled.",
+      msgID: Date.now(),
+    };
+  }
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
+      msgID: Date.now(),
+    };
+  }
+
   const existingAttendance = await prisma.staffAttendance.findFirst({
     where: {
       staffId: parsed.data.staffId,
@@ -195,28 +232,14 @@ export async function markStaffAttendance(
   }
 
   try {
-    await prisma.staffAttendance.upsert({
-      where: {
-        staffId_sectionId_date: {
-          staffId: parsed.data.staffId,
-          sectionId: parsed.data.sectionId,
-          date: parsed.data.date,
-        },
-      },
-      create: {
-        schoolId,
-        staffId: parsed.data.staffId,
-        sectionId: parsed.data.sectionId,
-        date: parsed.data.date,
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
-      update: {
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
+    await markStaffAttendanceFromLegacyInput(prisma, {
+      schoolId,
+      staffId: parsed.data.staffId,
+      sectionId: parsed.data.sectionId,
+      date: parsed.data.date,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      actorId: session?.user?.id,
     });
   } catch {
     return {
@@ -244,8 +267,10 @@ export async function getSectionsByStaffAndDay(
   // Get timetables for this staff on the specified day of week
   const timetables = await prisma.timetable.findMany({
     where: {
+      schoolId,
       staffId,
       dayOfWeek: dayOfWeek as any, // Cast to any to handle enum type
+      ...activeTimetableWhereForDate(new Date()),
     },
     select: {
       sectionId: true,
@@ -272,6 +297,55 @@ export async function getSectionsByStaffAndDay(
   });
 
   return sections;
+}
+
+export async function getSectionsByStaffAndDate(
+  staffId: string,
+  dateInput: string,
+) {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  if (!staffId || !dateInput) return [];
+
+  const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
+  if (Number.isNaN(targetDate.getTime())) return [];
+
+  const sections = await prisma.section.findMany({
+    where: {
+      schoolId,
+      staffMappings: {
+        some: {
+          staffId,
+        },
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const eligible = await Promise.all(
+    sections.map(async (section) => {
+      const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+        schoolId,
+        sectionId: section.id,
+        staffId,
+        date: targetDate,
+      });
+      return classState.canMarkAttendance
+        ? { ...section, requiresLeaveStatus: classState.requiresLeaveStatus }
+        : null;
+    }),
+  );
+
+  return eligible.filter(
+    (
+      section,
+    ): section is { id: string; name: string; requiresLeaveStatus: boolean } =>
+      Boolean(section),
+  );
 }
 
 export async function deleteStaffAttendance(
@@ -307,22 +381,10 @@ export async function deleteStaffAttendance(
     };
   }
 
-  try {
-    await prisma.staffAttendance.delete({
-      where: { id: attendanceId },
-    });
-  } catch {
-    return {
-      status: "error",
-      message: "Unable to delete staff attendance.",
-      msgID: Date.now(),
-    };
-  }
-
-  revalidateLocalizedPath("/school/staff-attendance");
   return {
-    status: "success",
-    message: "Staff attendance deleted successfully.",
+    status: "error",
+    message:
+      "Attendance history is immutable. Edit the record to create an audited correction.",
     msgID: Date.now(),
   };
 }
@@ -342,6 +404,7 @@ export async function getAssignedStaffs() {
       id: true,
       name: true,
     },
+    orderBy: { name: 'asc' }
   });
 
   return staff;
@@ -351,7 +414,7 @@ export async function getStaffAttendanceEditData(id: string) {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
-  return prisma.staffAttendance.findFirst({
+  const attendance = await prisma.staffAttendance.findFirst({
     where: { id, schoolId },
     select: {
       id: true,
@@ -374,6 +437,20 @@ export async function getStaffAttendanceEditData(id: string) {
       },
     },
   });
+
+  if (!attendance) return null;
+
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: attendance.section.id,
+    staffId: attendance.staff.id,
+    date: attendance.date,
+  });
+
+  return {
+    ...attendance,
+    requiresLeaveStatus: classState.requiresLeaveStatus,
+  };
 }
 
 export async function updateStaffAttendance(
@@ -396,7 +473,7 @@ export async function updateStaffAttendance(
 
   const existing = await prisma.staffAttendance.findFirst({
     where: { id: parsed.data.id, schoolId },
-    select: { id: true },
+    select: { id: true, staffId: true, sectionId: true, date: true },
   });
   if (!existing) {
     return {
@@ -406,15 +483,33 @@ export async function updateStaffAttendance(
     };
   }
 
+  const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
+    schoolId,
+    sectionId: existing.sectionId,
+    staffId: existing.staffId,
+    date: existing.date,
+  });
+
+  if (
+    classState.requiresLeaveStatus &&
+    parsed.data.status !== AttendanceStatus.LEAVE
+  ) {
+    return {
+      status: "error",
+      message: "Cancelled classes can only be marked as leave.",
+      msgID: Date.now(),
+    };
+  }
+
   try {
-    await prisma.staffAttendance.update({
-      where: { id: parsed.data.id },
-      data: {
-        status: parsed.data.status,
-        remark: parsed.data.remark ?? null,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      },
-    } as any);
+    await correctStaffAttendance(prisma, {
+      schoolId,
+      attendanceId: parsed.data.id,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      reason: parsed.data.remark,
+      actorId: session?.user?.id,
+    });
   } catch {
     return {
       status: "error",

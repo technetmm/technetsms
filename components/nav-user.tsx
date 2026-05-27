@@ -32,7 +32,6 @@ export function NavUser({
   user,
   isPlatform,
   isTeacher,
-  isStudent,
   isSchoolAdmin,
 }: {
   user: {
@@ -43,7 +42,6 @@ export function NavUser({
   isPlatform: boolean;
   isSchoolAdmin: boolean;
   isTeacher: boolean;
-  isStudent: boolean;
 }) {
   const { isMobile } = useSidebar();
   const t = useTranslations("NavUser");
@@ -64,9 +62,7 @@ export function NavUser({
         ? "/school/profile"
         : isTeacher
           ? "/teacher/profile"
-          : isStudent
-            ? "/student/profile"
-            : "/",
+          : "/",
       icon: <UserIcon />,
     },
     {
@@ -78,9 +74,7 @@ export function NavUser({
           ? "/school/settings"
           : isTeacher
             ? "/teacher/settings"
-            : isStudent
-              ? "/student/settings"
-              : "/",
+            : "/",
       icon: <Settings2Icon />,
     },
     {
@@ -92,9 +86,7 @@ export function NavUser({
           ? "/school/settings/security"
           : isTeacher
             ? "/teacher/settings/security"
-            : isStudent
-              ? "/student/settings/security"
-              : "/",
+            : "/",
       icon: <ShieldCheckIcon />,
     },
     {
@@ -106,9 +98,7 @@ export function NavUser({
           ? "/school/notifications"
           : isTeacher
             ? "/teacher/notifications"
-            : isStudent
-              ? "/student/notifications"
-              : "/",
+            : "/",
       icon: <BellIcon />,
     },
   ];

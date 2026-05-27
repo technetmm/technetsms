@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
-import { prisma } from "@/lib/prisma/client";
+import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,11 +10,12 @@ import {
   enumLabel,
   GENDER_LABELS,
   MARITAL_STATUS_LABELS,
+  SALARY_RATE_TYPE_LABELS,
   STAFF_STATUS_LABELS,
 } from "@/lib/enum-labels";
 import { staffStatusColor } from "@/lib/colors";
 import { timeToMinutes } from "@/lib/time";
-import { dateFormatter } from "@/lib/formatter";
+import { dateFormatter, formatMoney } from "@/lib/formatter";
 import { StaffSystemRoleManager } from "@/components/staff/staff-system-role-manager";
 import { getLocale } from "next-intl/server";
 import { BackButton } from "@/components/shared/back-button";
@@ -41,6 +42,11 @@ export default async function StaffDetailPage({
         user: {
           select: {
             role: true,
+          },
+        },
+        tenant: {
+          select: {
+            currency: true,
           },
         },
       },
@@ -187,8 +193,25 @@ export default async function StaffDetailPage({
                 </p>
               </div>
               <div className="rounded-xl border p-3">
-                <p className="text-xs text-muted-foreground">Rate per hour</p>
-                <p className="font-medium">{staff.ratePerHour.toString()}</p>
+                <p className="text-xs text-muted-foreground">
+                  Salary rate type
+                </p>
+                <p className="font-medium">
+                  {enumLabel(staff.salaryRateType, SALARY_RATE_TYPE_LABELS)}
+                </p>
+              </div>
+              <div className="rounded-xl border p-3">
+                <p className="text-xs text-muted-foreground">Salary rate</p>
+                <p className="font-medium">
+                  {formatMoney(
+                    staff.salaryRate?.toString() || "0",
+                    staff.salaryCurrency,
+                  )}
+                </p>
+              </div>
+              <div className="rounded-xl border p-3">
+                <p className="text-xs text-muted-foreground">Salary currency</p>
+                <p className="font-medium">{staff.salaryCurrency}</p>
               </div>
               <div className="flex items-center justify-between rounded-xl border p-3">
                 <div>

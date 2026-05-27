@@ -37,6 +37,7 @@ export default async function EditTeacherAttendancePage({
           remark: attendance.remark,
           personLabel: attendance.enrollment.student.name,
           sectionLabel: `${attendance.enrollment.section.class.name} • ${attendance.enrollment.section.name}`,
+          requiresLeaveStatus: attendance.requiresLeaveStatus,
         }}
       />
     </div>

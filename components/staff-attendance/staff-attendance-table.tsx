@@ -40,6 +40,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { dateFormatter } from "@/lib/formatter";
 
 export type StaffAttendanceTableProps = {
   page: number;
@@ -84,8 +85,6 @@ export function StaffAttendanceTable({
   >(deleteStaffAttendance, { status: "idle" });
   const lastHandledKeyRef = useRef<string>("");
 
-  const formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
-
   useEffect(() => {
     if (deleteState.status === "idle") return;
 
@@ -123,7 +122,7 @@ export function StaffAttendanceTable({
             {logs.items.map((log) => (
               <TableRow key={log.id}>
                 <TableCell className="font-medium">
-                  {formatter.format(log.date)}
+                  {dateFormatter(locale).format(log.date)}
                 </TableCell>
                 <TableCell>{log.staff.name}</TableCell>
                 <TableCell>

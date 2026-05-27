@@ -6,16 +6,34 @@ import {
   getAssignedStaffs,
 } from "@/app/(school)/school/timetable/actions";
 import { validateTime } from "@/lib/time";
+import { DayOfWeek } from "@/app/generated/prisma/enums";
+
+const DAY_VALUES = new Set<string>(Object.values(DayOfWeek));
+
+function resolveDayOfWeek(value: string | undefined) {
+  return value && DAY_VALUES.has(value) ? (value as DayOfWeek) : DayOfWeek.MON;
+}
+
+function resolveTime(value: string | undefined, fallback: string) {
+  return value && validateTime(value) ? value : fallback;
+}
+
+function addOneHour(value: string) {
+  const [rawHour, minute] = value.split(":");
+  const hour = (Number(rawHour) + 1) % 24;
+  return `${String(hour).padStart(2, "0")}:${minute}`;
+}
 
 export default async function CreateTimetablePage({
   searchParams,
 }: {
-  searchParams: Promise<{ dayOfWeek: string; startTime: string }>;
+  searchParams: Promise<{ dayOfWeek?: string; startTime?: string }>;
 }) {
   await requireSchoolAdminAccess();
 
   const staff = await getAssignedStaffs();
   const { dayOfWeek, startTime } = await searchParams;
+  const resolvedStartTime = resolveTime(startTime, "09:00");
 
   return (
     <div className="space-y-6">
@@ -28,16 +46,14 @@ export default async function CreateTimetablePage({
         action={createTimetableSlot}
         staff={staff}
         initialData={{
-          dayOfWeek: (dayOfWeek as any) ?? "MON",
-          startTime: startTime && validateTime(startTime) ? startTime : "09:00",
+          dayOfWeek: resolveDayOfWeek(dayOfWeek),
+          startTime: resolvedStartTime,
           id: "",
           staffId: "",
           sectionId: "",
-          endTime:
-            startTime && validateTime(startTime)
-              ? `${Number(startTime.split(":")[0]) + 1}:${startTime.split(":")[1]}`
-              : "10:00",
+          endTime: addOneHour(resolvedStartTime),
           room: null,
+          remark: null,
         }}
       />
     </div>
