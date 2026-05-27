@@ -37,6 +37,10 @@ function toDayOfWeek(value: Date) {
   return dayMap[value.getDay()];
 }
 
+function attendanceSlotKey(sectionId: string, date: Date) {
+  return `${sectionId}:${toYmd(date)}`;
+}
+
 function formatHours(value: number) {
   return value.toLocaleString("en-US", {
     maximumFractionDigits: 1,
@@ -159,7 +163,7 @@ export default async function AnalyticsPage() {
         salaryCurrency: true,
         attendanceLogs: {
           where: { date: { gte: from } },
-          select: { status: true },
+          select: { sectionId: true, date: true, status: true },
         },
         sections: {
           select: { sectionId: true },
@@ -170,6 +174,13 @@ export default async function AnalyticsPage() {
             dayOfWeek: true,
             startTime: true,
             endTime: true,
+          },
+        },
+        replacementClasses: {
+          where: { replacementDate: { gte: from } },
+          select: {
+            sectionId: true,
+            replacementDate: true,
           },
         },
       },
@@ -319,10 +330,42 @@ export default async function AnalyticsPage() {
       monthlyHours += dailyHours.get(toDayOfWeek(date)) ?? 0;
     }
 
-    const attendanceTotal = teacher.attendanceLogs.length;
-    const attendancePresent = teacher.attendanceLogs.filter(
+    const replacementSlotKeys = new Set(
+      teacher.replacementClasses.map((replacement) =>
+        attendanceSlotKey(replacement.sectionId, replacement.replacementDate),
+      ),
+    );
+    const replacementAttendanceLogs = new Map(
+      teacher.attendanceLogs
+        .filter((attendance) =>
+          replacementSlotKeys.has(
+            attendanceSlotKey(attendance.sectionId, attendance.date),
+          ),
+        )
+        .map((attendance) => [
+          attendanceSlotKey(attendance.sectionId, attendance.date),
+          attendance,
+        ]),
+    );
+    const regularAttendanceLogs = teacher.attendanceLogs.filter(
+      (attendance) =>
+        !replacementSlotKeys.has(
+          attendanceSlotKey(attendance.sectionId, attendance.date),
+        ),
+    );
+    const attendanceTotal =
+      regularAttendanceLogs.length + teacher.replacementClasses.length;
+    const regularAttendancePresent = regularAttendanceLogs.filter(
       (attendance) => attendance.status === AttendanceStatus.PRESENT,
     ).length;
+    const replacementAttendancePresent = teacher.replacementClasses.filter(
+      (replacement) =>
+        replacementAttendanceLogs.get(
+          attendanceSlotKey(replacement.sectionId, replacement.replacementDate),
+        )?.status === AttendanceStatus.PRESENT,
+    ).length;
+    const attendancePresent =
+      regularAttendancePresent + replacementAttendancePresent;
     const attendanceRate =
       attendanceTotal > 0 ? (attendancePresent / attendanceTotal) * 100 : 0;
     const averageDailyHours =

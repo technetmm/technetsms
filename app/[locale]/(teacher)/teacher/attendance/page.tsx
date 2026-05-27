@@ -67,6 +67,14 @@ type TeacherAttendanceData = {
   timeZone: string;
 };
 
+function toYmd(date: Date | string) {
+  return new Date(date).toISOString().slice(0, 10);
+}
+
+function attendanceSlotKey(sectionId: string, date: Date | string) {
+  return `${sectionId}:${toYmd(date)}`;
+}
+
 export default function TeacherAttendancePage() {
   const [attendanceData, setAttendanceData] =
     useState<TeacherAttendanceData | null>(null);
@@ -125,13 +133,45 @@ export default function TeacherAttendancePage() {
   const { attendanceList, stats } = attendanceData;
   const { sections, timetables, replacementClasses } = attendanceData;
 
-  const totalPresent = stats.PRESENT || 0;
+  const replacementSlotKeys = new Set(
+    replacementClasses.map((replacement) =>
+      attendanceSlotKey(replacement.sectionId, replacement.replacementDate),
+    ),
+  );
+  const replacementAttendanceLogs = new Map(
+    attendanceList
+      .filter((attendance) =>
+        replacementSlotKeys.has(
+          attendanceSlotKey(attendance.section.id, attendance.date),
+        ),
+      )
+      .map((attendance) => [
+        attendanceSlotKey(attendance.section.id, attendance.date),
+        attendance,
+      ]),
+  );
+  const regularAttendanceList = attendanceList.filter(
+    (attendance) =>
+      !replacementSlotKeys.has(
+        attendanceSlotKey(attendance.section.id, attendance.date),
+      ),
+  );
+  const totalPresent =
+    regularAttendanceList.filter(
+      (attendance) => attendance.status === AttendanceStatus.PRESENT,
+    ).length +
+    replacementClasses.filter(
+      (replacement) =>
+        replacementAttendanceLogs.get(
+          attendanceSlotKey(replacement.sectionId, replacement.replacementDate),
+        )?.status === AttendanceStatus.PRESENT,
+    ).length;
   const totalAbsent = stats.ABSENT || 0;
   const totalLate = stats.LATE || 0;
   const totalLeave = stats.LEAVE || 0;
-  const totalClasses = totalPresent + totalAbsent + totalLate + totalLeave;
+  const totalClasses = regularAttendanceList.length + replacementClasses.length;
   const attendanceRate =
-    totalClasses > 0 ? Math.round((totalPresent / totalClasses) * 100) : 0;
+    totalClasses > 0 ? (totalPresent / totalClasses) * 100 : 0;
 
   const getStatusLabel = (status: string, hasTimetable: boolean) => {
     if (!status) return "-";
@@ -255,7 +295,9 @@ export default function TeacherAttendancePage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{attendanceRate}%</div>
+            <div className="text-2xl font-bold">
+              {attendanceRate.toFixed(1)}%
+            </div>
             <p className="text-xs text-muted-foreground">
               {totalPresent} present out of {totalClasses} classes
             </p>
