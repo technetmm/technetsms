@@ -21,6 +21,7 @@ import {
   correctStaffAttendance,
   markStaffAttendanceFromLegacyInput,
 } from "@/lib/modules/attendance/services/attendance.service";
+import { logAction } from "@/lib/audit-log";
 
 export type StaffAttendanceActionState = {
   status: "idle" | "success" | "error";
@@ -352,7 +353,7 @@ export async function deleteStaffAttendance(
   _prev: StaffAttendanceActionState,
   formData: FormData,
 ): Promise<StaffAttendanceActionState> {
-  await requireSchoolAdminAccess();
+  const actor = await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
   const attendanceId = formData.get("id") as string;
@@ -370,7 +371,14 @@ export async function deleteStaffAttendance(
       id: attendanceId,
       schoolId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      date: true,
+      status: true,
+      staffId: true,
+      sectionId: true,
+      classSessionId: true,
+    },
   });
 
   if (!existingAttendance) {
@@ -381,10 +389,38 @@ export async function deleteStaffAttendance(
     };
   }
 
+  try {
+    await prisma.staffAttendance.delete({
+      where: { id: existingAttendance.id },
+    });
+    await logAction({
+      action: "DELETE",
+      entity: "StaffAttendance",
+      entityId: existingAttendance.id,
+      schoolId,
+      userId: actor.id,
+      metadata: {
+        staffId: existingAttendance.staffId,
+        sectionId: existingAttendance.sectionId,
+        classSessionId: existingAttendance.classSessionId,
+        date: existingAttendance.date.toISOString(),
+        status: existingAttendance.status,
+      },
+    });
+  } catch {
+    return {
+      status: "error",
+      message: "Unable to delete staff attendance.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/staff-attendance");
+  revalidateLocalizedPath("/school/analytics");
+  revalidateLocalizedPath("/school/reporting/attendance/staffs");
   return {
-    status: "error",
-    message:
-      "Attendance history is immutable. Edit the record to create an audited correction.",
+    status: "success",
+    message: "Staff attendance deleted.",
     msgID: Date.now(),
   };
 }
