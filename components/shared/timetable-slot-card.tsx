@@ -51,9 +51,11 @@ type TimetableSlot = {
 export function TimetableSlotCard({
   slot,
   timeZone,
+  viewBy = "admin",
 }: {
   slot: TimetableSlot;
   timeZone?: string;
+  viewBy?: "admin" | "teacher" | "student";
 }) {
   const t = useTranslations("TeacherSite.dashboard.timetable");
   const locale = useLocale();
@@ -103,12 +105,12 @@ export function TimetableSlotCard({
       <div className="mt-1 font-medium text-foreground">
         {slot.section.name}
       </div>
-      {slot.staff && (
+      {slot.staff && viewBy !== "teacher" && (
         <div className="mt-1 text-muted-foreground font-semibold">
           {teacherNameFormatter(slot.staff.name, slot.staff.gender)}
         </div>
       )}
-      {slot.section.enrollments && (
+      {slot.section.enrollments && viewBy !== "student" && (
         <div className="mt-1 text-muted-foreground font-medium">
           {slot.section.enrollments
             .map((enrollment) => enrollment.student.name)

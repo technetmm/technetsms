@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   experimental: {
     authInterrupts: true,
   },
-  redirects() {
+  async redirects() {
     return [
       {
         source: "/school",
@@ -42,13 +42,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/:locale(en|my)/school/reporting/attendance",
+        source: "/:locale(en|my)/school/reporting/:path",
         destination: "/:locale/school/reporting",
-        permanent: true,
-      },
-      {
-        source: "/:locale(en|my)/school/timetable/:id",
-        destination: "/:locale/school/timetable",
         permanent: true,
       },
       {

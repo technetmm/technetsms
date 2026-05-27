@@ -116,10 +116,12 @@ export function TimetableGrid({
   slots,
   timeZone,
   viewFullTimetableHref = "/teacher/timetable",
+  viewBy = "teacher",
 }: {
   slots: TimetableSlot[];
   timeZone?: string;
   viewFullTimetableHref?: string | null;
+  viewBy?: "admin" | "teacher" | "student";
 }) {
   const t = useTranslations("TeacherSite.dashboard.timetable");
   const boardT = useTranslations("SchoolEntities.timetable.board");
@@ -425,6 +427,7 @@ export function TimetableGrid({
                                   <TimetableSlotCard
                                     slot={slot as unknown as TimetableSlot}
                                     timeZone={timeZone}
+                                    viewBy={viewBy}
                                   />
                                   {slot.isReplacement ? (
                                     <Badge className="mt-1" variant="outline">
@@ -520,6 +523,7 @@ export function TimetableGrid({
                               key={slot.id}
                               slot={slot}
                               timeZone={timeZone}
+                              viewBy={viewBy}
                             />
                           ),
                         )}
@@ -594,6 +598,7 @@ export function TimetableGrid({
                                             <TimetableSlotCard
                                               slot={slot}
                                               timeZone={timeZone}
+                                              viewBy={viewBy}
                                             />
                                           </div>
                                         </ContextMenuTrigger>
@@ -700,6 +705,7 @@ export function TimetableGrid({
                                         key={slot.id}
                                         slot={slot as unknown as TimetableSlot}
                                         timeZone={timeZone}
+                                        viewBy={viewBy}
                                       />
                                     ),
                                   )}

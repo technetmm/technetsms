@@ -17,6 +17,10 @@ import {
   toUtcMidnight,
 } from "@/lib/attendance-schedule";
 import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
+import {
+  correctStaffAttendance,
+  markStaffAttendanceFromLegacyInput,
+} from "@/lib/modules/attendance/services/attendance.service";
 
 export type StaffAttendanceActionState = {
   status: "idle" | "success" | "error";
@@ -228,28 +232,14 @@ export async function markStaffAttendance(
   }
 
   try {
-    await prisma.staffAttendance.upsert({
-      where: {
-        staffId_sectionId_date: {
-          staffId: parsed.data.staffId,
-          sectionId: parsed.data.sectionId,
-          date: parsed.data.date,
-        },
-      },
-      create: {
-        schoolId,
-        staffId: parsed.data.staffId,
-        sectionId: parsed.data.sectionId,
-        date: parsed.data.date,
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
-      update: {
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
+    await markStaffAttendanceFromLegacyInput(prisma, {
+      schoolId,
+      staffId: parsed.data.staffId,
+      sectionId: parsed.data.sectionId,
+      date: parsed.data.date,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      actorId: session?.user?.id,
     });
   } catch {
     return {
@@ -391,22 +381,10 @@ export async function deleteStaffAttendance(
     };
   }
 
-  try {
-    await prisma.staffAttendance.delete({
-      where: { id: attendanceId },
-    });
-  } catch {
-    return {
-      status: "error",
-      message: "Unable to delete staff attendance.",
-      msgID: Date.now(),
-    };
-  }
-
-  revalidateLocalizedPath("/school/staff-attendance");
   return {
-    status: "success",
-    message: "Staff attendance deleted successfully.",
+    status: "error",
+    message:
+      "Attendance history is immutable. Edit the record to create an audited correction.",
     msgID: Date.now(),
   };
 }
@@ -524,14 +502,14 @@ export async function updateStaffAttendance(
   }
 
   try {
-    await prisma.staffAttendance.update({
-      where: { id: parsed.data.id },
-      data: {
-        status: parsed.data.status,
-        remark: parsed.data.remark ?? null,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      },
-    } as any);
+    await correctStaffAttendance(prisma, {
+      schoolId,
+      attendanceId: parsed.data.id,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      reason: parsed.data.remark,
+      actorId: session?.user?.id,
+    });
   } catch {
     return {
       status: "error",

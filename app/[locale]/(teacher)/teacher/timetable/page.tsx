@@ -148,6 +148,7 @@ export default async function TeacherTimetablePage() {
       <TimetableGrid
         timeZone={scope.timeZone}
         slots={allSlots as unknown as TimetableSlot[]}
+        viewBy={"teacher"}
       />
 
       {/* Today's Schedule Detail */}

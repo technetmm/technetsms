@@ -200,6 +200,7 @@ export default async function StudentTimetableReportPage({
         slots={slots}
         timeZone={viewerTimeZone ?? APP_TIME_ZONE}
         viewFullTimetableHref={null}
+        viewBy={"student"}
       />
     </div>
   );

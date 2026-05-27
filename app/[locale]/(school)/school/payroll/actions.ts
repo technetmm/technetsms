@@ -10,7 +10,7 @@ import { payrollGenerateSchema } from "@/lib/validators";
 import { containsInsensitive } from "@/lib/table-filters";
 import { z } from "zod";
 import { logAction } from "@/lib/audit-log";
-import { notifyPayrollGenerated } from "@/lib/notifications/school-notifications";
+import { generatePayrollForCompletedSessions } from "@/lib/modules/payroll/services/payroll-generation.service";
 
 export type PayrollActionState = {
   status: "idle" | "success" | "error";
@@ -28,32 +28,6 @@ export type PayrollTableFilters = {
 
 function monthStartUTC(value: Date) {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
-}
-
-function getDurationHours(startTime: string, endTime: string) {
-  const [startHour, startMinute] = startTime.split(":").map(Number);
-  const [endHour, endMinute] = endTime.split(":").map(Number);
-  const durationMinutes =
-    endHour * 60 + endMinute - (startHour * 60 + startMinute);
-  return Math.max(0, durationMinutes / 60);
-}
-
-function toDayOfWeek(value: Date) {
-  const dayMap = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
-  return dayMap[value.getDay()];
-}
-
-function getIsoWeekKey(value: Date) {
-  const date = new Date(
-    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
-  );
-  const day = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(
-    ((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7,
-  );
-  return `${date.getUTCFullYear()}-${weekNo}`;
 }
 
 export async function getPayrolls() {
@@ -161,118 +135,11 @@ export async function generatePayroll(
 
   const month = monthStartUTC(parsed.data.month);
 
-  const staffMembers = await prisma.staff.findMany({
-    where: { schoolId },
-    select: {
-      id: true,
-      salaryRateType: true,
-      salaryRate: true,
-    },
-  });
-
-  let generated = 0;
-
-  await prisma.$transaction(async (tx) => {
-    for (const staff of staffMembers) {
-      // Get all timetables for the staff member to calculate their scheduled hours
-      const timetables = await tx.timetable.findMany({
-        where: {
-          schoolId,
-          staffId: staff.id,
-          OR: [{ effectiveTo: null }, { effectiveTo: { gte: month } }],
-        },
-        include: { section: true },
-      });
-
-      // Get attendance records for the month
-      const attendanceRecords = await tx.staffAttendance.findMany({
-        where: {
-          staffId: staff.id,
-          date: {
-            gte: month,
-            lt: new Date(month.getFullYear(), month.getMonth() + 1, 1),
-          },
-        },
-      });
-
-      // Calculate total hours worked by present attendance records only.
-      let totalHours = 0;
-      for (const attendance of attendanceRecords) {
-        if (attendance.status !== "PRESENT") continue;
-
-        const dayOfWeek = toDayOfWeek(attendance.date);
-        const matchingTimetables = timetables.filter(
-          (timetable) =>
-            timetable.sectionId === attendance.sectionId &&
-            timetable.dayOfWeek === dayOfWeek &&
-            (!timetable.effectiveFrom ||
-              timetable.effectiveFrom <= attendance.date) &&
-            (!timetable.effectiveTo || timetable.effectiveTo >= attendance.date),
-        );
-
-        for (const timetable of matchingTimetables) {
-          totalHours += getDurationHours(
-            timetable.startTime,
-            timetable.endTime,
-          );
-        }
-      }
-
-      let totalAmount = new Prisma.Decimal(0);
-      if (staff.salaryRateType === "PER_HOUR") {
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(totalHours);
-      } else if (staff.salaryRateType === "PER_SECTION") {
-        const totalSections = attendanceRecords.filter(
-          (attendance) => attendance.status === "PRESENT",
-        ).length;
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(
-          totalSections,
-        );
-      } else if (staff.salaryRateType === "PER_DAY") {
-        const dayCount = new Set(
-          attendanceRecords
-            .filter((attendance) => attendance.status === "PRESENT")
-            .map((attendance) => attendance.date.toISOString().slice(0, 10)),
-        ).size;
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(dayCount);
-      } else if (staff.salaryRateType === "PER_WEEK") {
-        const weekCount = new Set(
-          attendanceRecords
-            .filter((attendance) => attendance.status === "PRESENT")
-            .map((attendance) => getIsoWeekKey(attendance.date)),
-        ).size;
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).mul(weekCount);
-      } else if (staff.salaryRateType === "PER_MONTH") {
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0);
-      } else if (staff.salaryRateType === "PER_YEAR") {
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0).div(12);
-      } else {
-        totalAmount = new Prisma.Decimal(staff.salaryRate || 0);
-      }
-
-      await tx.payroll.upsert({
-        where: { staffId_month: { staffId: staff.id, month } },
-        create: {
-          schoolId,
-          staffId: staff.id,
-          month,
-          totalHours,
-          totalAmount,
-        },
-        update: {
-          totalHours,
-          totalAmount,
-        },
-      });
-
-      generated += 1;
-    }
-  });
-
-  await notifyPayrollGenerated(prisma, {
+  await generatePayrollForCompletedSessions({
+    prisma,
     schoolId,
     month,
-    generatedCount: generated,
+    actorId: (await requireSchoolAdminAccess()).id,
   });
 
   revalidateLocalizedPath("/school/payroll");
