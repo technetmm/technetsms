@@ -46,6 +46,7 @@ import {
   correctStudentAttendance,
   markStudentAttendanceFromLegacyInput,
 } from "@/lib/modules/attendance/services/attendance.service";
+import { logAction } from "@/lib/audit-log";
 
 export type EnrollmentActionState = {
   status: "idle" | "success" | "error";
@@ -1126,7 +1127,7 @@ export async function deleteStudentAttendance(
   _prevState: EnrollmentActionState,
   formData: FormData,
 ): Promise<EnrollmentActionState> {
-  await requireSchoolAdminAccess();
+  const actor = await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
 
   const attendanceId = formData.get("id") as string;
@@ -1144,7 +1145,13 @@ export async function deleteStudentAttendance(
       id: attendanceId,
       schoolId,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      date: true,
+      status: true,
+      enrollmentId: true,
+      classSessionId: true,
+    },
   });
 
   if (!existingAttendance) {
@@ -1155,10 +1162,38 @@ export async function deleteStudentAttendance(
     };
   }
 
+  try {
+    await prisma.attendance.delete({
+      where: { id: existingAttendance.id },
+    });
+    await logAction({
+      action: "DELETE",
+      entity: "Attendance",
+      entityId: existingAttendance.id,
+      schoolId,
+      userId: actor.id,
+      metadata: {
+        enrollmentId: existingAttendance.enrollmentId,
+        classSessionId: existingAttendance.classSessionId,
+        date: existingAttendance.date.toISOString(),
+        status: existingAttendance.status,
+      },
+    });
+  } catch {
+    return {
+      status: "error",
+      message: "Unable to delete attendance.",
+      msgID: Date.now(),
+    };
+  }
+
+  revalidateLocalizedPath("/school/attendance");
+  revalidateLocalizedPath("/school/enrollments");
+  revalidateLocalizedPath("/school/analytics");
+  revalidateLocalizedPath("/school/reporting/attendance/students");
   return {
-    status: "error",
-    message:
-      "Attendance history is immutable. Edit the record to create an audited correction.",
+    status: "success",
+    message: "Student attendance deleted.",
     msgID: Date.now(),
   };
 }
