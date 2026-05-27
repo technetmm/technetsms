@@ -93,6 +93,7 @@ export function TimetableForm({
   const [remarkLength, setRemarkLength] = useState<number>(0);
 
   const lastHandledKeyRef = useRef<string>("");
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     if (pending) lastHandledKeyRef.current = "";
@@ -119,6 +120,7 @@ export function TimetableForm({
 
   useEffect(() => {
     if (state.status === "idle") return;
+    if (!submittedRef.current) return;
 
     const key = `${state.msgID}:${state.status}:${state.message ?? ""}`;
     if (lastHandledKeyRef.current === key) return;
@@ -146,6 +148,8 @@ export function TimetableForm({
       toast.error("Please select a staff.");
       return;
     }
+
+    submittedRef.current = true;
   }
 
   return (

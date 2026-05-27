@@ -42,6 +42,10 @@ import {
   notifyStudentEnrollmentUpdated,
   notifyStudentProgressUpdated,
 } from "@/lib/notifications/school-notifications";
+import {
+  correctStudentAttendance,
+  markStudentAttendanceFromLegacyInput,
+} from "@/lib/modules/attendance/services/attendance.service";
 
 export type EnrollmentActionState = {
   status: "idle" | "success" | "error";
@@ -1043,26 +1047,14 @@ export async function markAttendance(
   }
 
   try {
-    await prisma.attendance.upsert({
-      where: {
-        enrollmentId_date: {
-          enrollmentId: enrollment.id,
-          date: parsed.data.date,
-        },
-      },
-      create: {
-        schoolId,
-        enrollmentId: enrollment.id,
-        date: parsed.data.date,
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
-      update: {
-        status: parsed.data.status,
-        remark: parsed.data.remark,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      } as any,
+    await markStudentAttendanceFromLegacyInput(prisma, {
+      schoolId,
+      studentId: parsed.data.studentId,
+      sectionId: parsed.data.sectionId,
+      date: parsed.data.date,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      actorId: session?.user?.id,
     });
   } catch {
     return {
@@ -1163,24 +1155,10 @@ export async function deleteStudentAttendance(
     };
   }
 
-  try {
-    await prisma.attendance.delete({
-      where: { id: attendanceId },
-    });
-  } catch {
-    return {
-      status: "error",
-      message: "Unable to delete student attendance.",
-      msgID: Date.now(),
-    };
-  }
-
-  revalidateLocalizedPath("/school/attendance");
-  revalidateLocalizedPath("/school/enrollments");
-  revalidateLocalizedPath("/school/analytics");
   return {
-    status: "success",
-    message: "Student attendance deleted successfully.",
+    status: "error",
+    message:
+      "Attendance history is immutable. Edit the record to create an audited correction.",
     msgID: Date.now(),
   };
 }
@@ -1287,14 +1265,14 @@ export async function updateStudentAttendance(
   }
 
   try {
-    await prisma.attendance.update({
-      where: { id: parsed.data.id },
-      data: {
-        status: parsed.data.status,
-        remark: parsed.data.remark ?? null,
-        ...(session?.user?.id && { createdById: session.user.id }),
-      },
-    } as any);
+    await correctStudentAttendance(prisma, {
+      schoolId,
+      attendanceId: parsed.data.id,
+      status: parsed.data.status,
+      remark: parsed.data.remark,
+      reason: parsed.data.remark,
+      actorId: session?.user?.id,
+    });
   } catch {
     return {
       status: "error",

@@ -509,7 +509,8 @@ export async function undoTimetableClassCancellation(
   };
 }
 
-export async function cleanupExpiredCancellations(db: PrismaClient) {
+export async function cleanupExpiredCancellations(_db: PrismaClient) {
+  void _db;
   const todayUtc = new Date();
   const oneWeekAgoUtc = new Date(
     Date.UTC(
@@ -523,17 +524,9 @@ export async function cleanupExpiredCancellations(db: PrismaClient) {
     ),
   );
 
-  // Only remove cancellation records, keep attendance records intact
-  const result = await db.timetableCancellation.deleteMany({
-    where: {
-      cancelDate: {
-        lt: oneWeekAgoUtc,
-      },
-    },
-  });
-
   return {
-    deletedCount: result.count,
+    deletedCount: 0,
+    preserved: true,
     thresholdUtc: oneWeekAgoUtc.toISOString(),
   };
 }

@@ -42,9 +42,58 @@ export const cleanupTimetableCron = inngest.createFunction(
   },
 );
 
+export const lockCompletedSessionAttendance = inngest.createFunction(
+  { id: "lock-completed-session-attendance", triggers: [{ event: "session.completed" }] },
+  async ({ event, step }) => {
+    await step.sleep("attendance-lock-grace-period", "24h");
+
+    const sessionId = event.data.entityId as string | undefined;
+    const schoolId = event.data.schoolId as string | undefined;
+    if (!sessionId || !schoolId) return { locked: false };
+
+    const result = await prisma.classSession.updateMany({
+      where: {
+        id: sessionId,
+        schoolId,
+        lockedAt: null,
+        status: "COMPLETED",
+      },
+      data: { lockedAt: new Date() },
+    });
+
+    return { locked: result.count > 0 };
+  },
+);
+
+export const aggregateAttendanceMarked = inngest.createFunction(
+  { id: "aggregate-attendance-marked", triggers: [{ event: "attendance.marked" }] },
+  async ({ event }) => {
+    return {
+      schoolId: event.data.schoolId,
+      classSessionId: event.data.classSessionId,
+      idempotencyKey: event.data.idempotencyKey,
+    };
+  },
+);
+
+export const aggregatePayrollGenerated = inngest.createFunction(
+  { id: "aggregate-payroll-generated", triggers: [{ event: "payroll.generated" }] },
+  async ({ event }) => {
+    return {
+      schoolId: event.data.schoolId,
+      month: event.data.month,
+      generatedCount: event.data.generatedCount,
+      idempotencyKey: event.data.idempotencyKey,
+    };
+  },
+);
+
 export const inngestFunctions = [
   teacherReminderCron,
   monthlyInvoiceCron,
   monthlyPayrollCron,
   cleanupTimetableCron,
+  lockCompletedSessionAttendance,
+  aggregateAttendanceMarked,
+  aggregatePayrollGenerated,
 ];

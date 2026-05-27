@@ -7,6 +7,7 @@ import type { PrismaClient } from "@/app/generated/prisma/client";
 import { createNotification } from "@/lib/notifications/notifications";
 import { deliverPushPayloadToSubscriptions } from "@/lib/push/delivery";
 import { rangesOverlap } from "@/lib/time";
+import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 
 function parseUtcDateInput(dateInput: string, label: string) {
   const value = dateInput.trim();
@@ -123,6 +124,8 @@ export async function createReplacementClass(
         schoolId: input.schoolId,
         staffId: slot.staffId,
         dayOfWeek: replacementDay,
+        id: { not: slot.id },
+        ...activeTimetableWhereForDate(replacementDate),
       },
       select: {
         id: true,
@@ -520,8 +523,11 @@ export async function updateReplacementClass(
         schoolId: input.schoolId,
         staffId: slot.staffId,
         dayOfWeek: replacementDay,
+        id: { not: slot.id },
+        ...activeTimetableWhereForDate(replacementDate),
       },
       select: {
+        id: true,
         startTime: true,
         endTime: true,
         cancellations: {
@@ -690,7 +696,8 @@ export async function updateReplacementClass(
   return updated;
 }
 
-export async function cleanupExpiredReplacementClasses(db: PrismaClient) {
+export async function cleanupExpiredReplacementClasses(_db: PrismaClient) {
+  void _db;
   const todayUtc = new Date();
   const midnightUtc = new Date(
     Date.UTC(
@@ -704,17 +711,9 @@ export async function cleanupExpiredReplacementClasses(db: PrismaClient) {
     ),
   );
 
-  // Only remove replacement class records, keep attendance records intact
-  const result = await db.replacementClass.deleteMany({
-    where: {
-      replacementDate: {
-        lt: midnightUtc,
-      },
-    },
-  });
-
   return {
-    deletedCount: result.count,
+    deletedCount: 0,
+    preserved: true,
     thresholdUtc: midnightUtc.toISOString(),
   };
 }

@@ -38,9 +38,13 @@ export function minutesToTime(time: string) {
 }
 
 export function validateTime(time: string) {
+  if (!/^\d{2}:\d{2}$/.test(time)) {
+    return false;
+  }
+
   const [hours, minutes] = time.split(":").map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
     return false;
   }
-  return true;
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
 }
