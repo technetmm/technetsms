@@ -1564,7 +1564,8 @@
           "cancel": "မလုပ်ဆောင်ပါ",
           "delete": "ဖျက်မည်",
           "deleting": "ဖျက်နေသည်..."
-        }
+        },
+        "empty": "No timetable slots yet. Create your first slot."
       },
       "table": {
         "columns": {
