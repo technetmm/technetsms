@@ -200,6 +200,9 @@ export async function getTeacherSectionDetail(sectionId: string) {
           meetingLink: true,
           class: { select: { name: true } },
           timetables: {
+            where: {
+              OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
+            },
             orderBy: [
               { dayOfWeek: "asc" },
               { startTime: "asc" },
