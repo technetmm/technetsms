@@ -310,6 +310,9 @@ export async function getSectionDetailById(id: string) {
         },
       },
       timetables: {
+        where: {
+          OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
+        },
         orderBy: [
           { dayOfWeek: "asc" },
           { startTime: "asc" },

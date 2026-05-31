@@ -169,7 +169,7 @@ export default function TeacherAttendancePage() {
   const totalAbsent = stats.ABSENT || 0;
   const totalLate = stats.LATE || 0;
   const totalLeave = stats.LEAVE || 0;
-  const totalClasses = regularAttendanceList.length + replacementClasses.length;
+  const totalClasses = regularAttendanceList.length;
   const attendanceRate =
     totalClasses > 0 ? (totalPresent / totalClasses) * 100 : 0;
 
@@ -439,7 +439,6 @@ export default function TeacherAttendancePage() {
                             sectionReplacements?.has(day) ?? false;
                           if (
                             status === AttendanceStatus.PRESENT &&
-                            !hasTimetable &&
                             isReplacement
                           ) {
                             replacementCount++;
@@ -459,7 +458,6 @@ export default function TeacherAttendancePage() {
                               <span
                                 className={`text-xs font-medium ${
                                   status === AttendanceStatus.PRESENT &&
-                                  !hasTimetable &&
                                   isReplacement
                                     ? "text-purple-600 dark:text-purple-400"
                                     : status === "PRESENT"
