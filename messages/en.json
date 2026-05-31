@@ -1552,7 +1552,8 @@
           "cancel": "Cancel",
           "delete": "Delete",
           "deleting": "Deleting..."
-        }
+        },
+        "empty": "No timetable slots yet. Create your first slot."
       },
       "table": {
         "columns": {
