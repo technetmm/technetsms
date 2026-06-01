@@ -1,5 +1,6 @@
 "use server";
 
+import puppeteer from "puppeteer";
 import { revalidateLocalizedPath } from "@/lib/revalidate";
 import { prisma } from "@/lib/prisma";
 import { emptyToUndefined, formDataToObject } from "@/lib/form-utils";
@@ -8,6 +9,14 @@ import { sectionMultiStaffSchema } from "@/lib/validators";
 import { requireSchoolAdmin } from "@/lib/permissions";
 import { requireTenantId } from "@/lib/tenant";
 import { containsInsensitive } from "@/lib/table-filters";
+import { APP_TIME_ZONE } from "@/lib/app-time";
+import { getPdfFontDataUri } from "@/lib/export/pdf-font";
+import { getPuppeteerLaunchOptions } from "@/lib/export/puppeteer-launch";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTime,
+} from "@/lib/formatter";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import {
   notifyTeacherSectionAssigned,
   notifyTeacherSectionUnassigned,
@@ -18,6 +27,16 @@ export type SectionActionState = {
   message?: string;
   msgID?: number;
 };
+
+type ExportState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+  url?: string;
+  fileName?: string;
+  mimeType?: string;
+  base64?: string;
+};
+type ExportLanguage = "en" | "my";
 
 export type SectionTableFilters = {
   q?: string;
@@ -41,6 +60,242 @@ function parseSectionInput(formData: FormData) {
     meetingLink: emptyToUndefined(raw.meetingLink as string | undefined),
     capacity: raw.capacity,
   });
+}
+
+function exportStamp(prefix: string) {
+  return `${prefix}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+const DAY_ORDER = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
+const DAY_LABELS: Record<
+  (typeof DAY_ORDER)[number],
+  { en: string; my: string }
+> = {
+  MON: { en: "Monday", my: "တနင်္လာ" },
+  TUE: { en: "Tuesday", my: "အင်္ဂါ" },
+  WED: { en: "Wednesday", my: "ဗုဒ္ဓဟူး" },
+  THU: { en: "Thursday", my: "ကြာသပတေး" },
+  FRI: { en: "Friday", my: "သောကြာ" },
+  SAT: { en: "Saturday", my: "စနေ" },
+  SUN: { en: "Sunday", my: "တနင်္ဂနွေ" },
+};
+
+const SECTION_EXPORT_LABELS = {
+  en: {
+    teacherTitle: "Teacher",
+    timetableTitle: "Timetable",
+    studentsTitle: "Students",
+    classTitle: "Class Information",
+    className: "Class Name",
+    subjects: "Subjects",
+    date: "Date",
+    time: "Time",
+    teacherPrefixMale: "Sir.",
+    teacherPrefixFemale: "Tr.",
+    teacherPrefixFallback: "Tr.",
+  },
+  my: {
+    teacherTitle: "သင်ကြားမည့် ဆရာ/ဆရာမ",
+    timetableTitle: "အချိန်ဇယား",
+    studentsTitle: "ကျောင်းသားများ",
+    classTitle: "အတန်း အချက်အလက်",
+    className: "အတန်းအမည်",
+    subjects: "ဘာသာရပ်များ",
+    date: "နေ့",
+    time: "အချိန်",
+    teacherPrefixMale: "ဆရာ",
+    teacherPrefixFemale: "ဆရာမ",
+    teacherPrefixFallback: "ဆရာ/ဆရာမ",
+  },
+} satisfies Record<ExportLanguage, Record<string, string>>;
+
+function genderTeacherPrefix(
+  gender: string | undefined,
+  language: ExportLanguage,
+) {
+  const labels = SECTION_EXPORT_LABELS[language];
+  if (gender === "MALE") return labels.teacherPrefixMale;
+  if (gender === "FEMALE") return labels.teacherPrefixFemale;
+  return labels.teacherPrefixFallback;
+}
+
+function staffDisplayNameForLanguage(
+  staff: { name: string; otherName?: string | null },
+  language: ExportLanguage,
+) {
+  return language === "my" && staff.otherName ? staff.otherName : staff.name;
+}
+
+function dayLabel(day: (typeof DAY_ORDER)[number], language: ExportLanguage) {
+  return DAY_LABELS[day][language];
+}
+
+function timeLabel(
+  startTime: string,
+  endTime: string,
+  language: ExportLanguage,
+) {
+  const start = formatTimetableTime(startTime, language);
+  const end = formatTimetableTime(endTime, language);
+  return startTime === endTime ? start : `${start} - ${end}`;
+}
+
+async function buildSectionDetailPdfBuffer({
+  title,
+  teachers,
+  timetableRows,
+  students,
+  language,
+  classInfo,
+}: {
+  title: string;
+  teachers: string[];
+  timetableRows: Array<{ day: string; time: string }>;
+  students: string[];
+  language: ExportLanguage;
+  classInfo: { className: string; subjects: string };
+}) {
+  const labels = SECTION_EXPORT_LABELS[language];
+  const fontDataUri = getPdfFontDataUri(language);
+  const fontFaceCss = fontDataUri
+    ? `@font-face {
+        font-family: "SectionPdfFont";
+        src: url("${fontDataUri}") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+      }`
+    : "";
+  const teacherRows =
+    teachers.length > 0
+      ? teachers
+          .map(
+            (teacher, index) =>
+              `<li><span>${index + 1}.</span><span>${escapeHtml(teacher)}</span></li>`,
+          )
+          .join("")
+      : `<li><span>1.</span><span>-</span></li>`;
+  const timetableHtml =
+    timetableRows.length > 0
+      ? timetableRows
+          .map(
+            (row) =>
+              `<tr><td>${escapeHtml(row.day)}</td><td>${escapeHtml(row.time)}</td></tr>`,
+          )
+          .join("")
+      : `<tr><td colspan="2">-</td></tr>`;
+  const studentRows =
+    students.length > 0
+      ? students
+          .map(
+            (student, index) =>
+              `<li><span>${index + 1}.</span><span>${escapeHtml(student)}</span></li>`,
+          )
+          .join("")
+      : `<li><span>1.</span><span>-</span></li>`;
+
+  const html = `<!doctype html>
+<html lang="${language}">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      ${fontFaceCss}
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: #000;
+        font-family: "SectionPdfFont", Arial, sans-serif;
+        font-size: 16px;
+      }
+      .page {
+        width: 210mm;
+        min-height: 297mm;
+        padding: 22mm 18mm;
+      }
+      h1 {
+        margin: 0 0 22px;
+        font-size: 27px;
+        line-height: 1.2;
+        font-weight: 800;
+      }
+      h2 {
+        margin: 28px 0 12px;
+        font-size: 22px;
+        line-height: 1.25;
+        font-weight: 800;
+      }
+      ol {
+        margin: 0 0 20px 26px;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 6px;
+        margin: 8px 0;
+        line-height: 1.65;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 26px;
+      }
+      th, td {
+        border: 1px solid #000;
+        padding: 7px 8px;
+        text-align: left;
+        vertical-align: top;
+        line-height: 1.55;
+      }
+      th {
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <h1>${escapeHtml(title)}</h1>
+      <h2>${escapeHtml(labels.classTitle)}</h2>
+      <p><strong>${escapeHtml(labels.className)}:</strong> ${escapeHtml(classInfo.className)}</p>
+      <p><strong>${escapeHtml(labels.subjects)}:</strong> ${escapeHtml(classInfo.subjects)}</p>
+      <h2>${escapeHtml(labels.teacherTitle)}</h2>
+      <ol>${teacherRows}</ol>
+      <h2>${escapeHtml(labels.timetableTitle)}</h2>
+      <table>
+        <thead>
+          <tr><th>${escapeHtml(labels.date)}</th><th>${escapeHtml(labels.time)}</th></tr>
+        </thead>
+        <tbody>${timetableHtml}</tbody>
+      </table>
+      <h2>${escapeHtml(labels.studentsTitle)}</h2>
+      <ol>${studentRows}</ol>
+    </main>
+  </body>
+</html>`;
+
+  const browser = await puppeteer.launch(await getPuppeteerLaunchOptions());
+
+  try {
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: "networkidle0" });
+    const pdf = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: { top: "0", right: "0", bottom: "0", left: "0" },
+    });
+    return Buffer.from(pdf);
+  } finally {
+    await browser.close();
+  }
 }
 
 async function validateTenantReferences(
@@ -298,18 +553,29 @@ export async function getSectionDetailById(id: string) {
       room: true,
       meetingLink: true,
       capacity: true,
-      class: { select: { id: true, name: true } },
+      class: {
+        select: {
+          id: true,
+          name: true,
+          course: { select: { subjects: true } },
+        },
+      },
       staffMappings: {
         select: {
           staff: {
             select: {
               id: true,
               name: true,
+              otherName: true,
+              gender: true,
             },
           },
         },
       },
       timetables: {
+        where: {
+          OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
+        },
         orderBy: [
           { dayOfWeek: "asc" },
           { startTime: "asc" },
@@ -350,6 +616,136 @@ export async function getSectionDetailById(id: string) {
   return {
     ...section,
     activeStudents,
+  };
+}
+
+export async function exportSectionDetailToPdf(
+  sectionId: string,
+  timeZone?: string,
+  language: ExportLanguage = "en",
+): Promise<ExportState> {
+  await requireSchoolAdmin();
+  const schoolId = await requireTenantId();
+  if (!sectionId) {
+    return { status: "error", message: "Section id is required." };
+  }
+
+  const section = await prisma.section.findFirst({
+    where: { id: sectionId, schoolId },
+    select: {
+      id: true,
+      name: true,
+      class: {
+        select: {
+          name: true,
+          course: { select: { subjects: { select: { subject: true } } } },
+        },
+      },
+      staffMappings: {
+        orderBy: { staff: { name: "asc" } },
+        select: {
+          staff: {
+            select: {
+              id: true,
+              name: true,
+              otherName: true,
+              gender: true,
+            },
+          },
+        },
+      },
+      timetables: {
+        where: {
+          OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
+        },
+        orderBy: [
+          { dayOfWeek: "asc" },
+          { startTime: "asc" },
+          { createdAt: "desc" },
+        ],
+        select: {
+          id: true,
+          dayOfWeek: true,
+          startTime: true,
+          endTime: true,
+        },
+      },
+      enrollments: {
+        where: { status: "ACTIVE" },
+        orderBy: [{ student: { name: "asc" } }],
+        select: {
+          student: {
+            select: {
+              name: true,
+              otherName: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!section) {
+    return { status: "error", message: "Section not found." };
+  }
+
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone);
+  const exportLanguage: ExportLanguage = language === "my" ? "my" : "en";
+  const timetableRows = section.timetables
+    .map((slot) => {
+      const displaySlot =
+        exportTimeZone !== APP_TIME_ZONE
+          ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, exportTimeZone)
+          : slot;
+
+      return {
+        dayOfWeek: displaySlot.dayOfWeek,
+        startTime: displaySlot.startTime,
+        endTime: displaySlot.endTime,
+        day: dayLabel(displaySlot.dayOfWeek, exportLanguage),
+        time: timeLabel(
+          displaySlot.startTime,
+          displaySlot.endTime,
+          exportLanguage,
+        ),
+      };
+    })
+    .sort((a, b) => {
+      const dayDelta =
+        DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek);
+      if (dayDelta !== 0) return dayDelta;
+      return a.startTime.localeCompare(b.startTime);
+    });
+
+  const teachers = section.staffMappings.map(
+    ({ staff }) =>
+      `${genderTeacherPrefix(staff.gender, exportLanguage)} ${staffDisplayNameForLanguage(staff, exportLanguage)}`,
+  );
+  const students = section.enrollments.map(({ student }) =>
+    exportLanguage === "my" && student.otherName
+      ? `${student.name} ( ${student.otherName} )`
+      : student.name,
+  );
+
+  const buffer = await buildSectionDetailPdfBuffer({
+    title: section.name,
+    teachers,
+    timetableRows,
+    students,
+    language: exportLanguage,
+    classInfo: {
+      className: section.class.name,
+      subjects: section.class.course.subjects
+        .map((s) => s.subject.name)
+        .join(", "),
+    },
+  });
+
+  return {
+    status: "success",
+    fileName: `${exportStamp(`section-${section.id}`)}.pdf`,
+    mimeType: "application/pdf",
+    base64: buffer.toString("base64"),
   };
 }
 

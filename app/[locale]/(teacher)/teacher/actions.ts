@@ -200,6 +200,9 @@ export async function getTeacherSectionDetail(sectionId: string) {
           meetingLink: true,
           class: { select: { name: true } },
           timetables: {
+            where: {
+              OR: [{ effectiveTo: null }, { effectiveTo: { gte: new Date() } }],
+            },
             orderBy: [
               { dayOfWeek: "asc" },
               { startTime: "asc" },
@@ -630,7 +633,9 @@ export async function getTeacherReplacementClasses(filters?: {
   });
 }
 
-export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
+export async function exportTeacherTimetableToExcel(
+  timeZone?: string,
+): Promise<ExportState> {
   const scope = await getTeacherScope();
   const locale = await getLocale();
   if (!scope.schoolId || !scope.staffId) {
@@ -657,7 +662,11 @@ export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
     },
   });
 
-  const gridRows = buildTimetableGridRows(slots);
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone ?? scope.timeZone);
+  const gridRows = buildTimetableGridRows(slots, {
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
+  });
   const buffer = await buildExcelBuffer({
     sheetName: "Timetable",
     headers: timetableHeaders(),
@@ -675,7 +684,9 @@ export async function exportTeacherTimetableToExcel(): Promise<ExportState> {
   };
 }
 
-export async function exportTeacherTimetableToPdf(): Promise<ExportState> {
+export async function exportTeacherTimetableToPdf(
+  timeZone?: string,
+): Promise<ExportState> {
   const scope = await getTeacherScope();
   const locale = await getLocale();
   if (!scope.schoolId || !scope.staffId) {
@@ -702,7 +713,11 @@ export async function exportTeacherTimetableToPdf(): Promise<ExportState> {
     },
   });
 
-  const gridRows = buildTimetableGridRows(slots);
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone ?? scope.timeZone);
+  const gridRows = buildTimetableGridRows(slots, {
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
+  });
   const buffer = await buildSimpleTablePdfBuffer({
     locale,
     title: `Timetable - ${scope.staffName ?? "Teacher"}`,

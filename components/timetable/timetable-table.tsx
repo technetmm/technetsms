@@ -100,7 +100,6 @@ export async function TimetableTable({
                         displaySlot.startTime,
                         displaySlot.endTime,
                         locale,
-                        timeZone,
                       )}
                     </TableCell>
                   </>

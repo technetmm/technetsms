@@ -12,10 +12,12 @@ import useInvalidParams from "@/hooks/use-invalid-params";
 export function TimetableFilters({
   q,
   dayOfWeek,
+  timeZone,
   resetPath = "/school/timetable",
 }: {
   q?: string;
   dayOfWeek?: DayOfWeek;
+  timeZone?: string;
   resetPath?: string;
 }) {
   const t = useTranslations("SchoolEntities.timetable.filters");
@@ -41,6 +43,9 @@ export function TimetableFilters({
 
   return (
     <form className="grid gap-4 md:grid-cols-4" method="get">
+      {timeZone ? (
+        <input type="hidden" name="timeZone" value={timeZone} />
+      ) : null}
       <div className="grid gap-2 md:col-span-2">
         <Label htmlFor="q">{t("search")}</Label>
         <Input

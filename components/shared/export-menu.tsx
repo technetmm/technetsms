@@ -65,7 +65,7 @@ export function ExportMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" disabled={pending}>
+        <Button variant="outline" disabled={pending}>
           <FileDown className="h-4 w-4" />
           {pending ? "Exporting..." : t("export")}
         </Button>

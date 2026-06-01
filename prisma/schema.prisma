@@ -295,6 +295,7 @@ model Staff {
   schoolId       String
   branchId       String?
   name           String
+  otherName      String?
   jobTitle       String
   nrcNumber      String
   dob            DateTime

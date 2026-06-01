@@ -98,7 +98,6 @@ export function TimetableSlotCard({
             displaySlot.startTime,
             displaySlot.endTime,
             locale,
-            timeZone,
           );
         })()}
       </div>
