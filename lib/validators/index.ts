@@ -149,6 +149,7 @@ const staffSalaryRateRule = (
 
 const staffBaseSchema = z.object({
   name: z.string().min(2, "Name is required"),
+  otherName: z.string().optional(),
   jobTitle: z.string().min(2, "Job title is required"),
   nrcNumber: z.string().min(3, "NRC number is required"),
   dob: z.coerce.date(),

@@ -1,7 +1,18 @@
 import { DayOfWeek } from "@/app/generated/prisma/enums";
-import { formatTimetableTime } from "../formatter";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTime,
+} from "../formatter";
 
-const EXPORT_DAYS: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const EXPORT_DAYS: DayOfWeek[] = [
+  "MON",
+  "TUE",
+  "WED",
+  "THU",
+  "FRI",
+  "SAT",
+  "SUN",
+];
 
 type TimetableSlotLike = {
   dayOfWeek: DayOfWeek;
@@ -26,17 +37,34 @@ type TimetableGridRow = {
 
 export function buildTimetableGridRows(
   slots: TimetableSlotLike[],
-  options?: { includeStaffName?: boolean },
+  options?: {
+    includeStaffName?: boolean;
+    sourceTimeZone?: string;
+    targetTimeZone?: string;
+  },
 ): TimetableGridRow[] {
   const byRange = new Map<string, TimetableGridRow>();
   const includeStaffName = options?.includeStaffName ?? false;
 
   for (const slot of slots) {
-    const key = `${slot.startTime}|${slot.endTime}`;
+    const displaySlot =
+      options?.sourceTimeZone &&
+      options?.targetTimeZone &&
+      options.sourceTimeZone !== options.targetTimeZone
+        ? {
+            ...slot,
+            ...convertTimetableSlotToTimeZone(
+              slot,
+              options.sourceTimeZone,
+              options.targetTimeZone,
+            ),
+          }
+        : slot;
+    const key = `${displaySlot.startTime}|${displaySlot.endTime}`;
     if (!byRange.has(key)) {
       byRange.set(key, {
-        startTime: slot.startTime,
-        endTime: slot.endTime,
+        startTime: displaySlot.startTime,
+        endTime: displaySlot.endTime,
         cells: {
           MON: "",
           TUE: "",
@@ -50,13 +78,13 @@ export function buildTimetableGridRows(
     }
 
     const row = byRange.get(key)!;
-    const textBase = `${slot.section.name}`;
+    const textBase = `${displaySlot.section.name}`;
     const text = includeStaffName
-      ? `${textBase}${slot.staff?.name ? ` (${slot.staff.name})` : ""}`
+      ? `${textBase}${displaySlot.staff?.name ? ` (${displaySlot.staff.name})` : ""}`
       : textBase;
 
-    row.cells[slot.dayOfWeek] = row.cells[slot.dayOfWeek]
-      ? `${row.cells[slot.dayOfWeek]} | ${text}`
+    row.cells[displaySlot.dayOfWeek] = row.cells[displaySlot.dayOfWeek]
+      ? `${row.cells[displaySlot.dayOfWeek]} | ${text}`
       : text;
   }
 

@@ -13,17 +13,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getSectionDetailById } from "@/app/(school)/school/sections/actions";
-import { formatTimetableTimeRange } from "@/lib/formatter";
+import {
+  exportSectionDetailToPdf,
+  getSectionDetailById,
+} from "@/app/(school)/school/sections/actions";
+import {
+  convertTimetableSlotToTimeZone,
+  formatTimetableTimeRange,
+  teacherNameFormatter,
+} from "@/lib/formatter";
 import { BackButton } from "@/components/shared/back-button";
 import { getServerAuth } from "@/auth";
+import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
+import { APP_TIME_ZONE } from "@/lib/app-time";
+import { normalizeTimeZone, resolveEffectiveTimeZone } from "@/lib/time-zone";
 
 export default async function SectionDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ timeZone?: string }>;
 }) {
   const { id } = await params;
+  const query = await searchParams;
   const [section, t, timetableT, commonT, locale, session] = await Promise.all([
     getSectionDetailById(id),
     getTranslations("TeacherSite.sectionDetails"),
@@ -33,11 +46,13 @@ export default async function SectionDetailPage({
     getServerAuth(),
   ]);
 
-  console.log("Section => ", section);
-
   if (!section) {
     redirect("/school/sections");
   }
+
+  const selectedTimeZone =
+    normalizeTimeZone(query.timeZone) ??
+    resolveEffectiveTimeZone(session?.user.timeZone);
 
   const dayLabel = (day: string) => {
     const key = day.toLowerCase() as
@@ -118,9 +133,9 @@ export default async function SectionDetailPage({
         <CardContent className="flex flex-wrap gap-2">
           {section.staffMappings.length > 0 ? (
             section.staffMappings.map((row) => (
-              <Badge key={row.staff.id} variant="outline">
-                {row.staff.name}
-              </Badge>
+              <p key={row.staff.id}>
+                {teacherNameFormatter(row.staff.name, row.staff.gender)}
+              </p>
             ))
           ) : (
             <p className="text-sm text-muted-foreground">No staff assigned.</p>
@@ -129,8 +144,14 @@ export default async function SectionDetailPage({
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="grid gap-4 md:grid-cols-2 items-center">
           <CardTitle>{t("timetable.title")}</CardTitle>
+
+            <TimetableExportMenu
+              exportPdf={exportSectionDetailToPdf.bind(null, section.id)}
+              timeZone={selectedTimeZone}
+              pdfLanguageOptions
+            />
         </CardHeader>
         <CardContent>
           <Table>
@@ -143,21 +164,31 @@ export default async function SectionDetailPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {section.timetables.map((slot) => (
-                <TableRow key={slot.id}>
-                  <TableCell>{dayLabel(slot.dayOfWeek)}</TableCell>
-                  <TableCell className="font-medium">
-                    {formatTimetableTimeRange(
-                      slot.startTime,
-                      slot.endTime,
-                      locale,
-                      session?.user.timeZone,
-                    )}
-                  </TableCell>
-                  <TableCell>{slot.staff.name}</TableCell>
-                  <TableCell>{slot.room ?? "-"}</TableCell>
-                </TableRow>
-              ))}
+              {section.timetables.map((slot) => {
+                const displaySlot =
+                  selectedTimeZone !== APP_TIME_ZONE
+                    ? convertTimetableSlotToTimeZone(
+                        slot,
+                        APP_TIME_ZONE,
+                        selectedTimeZone,
+                      )
+                    : slot;
+
+                return (
+                  <TableRow key={slot.id}>
+                    <TableCell>{dayLabel(displaySlot.dayOfWeek)}</TableCell>
+                    <TableCell className="font-medium">
+                      {formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                      )}
+                    </TableCell>
+                    <TableCell>{slot.staff.name}</TableCell>
+                    <TableCell>{slot.room ?? "-"}</TableCell>
+                  </TableRow>
+                );
+              })}
               {section.timetables.length === 0 ? (
                 <TableRow>
                   <TableCell

@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { getTranslations } from "next-intl/server";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { normalizeTimeZone, resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { BackButton } from "@/components/shared/back-button";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
@@ -29,7 +29,12 @@ export default async function StaffWeeklyTimetablePage({
   searchParams,
 }: {
   params: Promise<{ staffId: string }>;
-  searchParams: Promise<{ page?: string; q?: string; dayOfWeek?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    q?: string;
+    dayOfWeek?: string;
+    timeZone?: string;
+  }>;
 }) {
   const sessionUser = await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
@@ -67,6 +72,7 @@ export default async function StaffWeeklyTimetablePage({
     getReplacementClasses({ staffId, replacementDateFrom: today }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
+  const selectedTimeZone = normalizeTimeZone(query.timeZone) ?? viewerTimeZone;
   const mappedSlots = slots.map(({ cancellations, ...slot }) => ({
     ...slot,
     isCancelled: cancellations.length > 0,
@@ -105,6 +111,7 @@ export default async function StaffWeeklyTimetablePage({
             <TimetableExportMenu
               exportExcel={exportStaffTimetableToExcel.bind(null, staff.id)}
               exportPdf={exportStaffTimetableToPdf.bind(null, staff.id)}
+              timeZone={selectedTimeZone}
             />
 
             <Button asChild>
@@ -116,7 +123,7 @@ export default async function StaffWeeklyTimetablePage({
       <DragDropWeekTimetable
         slots={allSlots}
         returnTo={`/school/timetable/staff/${staff.id}`}
-        timeZone={viewerTimeZone}
+        timeZone={selectedTimeZone}
         sourceTimeZone={APP_TIME_ZONE}
       />
       <Card>
@@ -128,6 +135,7 @@ export default async function StaffWeeklyTimetablePage({
             q={q}
             dayOfWeek={dayOfWeek}
             resetPath={`/school/timetable/staff/${staff.id}`}
+            timeZone={selectedTimeZone}
           />
         </CardContent>
       </Card>
@@ -135,11 +143,12 @@ export default async function StaffWeeklyTimetablePage({
         page={page}
         filters={{ q, dayOfWeek, staffId: staff.id }}
         pathname={`/school/timetable/staff/${staff.id}`}
-        timeZone={viewerTimeZone}
+        timeZone={selectedTimeZone}
         searchParams={{
           q: query.q,
           dayOfWeek: query.dayOfWeek,
           page: query.page,
+          timeZone: query.timeZone,
         }}
       />
     </div>

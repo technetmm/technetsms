@@ -9,12 +9,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTimetableNowContext } from "@/hooks/use-timetable-now-context";
 import { TimetableSlotCard } from "./timetable-slot-card";
 import {
+  convertTimetableSlotToTimeZone,
   formatCalendarDate,
   formatTimetableTime,
   formatTimetableTimeRange,
 } from "@/lib/formatter";
 import { useSession } from "next-auth/react";
-import { useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -51,6 +52,7 @@ import {
 } from "@/app/(teacher)/teacher/actions";
 import { useRouter } from "next/navigation";
 import { nextDateForDay } from "@/lib/timetable-highlight";
+import { APP_TIME_ZONE } from "@/lib/app-time";
 
 export type TimetableSlot = {
   id: string;
@@ -86,6 +88,12 @@ export type TimetableSlot = {
   hasPendingRequest?: boolean;
 };
 
+type BoardTimetableSlot = TimetableSlot & {
+  displayDayOfWeek: DayOfWeek;
+  displayStartTime: string;
+  displayEndTime: string;
+};
+
 const DAYS: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const dayToJsIndex: Record<DayOfWeek, number> = {
   SUN: 0,
@@ -104,11 +112,11 @@ const isDateMatchingDay = (date: string, dayOfWeek: DayOfWeek) => {
 };
 
 // Generate time slots dynamically based on timetable data
-const generateTimeSlots = (slots: TimetableSlot[]) => {
+const generateTimeSlots = (slots: BoardTimetableSlot[]) => {
   if (slots.length === 0) return [];
 
   // Get all unique start times from timetable slots
-  const startTimes = slots.map((slot) => slot.startTime);
+  const startTimes = slots.map((slot) => slot.displayStartTime);
   return Array.from(new Set(startTimes)).sort();
 };
 
@@ -195,24 +203,52 @@ export function TimetableGrid({
     slot.section.staffMappings[0]?.staff.name ??
     "Assigned teacher";
 
+  const displaySlotForUser = useCallback(
+    (slot: TimetableSlot) =>
+      timeZone && timeZone !== APP_TIME_ZONE
+        ? convertTimetableSlotToTimeZone(slot, APP_TIME_ZONE, timeZone)
+        : slot,
+    [timeZone],
+  );
+
+  const boardSlots = useMemo<BoardTimetableSlot[]>(
+    () =>
+      slots.map((slot) => {
+        const displaySlot = displaySlotForUser(slot);
+        return {
+          ...slot,
+          displayDayOfWeek: displaySlot.dayOfWeek,
+          displayStartTime: displaySlot.startTime,
+          displayEndTime: displaySlot.endTime,
+        };
+      }),
+    [displaySlotForUser, slots],
+  );
+
   // Generate dynamic time slots based on actual timetable data
-  const timeSlots = generateTimeSlots(slots);
+  const timeSlots = generateTimeSlots(boardSlots);
 
   // Group slots by day and sort by time
-  const byDay = new Map<DayOfWeek, TimetableSlot[]>(
-    DAYS.map((day) => [
-      day,
-      slots
-        .filter((slot) => slot.dayOfWeek === day)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    ]),
+  const byDay = useMemo(
+    () =>
+      new Map<DayOfWeek, BoardTimetableSlot[]>(
+        DAYS.map((day) => [
+          day,
+          boardSlots
+            .filter((slot) => slot.displayDayOfWeek === day)
+            .sort((a, b) =>
+              a.displayStartTime.localeCompare(b.displayStartTime),
+            ),
+        ]),
+      ),
+    [boardSlots],
   );
   const nowContext = useTimetableNowContext(timeZone);
 
   // Function to get slots for a specific time slot
   const getSlotsForTimeSlot = (day: DayOfWeek, timeSlot: string) => {
     const daySlots = byDay.get(day) || [];
-    return daySlots.filter((slot) => slot.startTime === timeSlot);
+    return daySlots.filter((slot) => slot.displayStartTime === timeSlot);
   };
 
   const openCancelDialog = (slot: TimetableSlot) => {
@@ -771,12 +807,15 @@ export function TimetableGrid({
                 <div>
                   <div className="text-xs text-muted-foreground">Time</div>
                   <div className="font-medium">
-                    {formatTimetableTimeRange(
-                      slotToViewReplacement.startTime,
-                      slotToViewReplacement.endTime,
-                      locale,
-                      timeZone,
-                    )}
+                    {(() => {
+                      const displaySlot =
+                        displaySlotForUser(slotToViewReplacement);
+                      return formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                      );
+                    })()}
                   </div>
                 </div>
                 <div>

@@ -20,20 +20,27 @@ import {
 } from "@/lib/timetable-highlight";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
+import { normalizeTimeZone } from "@/lib/time-zone";
 
-export default async function TeacherTimetablePage() {
+export default async function TeacherTimetablePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ timeZone?: string }>;
+}) {
   const [t, scope] = await Promise.all([
     getTranslations("TeacherSite.timetable"),
     requireTeacherAccess(),
   ]);
+  const params = await searchParams;
 
   if (!scope.schoolId || !scope.staffId) {
     return <TeacherAccessFallback />;
   }
 
-  const todayContext = createTimetableNowContext(new Date(), scope.timeZone);
+  const selectedTimeZone = normalizeTimeZone(params.timeZone) ?? scope.timeZone;
+  const todayContext = createTimetableNowContext(new Date(), selectedTimeZone);
   const todayInTeacherTimeZone = new Date(
-    new Date().toLocaleString("en-US", { timeZone: scope.timeZone }),
+    new Date().toLocaleString("en-US", { timeZone: selectedTimeZone }),
   );
   const todayDateKey = todayInTeacherTimeZone.toISOString().slice(0, 10);
   const todayDate = new Date(`${todayDateKey}T00:00:00.000Z`);
@@ -141,12 +148,13 @@ export default async function TeacherTimetablePage() {
         <TimetableExportMenu
           exportExcel={exportTeacherTimetableToExcel}
           exportPdf={exportTeacherTimetableToPdf}
+          timeZone={selectedTimeZone}
         />
       </div>
 
       {/* Weekly Grid View */}
       <TimetableGrid
-        timeZone={scope.timeZone}
+        timeZone={selectedTimeZone}
         slots={allSlots as unknown as TimetableSlot[]}
         viewBy={"teacher"}
       />
@@ -154,7 +162,7 @@ export default async function TeacherTimetablePage() {
       {/* Today's Schedule Detail */}
       <TodaySchedule
         timetableSlots={todayScheduleSlots as unknown as TimetableSlot[]}
-        timeZone={scope.timeZone}
+        timeZone={selectedTimeZone}
       />
 
       {/* Weekly Summary */}
