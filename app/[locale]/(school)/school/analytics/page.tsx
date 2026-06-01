@@ -353,8 +353,7 @@ export default async function AnalyticsPage() {
           attendanceSlotKey(attendance.sectionId, attendance.date),
         ),
     );
-    const attendanceTotal =
-      regularAttendanceLogs.length + teacher.replacementClasses.length;
+    const attendanceTotal = regularAttendanceLogs.length;
     const regularAttendancePresent = regularAttendanceLogs.filter(
       (attendance) => attendance.status === AttendanceStatus.PRESENT,
     ).length;

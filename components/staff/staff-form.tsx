@@ -75,6 +75,14 @@ export function StaffForm() {
             <Input id="name" name="name" placeholder="Staff name" required />
           </div>
           <div className="grid gap-2">
+            <Label htmlFor="otherName">Other name</Label>
+            <Input
+              id="otherName"
+              name="otherName"
+              placeholder="Myanmar name"
+            />
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="nrcNumber">NRC number</Label>
             <Input
               id="nrcNumber"

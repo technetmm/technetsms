@@ -45,6 +45,7 @@ export default async function EditStaffPage({
         staff={{
           id: staff.id,
           name: staff.name,
+          otherName: staff.otherName,
           jobTitle: staff.jobTitle,
           nrcNumber: staff.nrcNumber,
           dob: toDateInput(staff.dob),

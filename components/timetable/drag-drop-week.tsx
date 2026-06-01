@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Gender, type DayOfWeek } from "@/app/generated/prisma/enums";
@@ -88,6 +88,12 @@ export type Slot = {
   remark?: string | null;
 };
 
+type BoardSlot = Slot & {
+  displayDayOfWeek: DayOfWeek;
+  displayStartTime: string;
+  displayEndTime: string;
+};
+
 const days: DayOfWeek[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const todayInputDate = () => new Date().toISOString().slice(0, 10);
 const dayToJsIndex: Record<DayOfWeek, number> = {
@@ -106,9 +112,9 @@ const isDateMatchingDay = (date: string, dayOfWeek: DayOfWeek) => {
   return parsed.getDay() === dayToJsIndex[dayOfWeek];
 };
 
-const generateTimeSlots = (slots: Slot[]) => {
+const generateTimeSlots = (slots: BoardSlot[]) => {
   if (slots.length === 0) return [];
-  return Array.from(new Set(slots.map((slot) => slot.startTime))).sort();
+  return Array.from(new Set(slots.map((slot) => slot.displayStartTime))).sort();
 };
 
 export function DragDropWeekTimetable({
@@ -146,20 +152,6 @@ export function DragDropWeekTimetable({
   const [replacementRoom, setReplacementRoom] = useState("");
   const [replacementRemark, setReplacementRemark] = useState("");
   const nowContext = useTimetableNowContext(timeZone);
-  const timeSlots = generateTimeSlots(slots);
-
-  const byDay = useMemo(() => {
-    const map = new Map<DayOfWeek, Slot[]>();
-    for (const day of days) map.set(day, []);
-    for (const slot of slots) map.get(slot.dayOfWeek)?.push(slot);
-    for (const day of days) {
-      map.get(day)?.sort((a, b) => a.startTime.localeCompare(b.startTime));
-    }
-    return map;
-  }, [slots]);
-
-  const getSlotsForTimeSlot = (day: DayOfWeek, timeSlot: string) =>
-    (byDay.get(day) || []).filter((slot) => slot.startTime === timeSlot);
 
   const dayLabel = (day: DayOfWeek) => {
     const key = day.toLowerCase() as
@@ -173,10 +165,52 @@ export function DragDropWeekTimetable({
     return t(`days.${key}`);
   };
 
-  const displaySlotForUser = (slot: Slot) =>
-    timeZone && timeZone !== sourceTimeZone
-      ? convertTimetableSlotToTimeZone(slot, sourceTimeZone, timeZone)
-      : slot;
+  const displaySlotForUser = useCallback(
+    (slot: Slot) =>
+      timeZone && timeZone !== sourceTimeZone
+        ? convertTimetableSlotToTimeZone(slot, sourceTimeZone, timeZone)
+        : slot,
+    [sourceTimeZone, timeZone],
+  );
+
+  const boardSlots = useMemo<BoardSlot[]>(
+    () =>
+      slots.map((slot) => {
+        const displaySlot = displaySlotForUser(slot);
+        return {
+          ...slot,
+          displayDayOfWeek: displaySlot.dayOfWeek,
+          displayStartTime: displaySlot.startTime,
+          displayEndTime: displaySlot.endTime,
+        };
+      }),
+    [displaySlotForUser, slots],
+  );
+
+  const displaySlotForBoard = (slot: BoardSlot) => ({
+    dayOfWeek: slot.displayDayOfWeek,
+    startTime: slot.displayStartTime,
+    endTime: slot.displayEndTime,
+  });
+
+  const timeSlots = generateTimeSlots(boardSlots);
+
+  const byDay = useMemo(() => {
+    const map = new Map<DayOfWeek, BoardSlot[]>();
+    for (const day of days) map.set(day, []);
+    for (const slot of boardSlots) map.get(slot.displayDayOfWeek)?.push(slot);
+    for (const day of days) {
+      map
+        .get(day)
+        ?.sort((a, b) => a.displayStartTime.localeCompare(b.displayStartTime));
+    }
+    return map;
+  }, [boardSlots]);
+
+  const getSlotsForTimeSlot = (day: DayOfWeek, timeSlot: string) =>
+    (byDay.get(day) || []).filter(
+      (slot) => slot.displayStartTime === timeSlot,
+    );
 
   const replacementDateLabel = (slot: Slot) =>
     slot.replacementDate
@@ -473,7 +507,7 @@ export function DragDropWeekTimetable({
                         {daySlots.length > 0 ? (
                           <div className="space-y-2">
                             {daySlots.map((slot) => {
-                              const displaySlot = displaySlotForUser(slot);
+                              const displaySlot = displaySlotForBoard(slot);
                               return (
                                 <ContextMenu key={slot.id}>
                                   <ContextMenuTrigger asChild>
@@ -498,7 +532,6 @@ export function DragDropWeekTimetable({
                                           displaySlot.startTime,
                                           displaySlot.endTime,
                                           locale,
-                                          timeZone,
                                         )}
                                       </div>
                                       <div className="mt-1 font-medium text-foreground">
@@ -752,7 +785,7 @@ export function DragDropWeekTimetable({
                                   <div className="space-y-1">
                                     {slotsForTimeSlot.map((slot) => {
                                       const displaySlot =
-                                        displaySlotForUser(slot);
+                                        displaySlotForBoard(slot);
                                       return (
                                         <ContextMenu key={slot.id}>
                                           <ContextMenuTrigger asChild>
@@ -777,7 +810,6 @@ export function DragDropWeekTimetable({
                                                   displaySlot.startTime,
                                                   displaySlot.endTime,
                                                   locale,
-                                                  timeZone,
                                                 )}
                                               </div>
                                               <div className="mt-1 font-medium text-foreground">
@@ -1060,12 +1092,15 @@ export function DragDropWeekTimetable({
                 <div>
                   <div className="text-xs text-muted-foreground">Time</div>
                   <div className="font-medium">
-                    {formatTimetableTimeRange(
-                      slotToViewReplacement.startTime,
-                      slotToViewReplacement.endTime,
-                      locale,
-                      timeZone,
-                    )}
+                    {(() => {
+                      const displaySlot =
+                        displaySlotForUser(slotToViewReplacement);
+                      return formatTimetableTimeRange(
+                        displaySlot.startTime,
+                        displaySlot.endTime,
+                        locale,
+                      );
+                    })()}
                   </div>
                 </div>
                 <div>
@@ -1120,7 +1155,6 @@ export function DragDropWeekTimetable({
                         displaySlot.startTime,
                         displaySlot.endTime,
                         locale,
-                        timeZone,
                       );
                     })(),
                     section: slotToDelete.section.name,

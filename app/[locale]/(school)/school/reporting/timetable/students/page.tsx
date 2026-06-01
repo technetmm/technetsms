@@ -9,7 +9,7 @@ import { StudentFilter } from "@/components/reporting/student-filter";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { normalizeTimeZone, resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
 import {
@@ -20,7 +20,7 @@ import {
 export default async function StudentTimetableReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ studentId?: string }>;
+  searchParams: Promise<{ studentId?: string; timeZone?: string }>;
 }) {
   const user = await requireSchoolAdminAccess();
   const t = await getTranslations("ReportingPage");
@@ -49,6 +49,7 @@ export default async function StudentTimetableReportPage({
       ? params.studentId
       : studentList[0]?.id;
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
+  const selectedTimeZone = normalizeTimeZone(params.timeZone) ?? viewerTimeZone;
 
   let slots: TimetableSlot[] = [];
 
@@ -187,6 +188,7 @@ export default async function StudentTimetableReportPage({
             <TimetableExportMenu
               exportExcel={exportStudentTimetableToExcel.bind(null, studentId)}
               exportPdf={exportStudentTimetableToPdf.bind(null, studentId)}
+              timeZone={selectedTimeZone}
             />
           ) : null
         }
@@ -198,7 +200,7 @@ export default async function StudentTimetableReportPage({
 
       <TimetableGrid
         slots={slots}
-        timeZone={viewerTimeZone ?? APP_TIME_ZONE}
+        timeZone={selectedTimeZone ?? APP_TIME_ZONE}
         viewFullTimetableHref={null}
         viewBy={"student"}
       />

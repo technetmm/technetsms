@@ -18,14 +18,19 @@ import { DayOfWeek } from "@/app/generated/prisma/enums";
 import { TimetableFilters } from "@/components/timetable/timetable-filters";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
-import { resolveEffectiveTimeZone } from "@/lib/time-zone";
+import { normalizeTimeZone, resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
 import { JS_DAY_TO_TIMETABLE_DAY } from "@/lib/timetable-highlight";
 
 export default async function TimetablePage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; dayOfWeek?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    q?: string;
+    dayOfWeek?: string;
+    timeZone?: string;
+  }>;
 }) {
   const sessionUser = await requireSchoolAdminAccess();
   const params = await searchParams;
@@ -51,6 +56,7 @@ export default async function TimetablePage({
     }),
   ]);
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
+  const selectedTimeZone = normalizeTimeZone(params.timeZone) ?? viewerTimeZone;
   const mappedSlots = slots.map(({ cancellations, ...slot }) => ({
     ...slot,
     isCancelled: cancellations.length > 0,
@@ -88,7 +94,7 @@ export default async function TimetablePage({
       />
       <DragDropWeekTimetable
         slots={allSlots as unknown as Slot[]}
-        timeZone={viewerTimeZone}
+        timeZone={selectedTimeZone}
         sourceTimeZone={APP_TIME_ZONE}
       />
       <Card>
@@ -96,17 +102,22 @@ export default async function TimetablePage({
           <CardTitle>{t("filters")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <TimetableFilters q={q} dayOfWeek={dayOfWeek} />
+          <TimetableFilters
+            q={q}
+            dayOfWeek={dayOfWeek}
+            timeZone={selectedTimeZone}
+          />
         </CardContent>
       </Card>
       <TimetableTable
         page={page}
         filters={{ q, dayOfWeek }}
-        timeZone={viewerTimeZone}
+        timeZone={selectedTimeZone}
         searchParams={{
           q: params.q,
           dayOfWeek: params.dayOfWeek,
           page: params.page,
+          timeZone: params.timeZone,
         }}
       />
     </div>
