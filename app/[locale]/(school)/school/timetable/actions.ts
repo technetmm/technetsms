@@ -36,7 +36,8 @@ import {
   updateReplacementClass,
 } from "@/lib/replacement-class";
 import { UserRole } from "@/app/generated/prisma/enums";
-import { getAppStartOfDayUtc } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import {
   activeTimetableWhereForDate,
   getPreviousUtcDay,
@@ -1361,6 +1362,7 @@ export async function getPaginatedCancelledClasses({
 
 export async function exportStaffTimetableToExcel(
   staffId: string,
+  timeZone?: string,
 ): Promise<ExportState> {
   await requireSchoolAdminAccess();
   const locale = await getLocale();
@@ -1391,7 +1393,11 @@ export async function exportStaffTimetableToExcel(
 
   if (!staff) return { status: "error", message: "Staff not found." };
 
-  const gridRows = buildTimetableGridRows(slots);
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone);
+  const gridRows = buildTimetableGridRows(slots, {
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
+  });
   const buffer = await buildExcelBuffer({
     sheetName: "Timetable",
     headers: timetableHeaders(),
@@ -1411,6 +1417,7 @@ export async function exportStaffTimetableToExcel(
 
 export async function exportStaffTimetableToPdf(
   staffId: string,
+  timeZone?: string,
 ): Promise<ExportState> {
   await requireSchoolAdminAccess();
   const schoolId = await requireTenant();
@@ -1441,7 +1448,11 @@ export async function exportStaffTimetableToPdf(
 
   if (!staff) return { status: "error", message: "Staff not found." };
 
-  const gridRows = buildTimetableGridRows(slots);
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone);
+  const gridRows = buildTimetableGridRows(slots, {
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
+  });
   const buffer = await buildSimpleTablePdfBuffer({
     locale,
     title: `Timetable - ${staff.gender === Gender.MALE ? "Sir." : "Tr."} ${staff.name}`,

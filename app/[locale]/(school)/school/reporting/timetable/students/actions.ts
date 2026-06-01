@@ -3,7 +3,8 @@
 import { getLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess, requireTenant } from "@/lib/rbac";
-import { getAppStartOfDayUtc } from "@/lib/app-time";
+import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
+import { resolveEffectiveTimeZone } from "@/lib/time-zone";
 import { activeTimetableWhereForDate } from "@/lib/timetable-effective";
 import { buildExcelBuffer } from "@/lib/export/excel";
 import { buildSimpleTablePdfBuffer } from "@/lib/export/pdf";
@@ -78,6 +79,7 @@ async function getStudentTimetableExportData(studentId: string) {
 
 export async function exportStudentTimetableToExcel(
   studentId: string,
+  timeZone?: string,
 ): Promise<ExportState> {
   const locale = await getLocale();
   const data = await getStudentTimetableExportData(studentId);
@@ -86,8 +88,11 @@ export async function exportStudentTimetableToExcel(
     return { status: "error", message: data.error };
   }
 
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone);
   const gridRows = buildTimetableGridRows(data.slots, {
     includeStaffName: true,
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
   });
   const buffer = await buildExcelBuffer({
     sheetName: "Timetable",
@@ -108,6 +113,7 @@ export async function exportStudentTimetableToExcel(
 
 export async function exportStudentTimetableToPdf(
   studentId: string,
+  timeZone?: string,
 ): Promise<ExportState> {
   const locale = await getLocale();
   const data = await getStudentTimetableExportData(studentId);
@@ -116,8 +122,11 @@ export async function exportStudentTimetableToPdf(
     return { status: "error", message: data.error };
   }
 
+  const exportTimeZone = resolveEffectiveTimeZone(timeZone);
   const gridRows = buildTimetableGridRows(data.slots, {
     includeStaffName: true,
+    sourceTimeZone: APP_TIME_ZONE,
+    targetTimeZone: exportTimeZone,
   });
   const buffer = await buildSimpleTablePdfBuffer({
     locale,

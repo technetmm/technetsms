@@ -24,6 +24,7 @@ import { SubmitButton } from "@/components/shared/submit-button";
 type StaffFormData = {
   id: string;
   name: string;
+  otherName?: string | null;
   jobTitle: string;
   nrcNumber: string;
   dob: string;
@@ -85,6 +86,14 @@ export function StaffEditForm({ staff }: { staff: StaffFormData }) {
           <div className="grid gap-2">
             <Label htmlFor="name">Full name</Label>
             <Input id="name" name="name" defaultValue={staff.name} required />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="otherName">Other name</Label>
+            <Input
+              id="otherName"
+              name="otherName"
+              defaultValue={staff.otherName ?? ""}
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="nrcNumber">NRC number</Label>
