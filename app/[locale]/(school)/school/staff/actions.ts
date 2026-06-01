@@ -97,6 +97,7 @@ export async function createStaff(
   const raw = formDataToObject(formData);
   const parsed = staffCreateSchema.safeParse({
     ...raw,
+    otherName: emptyToUndefined(raw.otherName),
     parmentAddress: emptyToUndefined(raw.parmentAddress),
     currentAddress: emptyToUndefined(raw.currentAddress),
     phone: emptyToUndefined(raw.phone),
@@ -145,6 +146,7 @@ export async function createStaff(
           userId: user.id,
           schoolId,
           name: parsed.data.name,
+          otherName: parsed.data.otherName,
           jobTitle: parsed.data.jobTitle,
           nrcNumber: parsed.data.nrcNumber,
           dob: parsed.data.dob,
@@ -316,6 +318,7 @@ export async function updateStaff(
   const raw = formDataToObject(formData);
   const parsed = staffUpdateSchema.safeParse({
     ...raw,
+    otherName: emptyToUndefined(raw.otherName),
     parmentAddress: emptyToUndefined(raw.parmentAddress),
     currentAddress: emptyToUndefined(raw.currentAddress),
     phone: emptyToUndefined(raw.phone),
@@ -371,6 +374,7 @@ export async function updateStaff(
         data: {
           schoolId,
           name: parsed.data.name,
+          otherName: parsed.data.otherName,
           jobTitle: parsed.data.jobTitle,
           nrcNumber: parsed.data.nrcNumber,
           dob: parsed.data.dob,
