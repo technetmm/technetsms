@@ -112,6 +112,9 @@ export default async function DashboardPage({
         startTime: true,
         endTime: true,
         room: true,
+        staff: {
+          select: { name: true, gender: true },
+        },
         section: {
           include: {
             class: { select: { name: true } },
