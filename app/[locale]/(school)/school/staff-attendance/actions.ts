@@ -179,11 +179,34 @@ export async function markStaffAttendance(
       message: "Selected section is invalid.",
       msgID: Date.now(),
     };
-  if (!mapping) {
+
+  const hasSession = await prisma.classSession.findFirst({
+    where: {
+      sectionId: parsed.data.sectionId,
+      sessionDate: parsed.data.date,
+      OR: [
+        { scheduledStaffId: parsed.data.staffId },
+        { actualStaffId: parsed.data.staffId },
+      ],
+    },
+    select: { id: true },
+  });
+
+  const hasTimetable = await prisma.timetable.findFirst({
+    where: {
+      schoolId,
+      sectionId: parsed.data.sectionId,
+      staffId: parsed.data.staffId,
+      ...activeTimetableWhereForDate(parsed.data.date),
+    },
+    select: { id: true },
+  });
+
+  if (!mapping && !hasSession && !hasTimetable) {
     return {
       status: "error",
       message:
-        "Staff must be assigned to the section before marking attendance.",
+        "Staff must be assigned to the section or have scheduled classes on that date before marking attendance.",
       msgID: Date.now(),
     };
   }
@@ -314,11 +337,11 @@ export async function getSectionsByStaffAndDate(
   const sections = await prisma.section.findMany({
     where: {
       schoolId,
-      staffMappings: {
-        some: {
-          staffId,
-        },
-      },
+      OR: [
+        { staffMappings: { some: { staffId } } },
+        { timetables: { some: { staffId } } },
+        { classSessions: { some: { OR: [{ scheduledStaffId: staffId }, { actualStaffId: staffId }] } } },
+      ],
     },
     select: {
       id: true,
@@ -432,9 +455,13 @@ export async function getAssignedStaffs() {
   const staff = await prisma.staff.findMany({
     where: {
       schoolId,
-      sections: {
-        some: { staffId: { not: "" } },
-      },
+      OR: [
+        { sections: { some: {} } },
+        { timetables: { some: { schoolId } } },
+        { attendanceLogs: { some: { schoolId } } },
+        { scheduledClassSessions: { some: { schoolId } } },
+        { actualClassSessions: { some: { schoolId } } },
+      ],
     },
     select: {
       id: true,
