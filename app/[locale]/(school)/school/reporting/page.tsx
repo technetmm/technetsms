@@ -30,6 +30,11 @@ export default async function ReportingPage() {
       description: t("reports.studentTimetable.description"),
       href: "/school/reporting/timetable/students",
     },
+    {
+      title: t("reports.staffTimetable.title"),
+      description: t("reports.staffTimetable.description"),
+      href: "/school/reporting/timetable/staffs",
+    },
   ];
 
   return (

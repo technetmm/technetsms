@@ -53,9 +53,11 @@ export function TodaySchedule({
               const isSchoolAdmin =
                 session.user.role === UserRole.SCHOOL_ADMIN ||
                 session.user.role === UserRole.SCHOOL_SUPER_ADMIN;
-              const staffNames = timetable.section.staffMappings.map((s) =>
-                teacherNameFormatter(s.staff.name, s.staff.gender),
-              );
+              const staffNames = timetable.staff
+                ? [teacherNameFormatter(timetable.staff.name, timetable.staff.gender)]
+                : timetable.section.staffMappings.map((s) =>
+                    teacherNameFormatter(s.staff.name, s.staff.gender),
+                  );
               const studentNames = timetable.section.enrollments.map(
                 (e) => e.student.name,
               );
