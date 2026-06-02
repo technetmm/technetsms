@@ -6,6 +6,7 @@ import {
 } from "@/components/shared/TimetableGrid";
 import { TimetableExportMenu } from "@/components/shared/timetable-export-menu";
 import { StudentFilter } from "@/components/reporting/student-filter";
+import { SectionFilter } from "@/components/reporting/section-filter";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolAdminAccess } from "@/lib/rbac";
 import { APP_TIME_ZONE, getAppStartOfDayUtc } from "@/lib/app-time";
@@ -20,7 +21,11 @@ import {
 export default async function StudentTimetableReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ studentId?: string; timeZone?: string }>;
+  searchParams: Promise<{
+    studentId?: string;
+    timeZone?: string;
+    sectionId?: string;
+  }>;
 }) {
   const user = await requireSchoolAdminAccess();
   const t = await getTranslations("ReportingPage");
@@ -48,6 +53,33 @@ export default async function StudentTimetableReportPage({
     studentList.some((student) => student.id === params.studentId)
       ? params.studentId
       : studentList[0]?.id;
+
+  const sections = studentId
+    ? await prisma.section.findMany({
+        where: {
+          schoolId,
+          enrollments: {
+            some: {
+              studentId,
+              status: "ACTIVE",
+            },
+          },
+        },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          class: { select: { name: true } },
+        },
+      })
+    : [];
+
+  const formattedSections = sections.map((s) => ({
+    id: s.id,
+    name: s.name,
+    className: s.class.name,
+  }));
+
   const viewerTimeZone = resolveEffectiveTimeZone(viewer?.timeZone);
   const selectedTimeZone = normalizeTimeZone(params.timeZone) ?? viewerTimeZone;
 
@@ -59,6 +91,7 @@ export default async function StudentTimetableReportPage({
         where: {
           schoolId,
           ...activeTimetableWhereForDate(today),
+          ...(params.sectionId ? { sectionId: params.sectionId } : {}),
           section: {
             enrollments: {
               some: {
@@ -109,6 +142,7 @@ export default async function StudentTimetableReportPage({
         where: {
           schoolId,
           replacementDate: { gte: today },
+          ...(params.sectionId ? { sectionId: params.sectionId } : {}),
           section: {
             enrollments: {
               some: {
@@ -196,6 +230,10 @@ export default async function StudentTimetableReportPage({
 
       <div className="flex items-center gap-4">
         <StudentFilter studentList={studentList} defaultStudentId={studentId} />
+        <SectionFilter
+          sections={formattedSections}
+          defaultSectionId={params.sectionId}
+        />
       </div>
 
       <TimetableGrid

@@ -45,8 +45,13 @@ export default async function StaffAttendanceReportPage({
   const staffList = await prisma.staff.findMany({
     where: {
       schoolId: user.schoolId!,
-      sections: { some: {} },
-      timetables: { some: { schoolId: user.schoolId ?? "" } },
+      OR: [
+        { sections: { some: {} } },
+        { timetables: { some: { schoolId: user.schoolId! } } },
+        { attendanceLogs: { some: { schoolId: user.schoolId! } } },
+        { scheduledClassSessions: { some: { schoolId: user.schoolId! } } },
+        { actualClassSessions: { some: { schoolId: user.schoolId! } } },
+      ],
     },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
@@ -67,30 +72,102 @@ export default async function StaffAttendanceReportPage({
   let replacementClasses: any[] = [];
 
   if (staffId) {
-    const staffWithSections = await prisma.staff.findUnique({
+    const staffInfo = await prisma.staff.findUnique({
       where: { id: staffId },
-      include: {
-        sections: {
-          include: {
-            section: {
-              include: { class: true },
-            },
-          },
-          orderBy: [
-            { section: { class: { name: "asc" } } },
-            { section: { name: "asc" } },
-          ],
-        },
-      },
+      select: { name: true },
     });
 
-    if (staffWithSections) {
-      staffName = staffWithSections.name;
-      sections = staffWithSections.sections.map((s) => ({
-        id: s.section.id,
-        name: s.section.name,
-        className: s.section.class.name,
-      }));
+    if (staffInfo) {
+      staffName = staffInfo.name;
+
+      // 1. Currently assigned sections
+      const assignedSections = await prisma.section.findMany({
+        where: {
+          schoolId: user.schoolId!,
+          staffMappings: { some: { staffId } },
+        },
+        include: { class: true },
+      });
+
+      // 2. Sections from timetables in the date range
+      const timetableSections = await prisma.section.findMany({
+        where: {
+          schoolId: user.schoolId!,
+          timetables: {
+            some: {
+              staffId,
+              ...timetableOverlapsDateRangeWhere(startDate, endDate),
+            },
+          },
+        },
+        include: { class: true },
+      });
+
+      // 3. Sections from attendance records in the date range
+      const attendanceSections = await prisma.section.findMany({
+        where: {
+          schoolId: user.schoolId!,
+          staffAttendance: {
+            some: {
+              staffId,
+              date: { gte: startDate, lte: endDate },
+            },
+          },
+        },
+        include: { class: true },
+      });
+
+      // 4. Sections from replacement classes in the date range
+      const replacementSections = await prisma.section.findMany({
+        where: {
+          schoolId: user.schoolId!,
+          replacementClasses: {
+            some: {
+              staffId,
+              replacementDate: { gte: startDate, lte: endDate },
+            },
+          },
+        },
+        include: { class: true },
+      });
+
+      // 5. Sections from class sessions in the date range
+      const classSessionSections = await prisma.section.findMany({
+        where: {
+          schoolId: user.schoolId!,
+          classSessions: {
+            some: {
+              OR: [
+                { scheduledStaffId: staffId },
+                { actualStaffId: staffId },
+              ],
+              sessionDate: { gte: startDate, lte: endDate },
+            },
+          },
+        },
+        include: { class: true },
+      });
+
+      const allSectionsMap = new Map<string, { id: string; name: string; className: string }>();
+      const addSection = (sec: any) => {
+        allSectionsMap.set(sec.id, {
+          id: sec.id,
+          name: sec.name,
+          className: sec.class.name,
+        });
+      };
+
+      assignedSections.forEach(addSection);
+      timetableSections.forEach(addSection);
+      attendanceSections.forEach(addSection);
+      replacementSections.forEach(addSection);
+      classSessionSections.forEach(addSection);
+
+      sections = Array.from(allSectionsMap.values()).sort((a, b) => {
+        const classCompare = a.className.localeCompare(b.className);
+        if (classCompare !== 0) return classCompare;
+        return a.name.localeCompare(b.name);
+      });
     }
 
     attendanceRecords = await prisma.staffAttendance.findMany({

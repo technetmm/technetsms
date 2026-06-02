@@ -2428,6 +2428,12 @@
   "ReportingPage": {
     "title": "အစီရင်ခံစာများ",
     "description": "ကျောင်း၏ အစီရင်ခံစာများကို ကြည့်ရှုပါ။",
+    "filters": {
+      "selectStudent": "ကျောင်းသား ရွေးချယ်ပါ",
+      "selectStaff": "ဝန်ထမ်း ရွေးချယ်ပါ",
+      "selectSection": "Section ရွေးချယ်ပါ",
+      "allSections": "Section အားလုံး"
+    },
     "reports": {
       "staffAttendance": {
         "title": "ဝန်ထမ်း တက်ရောက်မှု အစီရင်ခံစာ",
@@ -2440,6 +2446,10 @@
       "studentTimetable": {
         "title": "ကျောင်းသား အချိန်ဇယား",
         "description": "ကျောင်းသားတစ်ဦးချင်းစီ၏ အပတ်စဉ် အချိန်ဇယားကို ကြည့်ရှုပါ။"
+      },
+      "staffTimetable": {
+        "title": "ဝန်ထမ်း အချိန်ဇယား",
+        "description": "ဝန်ထမ်းတစ်ဦးချင်းစီ၏ အပတ်စဉ် အချိန်ဇယားကို ကြည့်ရှုပါ။"
       }
     }
   }

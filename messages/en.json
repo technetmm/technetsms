@@ -2409,6 +2409,12 @@
   "ReportingPage": {
     "title": "Reporting",
     "description": "View and generate school reports.",
+    "filters": {
+      "selectStudent": "Select Student",
+      "selectStaff": "Select Staff",
+      "selectSection": "Select Section",
+      "allSections": "All Sections"
+    },
     "reports": {
       "staffAttendance": {
         "title": "Staff Attendance Report",
@@ -2421,6 +2427,10 @@
       "studentTimetable": {
         "title": "Student Timetable",
         "description": "View weekly timetable slots for each student."
+      },
+      "staffTimetable": {
+        "title": "Staff Timetable",
+        "description": "View weekly timetable slots for each staff member."
       }
     }
   }

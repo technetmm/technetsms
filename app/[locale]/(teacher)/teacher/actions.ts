@@ -755,7 +755,11 @@ export async function getTeacherAttendance(month?: number, year?: number) {
   const [
     attendanceList,
     attendanceStats,
-    sections,
+    assignedSections,
+    timetableSections,
+    attendanceSections,
+    replacementSections,
+    classSessionSections,
     timetables,
     replacementClasses,
   ] = await Promise.all([
@@ -789,24 +793,63 @@ export async function getTeacherAttendance(month?: number, year?: number) {
       },
       _count: true,
     }),
-    prisma.sectionStaff.findMany({
+    prisma.section.findMany({
       where: {
-        staffId: scope.staffId,
-        section: { schoolId: scope.schoolId },
+        schoolId: scope.schoolId,
+        staffMappings: { some: { staffId: scope.staffId } },
       },
-      orderBy: [
-        { section: { class: { name: "asc" } } },
-        { section: { name: "asc" } },
-      ],
-      select: {
-        section: {
-          select: {
-            id: true,
-            name: true,
-            class: { select: { name: true } },
+      include: { class: true },
+    }),
+    prisma.section.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        timetables: {
+          some: {
+            staffId: scope.staffId,
+            ...timetableOverlapsDateRangeWhere(startDate, endDate),
           },
         },
       },
+      include: { class: true },
+    }),
+    prisma.section.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        staffAttendance: {
+          some: {
+            staffId: scope.staffId,
+            date: { gte: startDate, lte: endDate },
+          },
+        },
+      },
+      include: { class: true },
+    }),
+    prisma.section.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        replacementClasses: {
+          some: {
+            staffId: scope.staffId,
+            replacementDate: { gte: startDate, lte: endDate },
+          },
+        },
+      },
+      include: { class: true },
+    }),
+    prisma.section.findMany({
+      where: {
+        schoolId: scope.schoolId,
+        classSessions: {
+          some: {
+            OR: [
+              { scheduledStaffId: scope.staffId },
+              { actualStaffId: scope.staffId },
+            ],
+            sessionDate: { gte: startDate, lte: endDate },
+          },
+        },
+      },
+      include: { class: true },
     }),
     prisma.timetable.findMany({
       where: {
@@ -838,6 +881,27 @@ export async function getTeacherAttendance(month?: number, year?: number) {
     }),
   ]);
 
+  const allSectionsMap = new Map<string, { id: string; name: string; className: string }>();
+  const addSection = (sec: any) => {
+    allSectionsMap.set(sec.id, {
+      id: sec.id,
+      name: sec.name,
+      className: sec.class.name,
+    });
+  };
+
+  assignedSections.forEach(addSection);
+  timetableSections.forEach(addSection);
+  attendanceSections.forEach(addSection);
+  replacementSections.forEach(addSection);
+  classSessionSections.forEach(addSection);
+
+  const mappedSections = Array.from(allSectionsMap.values()).sort((a, b) => {
+    const classCompare = a.className.localeCompare(b.className);
+    if (classCompare !== 0) return classCompare;
+    return a.name.localeCompare(b.name);
+  });
+
   const stats = attendanceStats.reduce(
     (acc, stat) => {
       acc[stat.status] = stat._count;
@@ -848,11 +912,7 @@ export async function getTeacherAttendance(month?: number, year?: number) {
 
   return {
     attendanceList,
-    sections: sections.map(({ section }) => ({
-      id: section.id,
-      name: section.name,
-      className: section.class.name,
-    })),
+    sections: mappedSections,
     timetables,
     replacementClasses,
     stats,
@@ -873,9 +933,11 @@ export async function getTeacherAttendanceFormOptions() {
       where: {
         schoolId: scope.schoolId,
         section: {
-          staffMappings: {
-            some: { staffId: scope.staffId },
-          },
+          OR: [
+            { staffMappings: { some: { staffId: scope.staffId } } },
+            { timetables: { some: { staffId: scope.staffId } } },
+            { classSessions: { some: { OR: [{ scheduledStaffId: scope.staffId }, { actualStaffId: scope.staffId }] } } },
+          ],
         },
       },
       orderBy: [
@@ -901,9 +963,11 @@ export async function getTeacherAttendanceFormOptions() {
           some: {
             status: "ACTIVE",
             section: {
-              staffMappings: {
-                some: { staffId: scope.staffId },
-              },
+              OR: [
+                { staffMappings: { some: { staffId: scope.staffId } } },
+                { timetables: { some: { staffId: scope.staffId } } },
+                { classSessions: { some: { OR: [{ scheduledStaffId: scope.staffId }, { actualStaffId: scope.staffId }] } } },
+              ],
             },
           },
         },
@@ -914,14 +978,16 @@ export async function getTeacherAttendanceFormOptions() {
     prisma.section.findMany({
       where: {
         schoolId: scope.schoolId,
-        staffMappings: {
-          some: { staffId: scope.staffId },
-        },
         enrollments: {
           some: {
             status: "ACTIVE",
           },
         },
+        OR: [
+          { staffMappings: { some: { staffId: scope.staffId } } },
+          { timetables: { some: { staffId: scope.staffId } } },
+          { classSessions: { some: { OR: [{ scheduledStaffId: scope.staffId }, { actualStaffId: scope.staffId }] } } },
+        ],
       },
       orderBy: [{ class: { name: "asc" } }, { name: "asc" }],
       select: {
@@ -975,11 +1041,6 @@ export async function markTeacherAttendance(
       sectionId: parsed.data.sectionId,
       status: "ACTIVE",
       schoolId: scope.schoolId,
-      section: {
-        staffMappings: {
-          some: { staffId: scope.staffId },
-        },
-      },
     },
     select: { id: true },
   });
@@ -987,7 +1048,42 @@ export async function markTeacherAttendance(
   if (!enrollment) {
     return {
       status: "error",
-      message: "You can only mark attendance for assigned sections.",
+      message: "Student enrollment not found in this section.",
+      msgID: Date.now(),
+    };
+  }
+
+  const isAssigned = await prisma.sectionStaff.findFirst({
+    where: { sectionId: parsed.data.sectionId, staffId: scope.staffId },
+    select: { id: true },
+  });
+
+  const hasSession = await prisma.classSession.findFirst({
+    where: {
+      sectionId: parsed.data.sectionId,
+      sessionDate: parsed.data.date,
+      OR: [
+        { scheduledStaffId: scope.staffId },
+        { actualStaffId: scope.staffId },
+      ],
+    },
+    select: { id: true },
+  });
+
+  const hasTimetable = await prisma.timetable.findFirst({
+    where: {
+      schoolId: scope.schoolId,
+      sectionId: parsed.data.sectionId,
+      staffId: scope.staffId,
+      ...activeTimetableWhereForDate(parsed.data.date),
+    },
+    select: { id: true },
+  });
+
+  if (!isAssigned && !hasSession && !hasTimetable) {
+    return {
+      status: "error",
+      message: "You can only mark attendance for assigned sections or classes you teach.",
       msgID: Date.now(),
     };
   }
@@ -1109,12 +1205,29 @@ export async function getTeacherPaginatedAttendanceRecords({
     enrollment: {
       ...(filters?.sectionId ? { sectionId: filters.sectionId } : {}),
       ...(filters?.studentId ? { studentId: filters.studentId } : {}),
-      section: {
-        staffMappings: {
-          some: { staffId: scope.staffId },
+    },
+    OR: [
+      {
+        enrollment: {
+          section: {
+            staffMappings: {
+              some: { staffId: scope.staffId },
+            },
+          },
         },
       },
-    },
+      {
+        createdById: scope.userId,
+      },
+      {
+        classSession: {
+          OR: [
+            { scheduledStaffId: scope.staffId },
+            { actualStaffId: scope.staffId },
+          ],
+        },
+      },
+    ],
   };
 
   if (filters?.q) {
@@ -1169,13 +1282,28 @@ export async function getTeacherAttendanceEditData(attendanceId: string) {
     where: {
       id: attendanceId,
       schoolId: scope.schoolId,
-      enrollment: {
-        section: {
-          staffMappings: {
-            some: { staffId: scope.staffId },
+      OR: [
+        {
+          enrollment: {
+            section: {
+              staffMappings: {
+                some: { staffId: scope.staffId },
+              },
+            },
           },
         },
-      },
+        {
+          createdById: scope.userId,
+        },
+        {
+          classSession: {
+            OR: [
+              { scheduledStaffId: scope.staffId },
+              { actualStaffId: scope.staffId },
+            ],
+          },
+        },
+      ],
     },
     select: {
       id: true,
@@ -1473,11 +1601,11 @@ export async function getSectionsByStudentId(studentId: string) {
           status: "ACTIVE",
         },
       },
-      staffMappings: {
-        some: {
-          staffId: scope.staffId ?? "",
-        },
-      },
+      OR: [
+        { staffMappings: { some: { staffId: scope.staffId ?? "" } } },
+        { timetables: { some: { staffId: scope.staffId ?? "" } } },
+        { classSessions: { some: { OR: [{ scheduledStaffId: scope.staffId ?? "" }, { actualStaffId: scope.staffId ?? "" }] } } },
+      ],
     },
     select: {
       id: true,
@@ -1514,9 +1642,11 @@ export async function getTeacherSectionsByStudentAndDate(
           status: "ACTIVE",
         },
       },
-      staffMappings: {
-        some: { staffId },
-      },
+      OR: [
+        { staffMappings: { some: { staffId } } },
+        { timetables: { some: { staffId } } },
+        { classSessions: { some: { OR: [{ scheduledStaffId: staffId }, { actualStaffId: staffId }] } } },
+      ],
     },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
