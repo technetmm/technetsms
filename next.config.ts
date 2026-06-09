@@ -46,11 +46,6 @@ const nextConfig: NextConfig = {
         destination: "/:locale/school/reporting",
         permanent: true,
       },
-      {
-        source: "/:locale(en|my)/school/enrollments/:id",
-        destination: "/:locale/school/enrollments",
-        permanent: true,
-      },
     ];
   },
 };
