@@ -70,6 +70,7 @@ export default async function StudentAttendanceReportPage({
     effectiveTo: Date | null;
   }[] = [];
   let replacementClasses: any[] = [];
+  let sectionTransfers: any[] = [];
 
   if (studentId) {
     const studentWithEnrollments = await prisma.student.findUnique({
@@ -143,7 +144,16 @@ export default async function StudentAttendanceReportPage({
         replacementDate: true,
       },
     });
+
+    sectionTransfers = await prisma.sectionTransfer.findMany({
+      where: {
+        studentId: studentId,
+        tenantId: user.schoolId!,
+      },
+    });
   }
+
+  console.log(sectionTransfers);
 
   // Group attendance by enrollmentId -> date (day of month) -> status
   const attendanceMap: Record<string, Record<number, string>> = {};
@@ -306,7 +316,38 @@ export default async function StudentAttendanceReportPage({
                       if (status === "LATE") lateCount++;
                       if (status === "LEAVE") leaveCount++;
 
-                      const hasTimetable = timetableMap[section.id]?.has(day);
+                      const hasTimetable =
+                        timetableMap[section.id]?.has(day) &&
+                        sectionTransfers.some((transfer) => {
+                          const transferDate =
+                            transfer.effectiveDate ?? transfer.createdAt;
+                          const effectiveDay = transferDate.getDate() + 1;
+
+                          const isAfterTransfer =
+                            transferDate <
+                            new Date(Date.UTC(year, month - 1, day));
+
+                          console.log(
+                            isAfterTransfer,
+                            new Date(Date.UTC(year, month - 1, day)),
+                          );
+
+                          if (transfer.fromSectionId === section.id) {
+                            if (isAfterTransfer) {
+                              return true;
+                            }
+                            return effectiveDay >= day;
+                          }
+
+                          if (transfer.toSectionId === section.id) {
+                            if (isAfterTransfer) {
+                              return true;
+                            }
+                            return effectiveDay <= day;
+                          }
+
+                          return true;
+                        });
                       const isReplacement =
                         sectionReplacements?.has(day) ?? false;
                       if (

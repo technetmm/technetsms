@@ -42,6 +42,7 @@ export const PROGRAM_TYPE_LABELS: Record<string, string> = {
 export const ENROLLMENT_STATUS_LABELS: Record<string, string> = {
   ACTIVE: "Active",
   COMPLETED: "Completed",
+  TRANSFERRED: "Transferred",
   DROPPED: "Dropped",
 };
 

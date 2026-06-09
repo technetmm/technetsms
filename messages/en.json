@@ -58,7 +58,11 @@
       "free": {
         "name": "Free",
         "description": "For early-stage schools",
-        "points": ["Up to 50 students", "Core dashboard", "Email support"]
+        "points": [
+          "Up to 50 students",
+          "Core dashboard",
+          "Email support"
+        ]
       },
       "basic": {
         "name": "Basic",
@@ -72,7 +76,11 @@
       "premium": {
         "name": "Premium",
         "description": "For enterprise operations",
-        "points": ["Unlimited students", "Advanced reports", "Priority support"]
+        "points": [
+          "Unlimited students",
+          "Advanced reports",
+          "Priority support"
+        ]
       }
     }
   },
@@ -280,6 +288,7 @@
       "classes": "Classes",
       "sections": "Sections",
       "enrollments": "Enrollments",
+      "sectionTransfers": "Section Transfers",
       "timetable": "Timetable",
       "studentAttendance": "Student Attendance",
       "staffAttendance": "Staff Attendance",
@@ -506,6 +515,7 @@
         "status": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "empty": "No students enrolled in this section."
@@ -540,6 +550,7 @@
       "statusOptions": {
         "active": "Active",
         "completed": "Completed",
+        "transferred": "Transferred",
         "dropped": "Dropped"
       },
       "notAvailable": "-",
@@ -1406,6 +1417,7 @@
         "statusOptions": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "enrolledFrom": "Enrolled From",
@@ -1464,6 +1476,7 @@
         "options": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "messages": {
@@ -1937,6 +1950,86 @@
         "adjustmentSuccess": "Payroll adjusted successfully",
         "adjustmentError": "Unable to adjust payroll",
         "adjustPayroll": "Adjust Payroll"
+      }
+    },
+    "transfers": {
+      "list": {
+        "title": "Section Transfers",
+        "description": "Manage and approve student section transfers.",
+        "new": "New Transfer",
+        "filters": "Filters"
+      },
+      "create": {
+        "title": "Request Transfer",
+        "description": "Request a student transfer to a different section.",
+        "back": "Back to Transfers",
+        "form": {
+          "student": "Student",
+          "studentPlaceholder": "Select student...",
+          "fromSection": "Current Section",
+          "fromSectionPlaceholder": "Select current section...",
+          "toSection": "Destination Section",
+          "toSectionPlaceholder": "Select destination section...",
+          "effectiveDate": "Effective Date",
+          "reason": "Reason",
+          "reasonPlaceholder": "Optional reason for transfer...",
+          "submit": "Submit Request",
+          "submitting": "Submitting...",
+          "noItemsFound": "No items found."
+        }
+      },
+      "details": {
+        "title": "Transfer Details",
+        "description": "Review and approve section transfer.",
+        "back": "Back to Transfers",
+        "info": {
+          "student": "Student",
+          "fromSection": "From Section",
+          "toSection": "To Section",
+          "effectiveDate": "Effective Date",
+          "status": "Status",
+          "requestedBy": "Requested By",
+          "reason": "Reason",
+          "notes": "Admin Notes"
+        },
+        "actions": {
+          "approve": "Approve",
+          "approving": "Approving...",
+          "reject": "Reject",
+          "rejecting": "Rejecting...",
+          "notesLabel": "Approval Notes (Optional)",
+          "reasonLabel": "Rejection Reason (Required)"
+        }
+      },
+      "table": {
+        "columns": {
+          "id": "ID",
+          "student": "Student",
+          "fromSection": "From",
+          "toSection": "To",
+          "effectiveDate": "Effective Date",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "empty": "No transfers found.",
+        "actions": {
+          "view": "View"
+        }
+      },
+      "statusOptions": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "completed": "Executed",
+        "cancelled": "Failed"
+      },
+      "messages": {
+        "created": "Transfer requested successfully",
+        "createFailed": "Unable to request transfer",
+        "approved": "Transfer approved",
+        "approveFailed": "Unable to approve transfer",
+        "rejected": "Transfer rejected",
+        "rejectFailed": "Unable to reject transfer"
       }
     }
   },

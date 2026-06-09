@@ -1,3 +1,4 @@
+import { type EnrollmentStatus } from "@/app/generated/prisma/enums";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -19,7 +20,7 @@ export async function TeacherStudentsTable({
   rows: {
     items: Array<{
       id: string;
-      status: "ACTIVE" | "COMPLETED" | "DROPPED";
+      status: EnrollmentStatus;
       student: {
         id: string;
         name: string;
@@ -31,11 +32,11 @@ export async function TeacherStudentsTable({
         name: string;
         class: { name: string };
       };
-      progress: Array<{
+      progress: {
         progress: number;
         remark: string | null;
         updatedAt: Date;
-      }>;
+      } | null;
     }>;
     page: number;
     pageSize: number;
@@ -59,7 +60,7 @@ export async function TeacherStudentsTable({
         </TableHeader>
         <TableBody>
           {rows.items.map((row) => {
-            const latestProgress = row.progress[0];
+            const latestProgress = row.progress;
             const progressValue = latestProgress?.progress ?? 0;
 
             return (

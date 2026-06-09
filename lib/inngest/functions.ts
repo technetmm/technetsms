@@ -4,6 +4,7 @@ import { generatePayrollForMonth } from "@/lib/jobs/monthly-payroll.job";
 import { dispatchTeacherReminders } from "@/lib/jobs/teacher-reminder.job";
 import { cleanupExpiredReplacementClasses } from "@/lib/replacement-class";
 import { cleanupExpiredCancellations } from "@/lib/class-cancel";
+import { executeScheduledTransfers } from "@/lib/jobs/transfer.job";
 import { prisma } from "@/lib/prisma";
 
 export const teacherReminderCron = inngest.createFunction(
@@ -39,6 +40,13 @@ export const cleanupTimetableCron = inngest.createFunction(
       replacementClasses: replacementResult,
       cancellations: cancellationResult,
     };
+  },
+);
+
+export const executeScheduledTransfersCron = inngest.createFunction(
+  { id: "execute-scheduled-transfers-cron", triggers: [{ cron: "0 1 * * *" }] }, // Daily at 1 AM UTC
+  async () => {
+    return executeScheduledTransfers();
   },
 );
 
@@ -96,4 +104,5 @@ export const inngestFunctions = [
   lockCompletedSessionAttendance,
   aggregateAttendanceMarked,
   aggregatePayrollGenerated,
+  executeScheduledTransfersCron,
 ];

@@ -1,0 +1,1063 @@
+// Prisma schema for LMS
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  SCHOOL_SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Plan {
+  FREE
+  BASIC
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  GRADUATED
+}
+
+enum StaffStatus {
+  ACTIVE
+  ONLEAVE
+  RESIGNED
+  TERMINATED
+}
+
+enum SalaryRateType {
+  PER_SECTION
+  PER_HOUR
+  PER_DAY
+  PER_WEEK
+  PER_MONTH
+  PER_YEAR
+}
+
+enum ClassType {
+  ONE_ON_ONE
+  PRIVATE
+  GROUP
+}
+
+enum ProgramType {
+  REGULAR
+  INTENSIVE
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+enum ClassSessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum ClassSessionSource {
+  TIMETABLE
+  REPLACEMENT
+  MAKEUP
+  MANUAL
+  LEGACY_BACKFILL
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  GENERATED
+  APPROVED
+  PAID
+  VOIDED
+}
+
+enum AttendanceCorrectionTarget {
+  STUDENT
+  STAFF
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum BillingType {
+  ONE_TIME
+  MONTHLY
+}
+
+enum InvoiceType {
+  ONE_TIME
+  MONTHLY
+}
+
+enum DiscountType {
+  NONE
+  FIXED
+  PERCENT
+}
+
+enum Currency {
+  USD
+  MMK
+  THB
+}
+
+enum DayOfWeek {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
+enum LoginApprovalStatus {
+  PENDING
+  APPROVED
+  DENIED
+  EXPIRED
+  CONSUMED
+}
+
+enum ClassActionType {
+  CANCEL
+  UNDO_CANCEL
+  REPLACEMENT
+  UPDATE_REPLACEMENT
+  DELETE_REPLACEMENT
+}
+
+enum ClassActionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum TransferType {
+  STUDENT
+  BULK
+  PROMOTION
+  MERGE
+  SPLIT
+}
+
+model User {
+  id                     String    @id @default(cuid())
+  name                   String?
+  email                  String    @unique
+  timeZone               String?
+  emailVerifiedAt        DateTime?
+  image                  String?
+  role                   UserRole  @default(SCHOOL_ADMIN)
+  schoolId               String?
+  isSchoolOwner          Boolean   @default(false)
+  passwordHash           String?
+  twoFactorSecret        String?
+  twoFactorEnabled       Boolean   @default(false)
+  activeSessionId        String?
+  activeSessionExpiresAt DateTime?
+  activeSessionUserAgent String?
+  activeSessionIp        String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  school                Tenant?                @relation(fields: [schoolId], references: [id])
+  staffProfile          Staff?
+  studentProfile        Student?
+  auditLogs             AuditLog[]
+  accounts              Account[]
+  sessions              Session[]
+  loginApprovalRequests LoginApprovalRequest[]
+  notifications         Notification[]
+  pushSubscriptions     PushSubscription[]
+  attendanceCreated     Attendance[]
+  staffAttendanceCreated StaffAttendance[]
+  classCancellationsCreated TimetableCancellation[] @relation("TimetableCancellationCancelledBy")
+  replacementClassesCreated ReplacementClass[] @relation("ReplacementClassCreatedBy")
+  classSessionsCreated     ClassSession[]
+  payrollRunsGenerated     PayrollRun[]
+  attendanceCorrections    AttendanceCorrection[]
+  classActionRequests       ClassActionRequest[]    @relation("ClassActionRequestedBy")
+  classActionReviews        ClassActionRequest[]    @relation("ClassActionReviewedBy")
+  sectionTransfersCreated   SectionTransfer[]       @relation("TransferCreatedBy")
+  sectionTransfersApproved  SectionTransfer[]       @relation("TransferApprovedBy")
+}
+
+model Tenant {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  plan              Plan     @default(FREE)
+  currency          Currency @default(USD)
+  isActive          Boolean  @default(true)
+  billingDayOfMonth Int      @default(5)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  users              User[]
+  staff              Staff[]
+  students           Student[]
+  subjects           Subject[]
+  courses            Course[]
+  courseSubjects     CourseSubject[]
+  classes            Class[]
+  sections           Section[]
+  enrollments        Enrollment[]
+  attendance         Attendance[]
+  progresses         Progress[]
+  invoices           Invoice[]
+  payments           Payment[]
+  refunds            Refund[]
+  staffAttendance    StaffAttendance[]
+  subscriptions      Subscription[]
+  branches           Branch[]
+  auditLogs          AuditLog[]
+  timetables         Timetable[]
+  timetableCancellations TimetableCancellation[]
+  replacementClasses  ReplacementClass[]
+  classSessions       ClassSession[]
+  attendanceCorrections AttendanceCorrection[]
+  payrolls           Payroll[]
+  payrollAdjustments PayrollAdjustment[]
+  payrollRuns         PayrollRun[]
+  payrollSnapshots    PayrollSnapshot[]
+  classActionRequests ClassActionRequest[]
+  sectionTransfers    SectionTransfer[]
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  schoolId  String
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant    @relation(fields: [schoolId], references: [id])
+  students Student[]
+  staff    Staff[]
+  sections Section[]
+  classSessions ClassSession[]
+  sectionTransfers SectionTransfer[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  schoolId             String
+  stripeCustomerId     String             @unique
+  stripeSubscriptionId String             @unique
+  plan                 Plan
+  status               SubscriptionStatus
+  isActive             Boolean            @default(true)
+  currentPeriodEnd     DateTime
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  tenant Tenant @relation(fields: [schoolId], references: [id])
+}
+
+model Staff {
+  id             String        @id @default(cuid())
+  userId         String        @unique
+  schoolId       String
+  branchId       String?
+  name           String
+  otherName      String?
+  jobTitle       String
+  nrcNumber      String
+  dob            DateTime
+  email          String
+  gender         Gender
+  maritalStatus  MaritalStatus
+  parmentAddress String?
+  currentAddress String?
+  phone          String?
+  hireDate       DateTime
+  exitDate       DateTime?
+  status         StaffStatus   @default(ACTIVE)
+  yearOfService  Int?
+  remark         String?
+  salaryRateType SalaryRateType @default(PER_HOUR)
+  salaryCurrency Currency       @default(USD)
+  salaryRate     Decimal       @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id])
+  tenant         Tenant            @relation(fields: [schoolId], references: [id])
+  branch         Branch?           @relation(fields: [branchId], references: [id])
+  sections       SectionStaff[]
+  attendanceLogs StaffAttendance[]
+  timetables     Timetable[]
+  replacementClasses ReplacementClass[]
+  scheduledClassSessions ClassSession[] @relation("ClassSessionScheduledStaff")
+  actualClassSessions    ClassSession[] @relation("ClassSessionActualStaff")
+  payrolls       Payroll[]
+  payrollSnapshots PayrollSnapshot[]
+
+  @@index([schoolId])
+}
+
+model Student {
+  id            String        @id @default(cuid())
+  userId        String?       @unique
+  schoolId      String
+  branchId      String?
+  name          String
+  otherName     String?
+  gender        Gender
+  dob           DateTime?
+  admissionDate DateTime
+  fatherName    String?
+  motherName    String?
+  phone         String?
+  address       String?
+  status        StudentStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user        User?        @relation(fields: [userId], references: [id])
+  tenant      Tenant       @relation(fields: [schoolId], references: [id])
+  branch      Branch?      @relation(fields: [branchId], references: [id])
+  enrollments Enrollment[]
+  invoices    Invoice[]
+  sectionTransfers SectionTransfer[]
+
+  @@index([schoolId])
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String
+  schoolId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant          @relation(fields: [schoolId], references: [id])
+  courses CourseSubject[]
+
+  @@unique([schoolId, name])
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  name      String
+  schoolId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  classes  Class[]
+  subjects CourseSubject[]
+  tenant   Tenant          @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+}
+
+model CourseSubject {
+  id        String   @id @default(cuid())
+  schoolId  String
+  courseId  String
+  subjectId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [schoolId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, subjectId])
+  @@index([schoolId])
+  @@index([courseId])
+  @@index([subjectId])
+}
+
+model Class {
+  id          String      @id @default(cuid())
+  schoolId    String
+  name        String
+  courseId    String
+  classType   ClassType
+  programType ProgramType
+  billingType BillingType @default(ONE_TIME)
+  fee         Decimal     @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  course   Course    @relation(fields: [courseId], references: [id])
+  tenant   Tenant    @relation(fields: [schoolId], references: [id])
+  sections Section[]
+
+  @@index([schoolId])
+}
+
+model StaffAttendance {
+  id        String           @id @default(cuid())
+  schoolId  String
+  staffId   String
+  sectionId String
+  classSessionId String?
+  date      DateTime
+  status    AttendanceStatus
+  remark    String?          @db.Text
+  createdById  String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  tenant  Tenant  @relation(fields: [schoolId], references: [id])
+  staff   Staff   @relation(fields: [staffId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+  createdBy User?   @relation(fields: [createdById], references: [id])
+
+  @@unique([staffId, sectionId, date])
+  @@unique([classSessionId, staffId])
+  @@index([schoolId])
+  @@index([staffId, date])
+  @@index([sectionId, date])
+  @@index([classSessionId])
+  @@index([createdById])
+}
+
+model Timetable {
+  id        String    @id @default(cuid())
+  schoolId  String
+  sectionId String
+  staffId   String
+  dayOfWeek DayOfWeek
+  startTime String
+  endTime   String
+  room      String?
+  remark    String?   @db.Text
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant  Tenant  @relation(fields: [schoolId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  cancellations TimetableCancellation[]
+  replacementClasses ReplacementClass[]
+  classSessions ClassSession[]
+  classActionRequests ClassActionRequest[]
+
+  @@index([schoolId])
+  @@index([staffId, dayOfWeek])
+  @@index([sectionId, dayOfWeek])
+  @@index([schoolId, effectiveFrom, effectiveTo])
+}
+
+
+model TimetableCancellation {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  cancelDate       DateTime
+  reason           String?  @db.Text
+  cancelledByUserId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant      Tenant    @relation(fields: [schoolId], references: [id])
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  cancelledBy User?     @relation("TimetableCancellationCancelledBy", fields: [cancelledByUserId], references: [id])
+
+  @@unique([timetableId, cancelDate])
+  @@index([schoolId, cancelDate])
+  @@index([cancelledByUserId])
+}
+
+model ReplacementClass {
+  id               String   @id @default(cuid())
+  schoolId         String
+  timetableId      String
+  sectionId        String
+  staffId          String
+  originalDate     DateTime
+  replacementDate  DateTime
+  startTime        String
+  endTime          String
+  room             String?
+  remark           String?  @db.Text
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [schoolId], references: [id])
+  timetable Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  section   Section   @relation(fields: [sectionId], references: [id])
+  staff     Staff     @relation(fields: [staffId], references: [id])
+  createdBy User?     @relation("ReplacementClassCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@unique([timetableId, originalDate])
+  @@index([schoolId, replacementDate])
+  @@index([staffId])
+  @@index([replacementDate])
+}
+
+model ClassSession {
+  id                 String             @id @default(cuid())
+  schoolId           String
+  branchId           String?
+  timetableId        String?
+  sectionId          String
+  scheduledStaffId   String
+  actualStaffId      String?
+  sessionDate        DateTime
+  startAt            DateTime
+  endAt              DateTime
+  status             ClassSessionStatus @default(SCHEDULED)
+  source             ClassSessionSource @default(TIMETABLE)
+  cancellationReason String?            @db.Text
+  completedAt        DateTime?
+  lockedAt           DateTime?
+  createdById        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  tenant          Tenant       @relation(fields: [schoolId], references: [id])
+  branch          Branch?      @relation(fields: [branchId], references: [id])
+  timetable       Timetable?   @relation(fields: [timetableId], references: [id], onDelete: SetNull)
+  section         Section      @relation(fields: [sectionId], references: [id])
+  scheduledStaff  Staff        @relation("ClassSessionScheduledStaff", fields: [scheduledStaffId], references: [id])
+  actualStaff     Staff?       @relation("ClassSessionActualStaff", fields: [actualStaffId], references: [id])
+  createdBy       User?        @relation(fields: [createdById], references: [id])
+  attendance      Attendance[]
+  staffAttendance StaffAttendance[]
+  payrollSnapshots PayrollSnapshot[]
+  attendanceCorrections AttendanceCorrection[]
+
+  @@unique([schoolId, timetableId, sessionDate, source])
+  @@index([schoolId, sessionDate])
+  @@index([schoolId, status, startAt])
+  @@index([sectionId, sessionDate])
+  @@index([scheduledStaffId, sessionDate])
+  @@index([actualStaffId, sessionDate])
+  @@index([timetableId])
+}
+
+model Payroll {
+  id          String   @id @default(cuid())
+  schoolId    String
+  staffId     String
+  month       DateTime
+  totalHours  Int
+  totalAmount Decimal
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant              @relation(fields: [schoolId], references: [id])
+  staff       Staff               @relation(fields: [staffId], references: [id])
+  adjustments PayrollAdjustment[]
+
+  @@unique([staffId, month])
+  @@index([schoolId])
+  @@index([staffId])
+  @@index([month])
+}
+
+model PayrollRun {
+  id                String           @id @default(cuid())
+  schoolId          String
+  month             DateTime
+  status            PayrollRunStatus @default(GENERATED)
+  totalHours        Decimal          @default(0)
+  totalAmount       Decimal          @default(0)
+  generatedByUserId String?
+  generatedAt       DateTime         @default(now())
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  tenant      Tenant            @relation(fields: [schoolId], references: [id])
+  generatedBy User?             @relation(fields: [generatedByUserId], references: [id])
+  snapshots   PayrollSnapshot[]
+
+  @@unique([schoolId, month])
+  @@index([schoolId, status])
+  @@index([month])
+  @@index([generatedByUserId])
+}
+
+model PayrollSnapshot {
+  id             String         @id @default(cuid())
+  schoolId       String
+  payrollRunId   String
+  staffId        String
+  classSessionId String?
+  hours          Decimal        @default(0)
+  rateType       SalaryRateType
+  rate           Decimal        @default(0)
+  amount         Decimal        @default(0)
+  currency       Currency
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+
+  tenant       Tenant        @relation(fields: [schoolId], references: [id])
+  payrollRun   PayrollRun    @relation(fields: [payrollRunId], references: [id], onDelete: Cascade)
+  staff        Staff         @relation(fields: [staffId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+
+  @@unique([payrollRunId, staffId, classSessionId])
+  @@index([schoolId])
+  @@index([payrollRunId])
+  @@index([staffId])
+  @@index([classSessionId])
+}
+
+model PayrollAdjustment {
+  id               String   @id @default(cuid())
+  payrollId        String
+  adjustmentAmount Decimal
+  adjustmentReason String
+  schoolId         String
+  createdAt        DateTime @default(now())
+
+  payroll Payroll @relation(fields: [payrollId], references: [id])
+  tenant  Tenant  @relation(fields: [schoolId], references: [id])
+
+  @@index([payrollId])
+  @@index([schoolId])
+}
+
+model Section {
+  id          String   @id @default(cuid())
+  schoolId    String
+  classId     String
+  branchId    String?
+  name        String
+  room        String?
+  meetingLink String?
+  capacity    Int      @default(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  class           Class             @relation(fields: [classId], references: [id])
+  branch          Branch?           @relation(fields: [branchId], references: [id])
+  tenant          Tenant            @relation(fields: [schoolId], references: [id])
+  enrollments     Enrollment[]
+  staffAttendance StaffAttendance[]
+  staffMappings   SectionStaff[]
+  timetables      Timetable[]
+  replacementClasses ReplacementClass[]
+  classSessions   ClassSession[]
+  transfersFrom   SectionTransfer[] @relation("TransferFromSection")
+  transfersTo     SectionTransfer[] @relation("TransferToSection")
+
+  @@index([schoolId])
+}
+
+model SectionStaff {
+  id        String   @id @default(cuid())
+  sectionId String
+  staffId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([sectionId, staffId])
+  @@index([sectionId])
+  @@index([staffId])
+}
+
+model Enrollment {
+  id                   String           @id @default(cuid())
+  schoolId             String
+  studentId            String
+  sectionId            String
+  billingType          BillingType      @default(ONE_TIME)
+  billingDayOfMonth    Int              @default(5)
+  monthlyBillingActive Boolean          @default(false)
+  monthlyStartYear     Int?
+  monthlyStartMonth    Int?
+  discountType         DiscountType     @default(NONE)
+  discountValue        Decimal          @default(0)
+  focStartDate         DateTime?
+  focEndDate           DateTime?
+  enrolledAt           DateTime         @default(now())
+  status               EnrollmentStatus @default(ACTIVE)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  student    Student      @relation(fields: [studentId], references: [id])
+  section    Section      @relation(fields: [sectionId], references: [id])
+  tenant     Tenant       @relation(fields: [schoolId], references: [id])
+  attendance Attendance[]
+  progress   Progress[]
+  invoices   Invoice[]
+
+  @@unique([studentId, sectionId])
+  @@index([schoolId])
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  schoolId     String
+  enrollmentId String
+  classSessionId String?
+  date         DateTime
+  status       AttendanceStatus
+  remark       String?          @db.Text
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  tenant     Tenant     @relation(fields: [schoolId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+  createdBy  User?      @relation(fields: [createdById], references: [id])
+
+  @@unique([enrollmentId, date])
+  @@unique([classSessionId, enrollmentId])
+  @@index([schoolId, date])
+  @@index([enrollmentId])
+  @@index([classSessionId])
+  @@index([createdById])
+}
+
+model AttendanceCorrection {
+  id                String                     @id @default(cuid())
+  schoolId          String
+  classSessionId    String?
+  target            AttendanceCorrectionTarget
+  attendanceId      String?
+  staffAttendanceId String?
+  previousStatus    AttendanceStatus?
+  newStatus         AttendanceStatus
+  reason            String?                    @db.Text
+  correctedByUserId String?
+  createdAt         DateTime                   @default(now())
+
+  tenant       Tenant        @relation(fields: [schoolId], references: [id])
+  classSession ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: SetNull)
+  correctedBy  User?         @relation(fields: [correctedByUserId], references: [id])
+
+  @@index([schoolId, createdAt])
+  @@index([classSessionId])
+  @@index([attendanceId])
+  @@index([staffAttendanceId])
+  @@index([correctedByUserId])
+}
+
+model Progress {
+  id           String   @id @default(cuid())
+  schoolId     String
+  enrollmentId String
+  progress     Float
+  remark       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  tenant     Tenant     @relation(fields: [schoolId], references: [id])
+
+  @@unique([enrollmentId])
+  @@index([schoolId])
+  @@index([enrollmentId])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  schoolId       String
+  studentId      String
+  enrollmentId   String?
+  invoiceType    InvoiceType   @default(ONE_TIME)
+  billingYear    Int?
+  billingMonth   Int?
+  originalAmount Decimal
+  discount       Decimal       @default(0)
+  oneTimeDiscount Decimal       @default(0)
+  finalAmount    Decimal
+  paidAmount     Decimal       @default(0)
+  status         PaymentStatus @default(UNPAID)
+  dueDate        DateTime
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  tenant     Tenant     @relation(fields: [schoolId], references: [id])
+  student    Student    @relation(fields: [studentId], references: [id])
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  payments   Payment[]
+
+  @@unique([schoolId, studentId, invoiceType, billingYear, billingMonth])
+  @@index([schoolId])
+  @@index([studentId])
+  @@index([enrollmentId])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  schoolId  String
+  invoiceId String
+  amount    Decimal
+  method    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  tenant    Tenant   @relation(fields: [schoolId], references: [id])
+  refunds   Refund[]
+
+  @@index([schoolId])
+  @@index([invoiceId])
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  schoolId  String
+  paymentId String
+  amount    Decimal
+  reason    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  tenant  Tenant  @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId])
+  @@index([paymentId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  schoolId  String?
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant? @relation(fields: [schoolId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([schoolId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([identifier, token])
+}
+
+model LoginApprovalRequest {
+  id                 String              @id @default(cuid())
+  userId             String
+  publicToken        String              @unique
+  requestedSessionId String
+  currentSessionId   String
+  status             LoginApprovalStatus @default(PENDING)
+  expiresAt          DateTime
+  approvedAt         DateTime?
+  deniedAt           DateTime?
+  requestedIp        String?
+  requestedUserAgent String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+  @@index([userId, currentSessionId, status])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  metadata  Json?
+  sourceKey String?   @unique
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ClassActionRequest {
+  id               String            @id @default(cuid())
+  schoolId         String
+  type             ClassActionType
+  status           ClassActionStatus @default(PENDING)
+
+  // Common fields
+  timetableId      String
+  reason           String?           @db.Text
+
+  // Specific to CANCEL / UNDO_CANCEL
+  cancelDate       DateTime?
+
+  // Specific to REPLACEMENT / DELETE_REPLACEMENT
+  originalDate     DateTime?
+  replacementDate  DateTime?
+  startTime        String?
+  endTime          String?
+  room             String?
+
+  // For DELETE_REPLACEMENT/UPDATE (if we store the id of the target replacement class)
+  replacementClassId String?
+
+  requestedByUserId String
+  reviewedByUserId  String?
+  reviewRemark      String?           @db.Text
+  reviewedAt       DateTime?
+
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  tenant           Tenant            @relation(fields: [schoolId], references: [id])
+  timetable        Timetable         @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  requestedBy      User              @relation("ClassActionRequestedBy", fields: [requestedByUserId], references: [id])
+  reviewedBy       User?             @relation("ClassActionReviewedBy", fields: [reviewedByUserId], references: [id])
+
+  @@index([schoolId, status])
+  @@index([requestedByUserId])
+  @@index([timetableId])
+}
+
+model SectionTransfer {
+  id            String         @id @default(cuid())
+  tenantId      String
+  branchId      String?
+  studentId     String
+  fromSectionId String
+  toSectionId   String
+  transferType  TransferType   @default(STUDENT)
+  effectiveDate DateTime
+  reason        String?        @db.Text
+  notes         String?        @db.Text
+  status        TransferStatus @default(PENDING)
+  approvedById  String?
+  createdById   String?
+  completedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  branch      Branch?  @relation(fields: [branchId], references: [id])
+  student     Student  @relation(fields: [studentId], references: [id])
+  fromSection Section  @relation("TransferFromSection", fields: [fromSectionId], references: [id])
+  toSection   Section  @relation("TransferToSection", fields: [toSectionId], references: [id])
+  approvedBy  User?    @relation("TransferApprovedBy", fields: [approvedById], references: [id])
+  createdBy   User?    @relation("TransferCreatedBy", fields: [createdById], references: [id])
+
+  @@index([tenantId, status])
+  @@index([tenantId, effectiveDate])
+  @@index([studentId])
+  @@index([fromSectionId])
+  @@index([toSectionId])
+  @@index([createdById])
+  @@index([approvedById])
+}
