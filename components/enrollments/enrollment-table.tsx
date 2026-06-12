@@ -57,7 +57,7 @@ export async function EnrollmentTable({
         <TableBody>
           {rows.items.map((row) => {
             const latestInvoice = row.invoices[0];
-            const latestProgress = row.progress[0];
+            const latestProgress = row.progress;
             const progressValue = latestProgress?.progress ?? 0;
             return (
               <TableRow key={row.id}>

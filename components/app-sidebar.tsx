@@ -37,6 +37,7 @@ import {
   HandshakeIcon,
   CalendarSyncIcon,
   FileChartPieIcon,
+  ArrowRightLeftIcon,
 } from "lucide-react";
 import { UserRole } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
@@ -146,6 +147,11 @@ export function AppSidebar({
           title: t("items.enrollments"),
           url: "/school/enrollments",
           icon: <HandshakeIcon />,
+        },
+        {
+          title: t("items.sectionTransfers"),
+          url: "/school/section-transfers",
+          icon: <ArrowRightLeftIcon />,
         },
       ],
     },

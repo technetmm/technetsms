@@ -105,7 +105,7 @@ export async function markStudentAttendanceFromLegacyInput(
       schoolId: input.schoolId,
       studentId: input.studentId,
       sectionId: input.sectionId,
-      status: "ACTIVE",
+      status: { in: ["ACTIVE", "TRANSFERRED"] },
     },
     select: { id: true },
   });

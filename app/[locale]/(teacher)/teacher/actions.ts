@@ -1,6 +1,6 @@
 "use server";
 
-import { AttendanceStatus, UserRole } from "@/app/generated/prisma/enums";
+import { AttendanceStatus, EnrollmentStatus, UserRole } from "@/app/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/permissions";
 import { paginateQuery } from "@/lib/pagination";
@@ -76,7 +76,7 @@ export type TeacherAttendanceFilters = {
 export type TeacherStudentFilters = {
   q?: string;
   sectionId?: string;
-  status?: "ACTIVE" | "COMPLETED" | "DROPPED";
+  status?: EnrollmentStatus;
 };
 
 type TeacherScope = {
@@ -961,7 +961,7 @@ export async function getTeacherAttendanceFormOptions() {
         schoolId: scope.schoolId,
         enrollments: {
           some: {
-            status: "ACTIVE",
+            status: { in: ["ACTIVE", "TRANSFERRED"] },
             section: {
               OR: [
                 { staffMappings: { some: { staffId: scope.staffId } } },
@@ -980,7 +980,7 @@ export async function getTeacherAttendanceFormOptions() {
         schoolId: scope.schoolId,
         enrollments: {
           some: {
-            status: "ACTIVE",
+            status: { in: ["ACTIVE", "TRANSFERRED"] },
           },
         },
         OR: [
@@ -1039,10 +1039,13 @@ export async function markTeacherAttendance(
     where: {
       studentId: parsed.data.studentId,
       sectionId: parsed.data.sectionId,
-      status: "ACTIVE",
+      // Allow marking attendance for TRANSFERRED enrollments so teachers can
+      // still record attendance for sessions that occurred before the effective
+      // transfer date.
+      status: { in: ["ACTIVE", "TRANSFERRED"] },
       schoolId: scope.schoolId,
     },
-    select: { id: true },
+    select: { id: true, status: true },
   });
 
   if (!enrollment) {
@@ -1051,6 +1054,32 @@ export async function markTeacherAttendance(
       message: "Student enrollment not found in this section.",
       msgID: Date.now(),
     };
+  }
+
+  // If the enrollment has been transferred, attendance can only be marked
+  // for dates strictly before the effective transfer date.
+  if (enrollment.status === "TRANSFERRED") {
+    const transfer = await prisma.sectionTransfer.findFirst({
+      where: {
+        tenantId: scope.schoolId,
+        studentId: parsed.data.studentId,
+        fromSectionId: parsed.data.sectionId,
+        status: "COMPLETED",
+      },
+      select: { effectiveDate: true },
+    });
+    if (transfer) {
+      const effectiveStart = new Date(transfer.effectiveDate);
+      effectiveStart.setHours(0, 0, 0, 0);
+      if (parsed.data.date >= effectiveStart) {
+        return {
+          status: "error",
+          message:
+            "Attendance in the old section can only be marked for dates before the transfer effective date.",
+          msgID: Date.now(),
+        };
+      }
+    }
   }
 
   const isAssigned = await prisma.sectionStaff.findFirst({
@@ -1507,7 +1536,6 @@ export async function getTeacherPaginatedStudents({
               remark: true,
               updatedAt: true,
             },
-            take: 1,
           },
         },
       }),

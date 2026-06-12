@@ -42,6 +42,7 @@ export const PROGRAM_TYPE_LABELS: Record<string, string> = {
 export const ENROLLMENT_STATUS_LABELS: Record<string, string> = {
   ACTIVE: "Active",
   COMPLETED: "Completed",
+  TRANSFERRED: "Transferred",
   DROPPED: "Dropped",
 };
 
@@ -93,6 +94,22 @@ export const SALARY_RATE_TYPE_LABELS: Record<string, string> = {
   PER_WEEK: "Per Week",
   PER_MONTH: "Per Month",
   PER_YEAR: "Per Year",
+};
+
+export const TRANSFER_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+export const TRANSFER_TYPE_LABELS: Record<string, string> = {
+  STUDENT: "Student",
+  BULK: "Bulk",
+  PROMOTION: "Promotion",
+  MERGE: "Merge",
+  SPLIT: "Split",
 };
 
 export function enumLabel<T extends string>(

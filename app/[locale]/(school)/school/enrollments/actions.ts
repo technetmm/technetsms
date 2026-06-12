@@ -324,7 +324,6 @@ export async function getEnrollments(filters?: {
           remark: true,
           updatedAt: true,
         },
-        take: 1,
       },
     },
   });
@@ -422,7 +421,6 @@ export async function getPaginatedEnrollments({
               remark: true,
               updatedAt: true,
             },
-            take: 1,
           },
         },
       }),
@@ -990,10 +988,12 @@ export async function markAttendance(
     where: {
       studentId: parsed.data.studentId,
       sectionId: parsed.data.sectionId,
-      status: "ACTIVE",
+      // Allow TRANSFERRED enrollments so attendance can still be marked
+      // for sessions that occurred before the effective transfer date.
+      status: { in: ["ACTIVE", "TRANSFERRED"] },
       schoolId,
     },
-    select: { id: true },
+    select: { id: true, status: true },
   });
 
   if (!enrollment) {
@@ -1003,6 +1003,32 @@ export async function markAttendance(
         "No active enrollment found for the selected student and section.",
       msgID: Date.now(),
     };
+  }
+
+  // If the enrollment has been transferred, attendance can only be marked
+  // for dates strictly before the effective transfer date.
+  if (enrollment.status === "TRANSFERRED") {
+    const transfer = await prisma.sectionTransfer.findFirst({
+      where: {
+        tenantId: schoolId,
+        studentId: parsed.data.studentId,
+        fromSectionId: parsed.data.sectionId,
+        status: "COMPLETED",
+      },
+      select: { effectiveDate: true },
+    });
+    if (transfer) {
+      const effectiveStart = new Date(transfer.effectiveDate);
+      effectiveStart.setHours(0, 0, 0, 0);
+      if (parsed.data.date >= effectiveStart) {
+        return {
+          status: "error",
+          message:
+            "Attendance in the old section can only be marked for dates before the transfer effective date.",
+          msgID: Date.now(),
+        };
+      }
+    }
   }
 
   const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
@@ -1512,7 +1538,7 @@ export async function getSectionsByStudentId(studentId: string) {
       enrollments: {
         some: {
           studentId,
-          status: "ACTIVE",
+          status: { in: ["ACTIVE", "TRANSFERRED"] },
         },
       },
     },
@@ -1543,25 +1569,48 @@ export async function getSectionsByStudentAndDate(
   const targetDate = toUtcMidnight(new Date(`${dateInput}T00:00:00.000Z`));
   if (Number.isNaN(targetDate.getTime())) return [];
 
-  const sections = await prisma.section.findMany({
-    where: {
-      schoolId,
-      enrollments: {
-        some: {
-          studentId,
-          status: "ACTIVE",
+  const [sections, completedTransfers] = await Promise.all([
+    prisma.section.findMany({
+      where: {
+        schoolId,
+        enrollments: {
+          some: {
+            studentId,
+            status: { in: ["ACTIVE", "TRANSFERRED"] },
+          },
         },
       },
-    },
-    select: {
-      id: true,
-      name: true,
-    },
-    orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+      },
+      orderBy: { name: "asc" },
+    }),
+    // Fetch completed transfers to exclude old sections on/after effective date
+    prisma.sectionTransfer.findMany({
+      where: { tenantId: schoolId, studentId, status: "COMPLETED" },
+      select: { fromSectionId: true, effectiveDate: true },
+    }),
+  ]);
+
+  // Build a map of sectionId -> effectiveDate for transferred-out sections
+  const transferEffectiveDates = new Map(
+    completedTransfers.map((t) => [t.fromSectionId, t.effectiveDate]),
+  );
+
+  // Exclude old sections where the target date is on or after the effective date
+  const eligibleSections = sections.filter((section) => {
+    const effectiveDate = transferEffectiveDates.get(section.id);
+    if (effectiveDate) {
+      const effectiveStart = new Date(effectiveDate);
+      effectiveStart.setHours(0, 0, 0, 0);
+      return targetDate < effectiveStart;
+    }
+    return true;
   });
 
   const eligible = await Promise.all(
-    sections.map(async (section) => {
+    eligibleSections.map(async (section) => {
       const classState = await getAttendanceClassStateForSectionOnDate(prisma, {
         schoolId,
         sectionId: section.id,
@@ -1590,7 +1639,7 @@ export async function getEnrolledStudents() {
       status: "ACTIVE",
       enrollments: {
         some: {
-          status: "ACTIVE",
+          status: { in: ["ACTIVE", "TRANSFERRED"] },
         },
       },
     },
@@ -1612,7 +1661,7 @@ export async function getEnrolledSections() {
       schoolId,
       enrollments: {
         some: {
-          status: "ACTIVE",
+          status: { in: ["ACTIVE", "TRANSFERRED"] },
         },
       },
     },

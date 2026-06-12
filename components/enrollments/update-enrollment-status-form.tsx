@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { type EnrollmentStatus } from "@/app/generated/prisma/enums";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -24,7 +25,7 @@ export function UpdateEnrollmentStatusForm({
   currentStatus,
 }: {
   id: string;
-  currentStatus: "ACTIVE" | "COMPLETED" | "DROPPED";
+  currentStatus: EnrollmentStatus;
 }) {
   const t = useTranslations("SchoolEntities.enrollments.status");
   const router = useRouter();
@@ -50,6 +51,7 @@ export function UpdateEnrollmentStatusForm({
         <SelectContent position="popper">
           <SelectItem value="ACTIVE">{t("options.active")}</SelectItem>
           <SelectItem value="COMPLETED">{t("options.completed")}</SelectItem>
+          <SelectItem value="TRANSFERRED">{t("options.transferred")}</SelectItem>
           <SelectItem value="DROPPED">{t("options.dropped")}</SelectItem>
         </SelectContent>
       </Select>

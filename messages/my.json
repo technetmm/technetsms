@@ -288,6 +288,7 @@
       "classes": "အတန်းများ",
       "sections": "Section များ",
       "enrollments": "အပ်နှံမှုများ",
+      "sectionTransfers": "အတန်းပြောင်းရွှေ့မှုများ",
       "timetable": "အချိန်ဇယား",
       "studentAttendance": "ကျောင်းသား တက်ရောက်မှု",
       "staffAttendance": "ဝန်ထမ်း တက်ရောက်မှု",
@@ -514,6 +515,7 @@
         "status": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "empty": "ဤ section ထဲတွင် enrollment မရှိသေးပါ။"
@@ -548,6 +550,7 @@
       "statusOptions": {
         "active": "Active",
         "completed": "Completed",
+        "transferred": "Transferred",
         "dropped": "Dropped"
       },
       "notAvailable": "-",
@@ -1418,6 +1421,7 @@
         "statusOptions": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "enrolledFrom": "စာရင်းသွင်းသည့်နေ့ (မှ)",
@@ -1476,6 +1480,7 @@
         "options": {
           "active": "Active",
           "completed": "Completed",
+          "transferred": "Transferred",
           "dropped": "Dropped"
         },
         "messages": {
@@ -1956,6 +1961,86 @@
         "adjustmentSuccess": "လစာစာရင်း ပြုပြင်ပြီးပါပြီ",
         "adjustmentError": "လစာစာရင်း မပြုပြင်နိုင်ပါ",
         "adjustPayroll": "လစာစာရင်း ပြုပြင်မည်"
+      }
+    },
+    "transfers": {
+      "list": {
+        "title": "Section Transfers",
+        "description": "Manage and approve student section transfers.",
+        "new": "New Transfer",
+        "filters": "Filters"
+      },
+      "create": {
+        "title": "Request Transfer",
+        "description": "Request a student transfer to a different section.",
+        "back": "Back to Transfers",
+        "form": {
+          "student": "Student",
+          "studentPlaceholder": "Select student...",
+          "fromSection": "Current Section",
+          "fromSectionPlaceholder": "Select current section...",
+          "toSection": "Destination Section",
+          "toSectionPlaceholder": "Select destination section...",
+          "effectiveDate": "Effective Date",
+          "reason": "Reason",
+          "reasonPlaceholder": "Optional reason for transfer...",
+          "submit": "Submit Request",
+          "submitting": "Submitting...",
+          "noItemsFound": "No items found."
+        }
+      },
+      "details": {
+        "title": "Transfer Details",
+        "description": "Review and approve section transfer.",
+        "back": "Back to Transfers",
+        "info": {
+          "student": "Student",
+          "fromSection": "From Section",
+          "toSection": "To Section",
+          "effectiveDate": "Effective Date",
+          "status": "Status",
+          "requestedBy": "Requested By",
+          "reason": "Reason",
+          "notes": "Admin Notes"
+        },
+        "actions": {
+          "approve": "Approve",
+          "approving": "Approving...",
+          "reject": "Reject",
+          "rejecting": "Rejecting...",
+          "notesLabel": "Approval Notes (Optional)",
+          "reasonLabel": "Rejection Reason (Required)"
+        }
+      },
+      "table": {
+        "columns": {
+          "id": "ID",
+          "student": "Student",
+          "fromSection": "From",
+          "toSection": "To",
+          "effectiveDate": "Effective Date",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "empty": "No transfers found.",
+        "actions": {
+          "view": "View"
+        }
+      },
+      "statusOptions": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "completed": "Executed",
+        "cancelled": "Failed"
+      },
+      "messages": {
+        "created": "Transfer requested successfully",
+        "createFailed": "Unable to request transfer",
+        "approved": "Transfer approved",
+        "approveFailed": "Unable to approve transfer",
+        "rejected": "Transfer rejected",
+        "rejectFailed": "Unable to reject transfer"
       }
     }
   },

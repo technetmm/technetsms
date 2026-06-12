@@ -137,10 +137,7 @@ export default async function StaffAttendanceReportPage({
           schoolId: user.schoolId!,
           classSessions: {
             some: {
-              OR: [
-                { scheduledStaffId: staffId },
-                { actualStaffId: staffId },
-              ],
+              OR: [{ scheduledStaffId: staffId }, { actualStaffId: staffId }],
               sessionDate: { gte: startDate, lte: endDate },
             },
           },
@@ -148,7 +145,10 @@ export default async function StaffAttendanceReportPage({
         include: { class: true },
       });
 
-      const allSectionsMap = new Map<string, { id: string; name: string; className: string }>();
+      const allSectionsMap = new Map<
+        string,
+        { id: string; name: string; className: string }
+      >();
       const addSection = (sec: any) => {
         allSectionsMap.set(sec.id, {
           id: sec.id,
@@ -359,7 +359,7 @@ export default async function StaffAttendanceReportPage({
                 return (
                   <TableRow key={section.id}>
                     <TableCell className="sticky left-0 bg-background font-medium z-10 shadow-[1px_0_0_0_#e5e7eb] dark:shadow-[1px_0_0_0_#1f2937]">
-                      {section.className} - {section.name}
+                      {section.name}
                     </TableCell>
                     {daysArray.map((day) => {
                       const status = sectionRecords[day];

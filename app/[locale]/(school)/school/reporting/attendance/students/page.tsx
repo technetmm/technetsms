@@ -60,6 +60,7 @@ export default async function StudentAttendanceReportPage({
     name: string;
     className: string;
     enrollmentId: string;
+    timetables: any[];
   }[] = [];
   let studentName = "";
   let attendanceRecords: any[] = [];
@@ -70,6 +71,7 @@ export default async function StudentAttendanceReportPage({
     effectiveTo: Date | null;
   }[] = [];
   let replacementClasses: any[] = [];
+  let sectionTransfers: any[] = [];
 
   if (studentId) {
     const studentWithEnrollments = await prisma.student.findUnique({
@@ -78,7 +80,7 @@ export default async function StudentAttendanceReportPage({
         enrollments: {
           include: {
             section: {
-              include: { class: true },
+              include: { class: true, timetables: true },
             },
           },
         },
@@ -92,6 +94,7 @@ export default async function StudentAttendanceReportPage({
         name: e.section.name,
         className: e.section.class.name,
         enrollmentId: e.id,
+        timetables: e.section.timetables,
       }));
     }
 
@@ -143,7 +146,16 @@ export default async function StudentAttendanceReportPage({
         replacementDate: true,
       },
     });
+
+    sectionTransfers = await prisma.sectionTransfer.findMany({
+      where: {
+        studentId: studentId,
+        tenantId: user.schoolId!,
+      },
+    });
   }
+
+  console.log(sectionTransfers);
 
   // Group attendance by enrollmentId -> date (day of month) -> status
   const attendanceMap: Record<string, Record<number, string>> = {};
@@ -293,11 +305,50 @@ export default async function StudentAttendanceReportPage({
                 const sectionRecords =
                   attendanceMap[section.enrollmentId] || {};
                 const sectionReplacements = replacementMap[section.id];
+                const sectionTransferEffecitveDate = sectionTransfers.some(
+                  (t) => {
+                    const effectiveDate = new Date(t.effectiveDate);
+                    const isFromSectionEffectiveDate =
+                      effectiveDate.getDate() === 1;
+                    const isFromSectionEffectiveMonth =
+                      effectiveDate.getMonth() < month;
+                    const isFromSectionEffectiveYear =
+                      effectiveDate.getFullYear() <= year;
+                    const isToSectionEffectiveMonth =
+                      effectiveDate.getMonth() >= month;
+                    const isToSectionEffectiveYear =
+                      effectiveDate.getFullYear() >= year;
+
+                    if (t.fromSectionId === section.id) {
+                      if (
+                        isFromSectionEffectiveDate &&
+                        isFromSectionEffectiveMonth &&
+                        isFromSectionEffectiveYear
+                      ) {
+                        return true;
+                      } else {
+                        return false;
+                      }
+                    } else if (t.toSectionId === section.id) {
+                      if (
+                        isToSectionEffectiveMonth &&
+                        isToSectionEffectiveYear
+                      ) {
+                        return true;
+                      } else {
+                        return false;
+                      }
+                    }
+                    return false;
+                  },
+                );
+
+                if (sectionTransferEffecitveDate) return null;
 
                 return (
                   <TableRow key={section.id}>
                     <TableCell className="sticky left-0 bg-background font-medium z-10 shadow-[1px_0_0_0_#e5e7eb] dark:shadow-[1px_0_0_0_#1f2937]">
-                      {section.className} - {section.name}
+                      {section.name}
                     </TableCell>
                     {daysArray.map((day) => {
                       const status = sectionRecords[day];
@@ -305,8 +356,30 @@ export default async function StudentAttendanceReportPage({
                       if (status === "ABSENT") absentCount++;
                       if (status === "LATE") lateCount++;
                       if (status === "LEAVE") leaveCount++;
+                      let hasTimetable = timetableMap[section.id]?.has(day);
 
-                      const hasTimetable = timetableMap[section.id]?.has(day);
+                      if (sectionTransfers.length > 0) {
+                        hasTimetable =
+                          timetableMap[section.id]?.has(day) &&
+                          sectionTransfers.some((transfer) => {
+                            const transferDate =
+                              transfer.effectiveDate ?? transfer.createdAt;
+
+                            const isAfterTransfer =
+                              new Date(transferDate) <
+                              new Date(Date.UTC(year, month - 1, day));
+
+                            if (transfer.fromSectionId === section.id) {
+                              return !isAfterTransfer;
+                            }
+
+                            if (transfer.toSectionId === section.id) {
+                              return isAfterTransfer;
+                            }
+
+                            return true;
+                          });
+                      }
                       const isReplacement =
                         sectionReplacements?.has(day) ?? false;
                       if (
