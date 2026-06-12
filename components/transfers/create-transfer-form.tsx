@@ -12,6 +12,10 @@ import { SubmitButton } from "@/components/shared/submit-button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 
 const initialState: TransferActionState = { status: "idle" };
 
@@ -33,10 +37,15 @@ export function CreateTransferForm({
 }) {
   const t = useTranslations("SchoolEntities.transfers.create.form");
   const router = useRouter();
-  const [state, formAction] = useActionState(createTransferAction, initialState);
-  
+  const [state, formAction] = useActionState(
+    createTransferAction,
+    initialState,
+  );
+
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-  const selectedStudent = options.students.find(s => s.id === selectedStudentId);
+  const selectedStudent = options.students.find(
+    (s) => s.id === selectedStudentId,
+  );
 
   useEffect(() => {
     if (state.status === "success") {
@@ -49,73 +58,86 @@ export function CreateTransferForm({
   }, [router, state]);
 
   // Filter out sections the student is currently enrolled in
-  const enrolledSectionIds = selectedStudent?.enrollments.map(e => e.sectionId) || [];
-  
+  const enrolledSectionIds =
+    selectedStudent?.enrollments.map((e) => e.sectionId) || [];
+
   return (
     <form action={formAction} className="space-y-6 text-left">
       <div className="grid gap-4 md:grid-cols-2">
+        {/* Student */}
         <div className="space-y-2">
           <Label htmlFor="studentId">{t("student")}</Label>
-          <select
+          <NativeSelect
             id="studentId"
             name="studentId"
             required
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full"
             value={selectedStudentId}
             onChange={(e) => setSelectedStudentId(e.target.value)}
           >
-            <option value="" disabled>{t("studentPlaceholder")}</option>
+            <NativeSelectOption value="" disabled>
+              {t("studentPlaceholder")}
+            </NativeSelectOption>
             {options.students.map((student) => (
-              <option key={student.id} value={student.id}>
+              <NativeSelectOption key={student.id} value={student.id}>
                 {student.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
 
+        {/* From Section */}
         <div className="space-y-2">
           <Label htmlFor="fromSectionId">{t("fromSection")}</Label>
-          <select
+          <NativeSelect
             id="fromSectionId"
             name="fromSectionId"
             required
             disabled={!selectedStudentId}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full"
           >
-            <option value="" disabled>{t("fromSectionPlaceholder")}</option>
+            <NativeSelectOption value="" disabled>
+              {t("fromSectionPlaceholder")}
+            </NativeSelectOption>
             {options.sections
-              .filter(sec => enrolledSectionIds.includes(sec.id))
+              .filter((sec) => enrolledSectionIds.includes(sec.id))
               .map((section) => (
-              <option key={section.id} value={section.id}>
-                {section.class.name} • {section.name}
-              </option>
-            ))}
-          </select>
+                <NativeSelectOption key={section.id} value={section.id}>
+                  {section.class.name} • {section.name}
+                </NativeSelectOption>
+              ))}
+          </NativeSelect>
           {selectedStudentId && enrolledSectionIds.length === 0 && (
-            <p className="text-xs text-destructive">Student is not currently enrolled in any active section.</p>
+            <p className="text-xs text-destructive">
+              Student is not currently enrolled in any active section.
+            </p>
           )}
         </div>
 
+        {/* To Section */}
         <div className="space-y-2">
           <Label htmlFor="toSectionId">{t("toSection")}</Label>
-          <select
+          <NativeSelect
             id="toSectionId"
             name="toSectionId"
             required
             disabled={!selectedStudentId}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full"
           >
-            <option value="" disabled>{t("toSectionPlaceholder")}</option>
+            <NativeSelectOption value="" disabled>
+              {t("toSectionPlaceholder")}
+            </NativeSelectOption>
             {options.sections
-              .filter(sec => !enrolledSectionIds.includes(sec.id))
+              .filter((sec) => !enrolledSectionIds.includes(sec.id))
               .map((section) => (
-              <option key={section.id} value={section.id}>
-                {section.class.name} • {section.name}
-              </option>
-            ))}
-          </select>
+                <NativeSelectOption key={section.id} value={section.id}>
+                  {section.class.name} • {section.name}
+                </NativeSelectOption>
+              ))}
+          </NativeSelect>
         </div>
 
+        {/* Effective Date */}
         <div className="space-y-2">
           <Label htmlFor="effectiveDate">{t("effectiveDate")}</Label>
           <Input
@@ -127,6 +149,7 @@ export function CreateTransferForm({
           />
         </div>
 
+        {/* Reason */}
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="reason">{t("reason")}</Label>
           <Textarea

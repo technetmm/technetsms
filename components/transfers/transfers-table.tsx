@@ -18,6 +18,7 @@ import { dateFormatter } from "@/lib/formatter";
 import { TransferStatus } from "@/app/generated/prisma/enums";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { DeleteTransferDialog } from "@/components/transfers/delete-transfer-dialog";
 
 const TRANSFER_STATUS_LABELS: Record<TransferStatus, string> = {
   [TransferStatus.PENDING]: "Pending",
@@ -109,11 +110,20 @@ export async function TransfersTable({
                   {dateFormatter(locale).format(row.effectiveDate)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link href={`/school/section-transfers/${row.id}`}>
-                      {t("actions.view")}
-                    </Link>
-                  </Button>
+                  <div className="flex items-center justify-end gap-2">
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link href={`/school/section-transfers/${row.id}`}>
+                        {t("actions.view")}
+                      </Link>
+                    </Button>
+                    {(
+                      row.status === TransferStatus.PENDING ||
+                      row.status === TransferStatus.REJECTED ||
+                      row.status === TransferStatus.CANCELLED
+                    ) && (
+                      <DeleteTransferDialog id={row.id} />
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             );

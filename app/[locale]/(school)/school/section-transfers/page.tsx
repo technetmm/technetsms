@@ -10,6 +10,10 @@ import { parsePageParam } from "@/lib/pagination";
 import { parseTableFilterEnumParam, parseTextParam } from "@/lib/table-filters";
 import { TransferStatus } from "@/app/generated/prisma/enums";
 import { TransfersTable } from "@/components/transfers/transfers-table";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 
 export default async function SectionTransfersPage({
   searchParams,
@@ -42,11 +46,11 @@ export default async function SectionTransfersPage({
         description={t("description")}
         actions={
           <Button asChild>
-            <Link href="/school/section-transfers/new">{t("new")}</Link>
+            <Link href="/school/section-transfers/create">{t("new")}</Link>
           </Button>
         }
       />
-      
+
       <Card>
         <CardHeader>
           <CardTitle>{t("filters")}</CardTitle>
@@ -64,19 +68,27 @@ export default async function SectionTransfersPage({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="status">Status</Label>
-              <select
+              <NativeSelect
                 id="status"
                 name="status"
                 defaultValue={status ?? ""}
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                className="w-full"
               >
-                <option value="">All statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="APPROVED">Approved</option>
-                <option value="COMPLETED">Completed</option>
-                <option value="REJECTED">Rejected</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
+                <NativeSelectOption value="">All statuses</NativeSelectOption>
+                <NativeSelectOption value="PENDING">Pending</NativeSelectOption>
+                <NativeSelectOption value="APPROVED">
+                  Approved
+                </NativeSelectOption>
+                <NativeSelectOption value="COMPLETED">
+                  Completed
+                </NativeSelectOption>
+                <NativeSelectOption value="REJECTED">
+                  Rejected
+                </NativeSelectOption>
+                <NativeSelectOption value="CANCELLED">
+                  Cancelled
+                </NativeSelectOption>
+              </NativeSelect>
             </div>
             <div className="flex items-end gap-2">
               <Button type="submit">{commonT("apply")}</Button>

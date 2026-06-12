@@ -30,7 +30,10 @@ export function ApproveTransferDialog({ id }: { id: string }) {
   const commonT = useTranslations("Common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(approveTransferAction, initialState);
+  const [state, formAction] = useActionState(
+    approveTransferAction,
+    initialState,
+  );
 
   useEffect(() => {
     if (state.status === "success") {
@@ -48,15 +51,15 @@ export function ApproveTransferDialog({ id }: { id: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Check className="mr-2 h-4 w-4" /> {t("approve")}
+          <Check className="h-4 w-4" /> {t("approve")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("approve")}</DialogTitle>
           <DialogDescription>
-            Approve this transfer request. The student will be transferred automatically
-            by the background job on the effective date.
+            Approve this transfer request. The student will be transferred
+            automatically by the background job on the effective date.
           </DialogDescription>
         </DialogHeader>
         <form action={formAction} className="space-y-4">
@@ -73,10 +76,7 @@ export function ApproveTransferDialog({ id }: { id: string }) {
             >
               {commonT("cancel")}
             </Button>
-            <SubmitButton
-              label={t("approve")}
-              loadingLabel={t("approving")}
-            />
+            <SubmitButton label={t("approve")} loadingLabel={t("approving")} />
           </DialogFooter>
         </form>
       </DialogContent>

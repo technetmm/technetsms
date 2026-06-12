@@ -96,6 +96,22 @@ export const SALARY_RATE_TYPE_LABELS: Record<string, string> = {
   PER_YEAR: "Per Year",
 };
 
+export const TRANSFER_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pending",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+export const TRANSFER_TYPE_LABELS: Record<string, string> = {
+  STUDENT: "Student",
+  BULK: "Bulk",
+  PROMOTION: "Promotion",
+  MERGE: "Merge",
+  SPLIT: "Split",
+};
+
 export function enumLabel<T extends string>(
   value: T,
   labels: Record<string, string>,

@@ -272,3 +272,52 @@ export async function rejectTransferAction(
     msgID: Date.now(),
   };
 }
+
+export async function deleteTransferAction(
+  _prevState: TransferActionState,
+  formData: FormData,
+): Promise<TransferActionState> {
+  await requireSchoolAdminAccess();
+  const schoolId = await requireTenant();
+  const id = String(formData.get("id") || "");
+  if (!id) {
+    return { status: "error", message: "Transfer ID is required.", msgID: Date.now() };
+  }
+
+  const transfer = await prisma.sectionTransfer.findFirst({
+    where: { id, tenantId: schoolId },
+    select: { status: true },
+  });
+
+  if (!transfer) {
+    return { status: "error", message: "Transfer not found.", msgID: Date.now() };
+  }
+
+  const deletableStatuses: TransferStatus[] = [
+    TransferStatus.PENDING,
+    TransferStatus.REJECTED,
+    TransferStatus.CANCELLED,
+  ];
+
+  if (!deletableStatuses.includes(transfer.status)) {
+    return {
+      status: "error",
+      message: "Only PENDING, REJECTED, or CANCELLED transfers can be deleted.",
+      msgID: Date.now(),
+    };
+  }
+
+  try {
+    await prisma.sectionTransfer.delete({ where: { id } });
+  } catch {
+    return { status: "error", message: "Unable to delete transfer.", msgID: Date.now() };
+  }
+
+  revalidateLocalizedPath("/school/section-transfers");
+  return {
+    status: "success",
+    message: "Transfer deleted successfully.",
+    msgID: Date.now(),
+  };
+}
+

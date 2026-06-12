@@ -30,7 +30,10 @@ export function RejectTransferDialog({ id }: { id: string }) {
   const commonT = useTranslations("Common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useActionState(rejectTransferAction, initialState);
+  const [state, formAction] = useActionState(
+    rejectTransferAction,
+    initialState,
+  );
 
   useEffect(() => {
     if (state.status === "success") {
@@ -48,7 +51,7 @@ export function RejectTransferDialog({ id }: { id: string }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="destructive">
-          <X className="mr-2 h-4 w-4" /> {t("reject")}
+          <X className="h-4 w-4" /> {t("reject")}
         </Button>
       </DialogTrigger>
       <DialogContent>
