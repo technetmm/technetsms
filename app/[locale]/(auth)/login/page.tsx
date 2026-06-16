@@ -33,6 +33,10 @@ import {
   TWO_FACTOR_REQUIRED_CODE,
 } from "@/lib/auth/2fa";
 import {
+  ACCOUNT_DISABLED_CODE,
+  ACCOUNT_DISABLED_MESSAGE,
+} from "@/lib/auth/account-status";
+import {
   clearPendingLoginCredentials,
   savePendingLoginCredentials,
 } from "@/lib/auth/pending-login";
@@ -159,6 +163,16 @@ export default function LoginPage() {
         return;
       }
 
+      if (result.error === ACCOUNT_DISABLED_CODE) {
+        setError(ACCOUNT_DISABLED_MESSAGE);
+        toast.error(ACCOUNT_DISABLED_MESSAGE);
+        setResolvedApprovalToken(null);
+        setApprovalToken(null);
+        clearPendingLoginCredentials();
+        setIsSubmitting(false);
+        return;
+      }
+
       const isSessionLocked =
         result.error === SESSION_LOCK_ERROR_CODE ||
         result.error.includes(SESSION_LOCK_ERROR_CODE);
@@ -264,6 +278,9 @@ export default function LoginPage() {
           } else if (result.error === DEVICE_APPROVAL_EXPIRED_CODE) {
             setError(DEVICE_APPROVAL_EXPIRED_MESSAGE);
             toast.error(DEVICE_APPROVAL_EXPIRED_MESSAGE);
+          } else if (result.error === ACCOUNT_DISABLED_CODE) {
+            setError(ACCOUNT_DISABLED_MESSAGE);
+            toast.error(ACCOUNT_DISABLED_MESSAGE);
           } else {
             setError(t("messages.finishFailed"));
             toast.error(t("messages.finishFailed"));

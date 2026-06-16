@@ -26,6 +26,7 @@ export async function AccountTable({
     name: string | null;
     email: string;
     role: UserRole;
+    isActive: boolean;
     createdAt: Date;
     emailVerifiedAt: Date | null;
     isLinked: boolean;
@@ -80,11 +81,25 @@ export async function AccountTable({
                   {formatUserDateTime(user.createdAt, locale, timeZone)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={user.emailVerifiedAt ? "default" : "outline"}>
-                    {user.emailVerifiedAt
-                      ? t("status.verified")
-                      : t("status.pending")}
-                  </Badge>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant={user.emailVerifiedAt ? "default" : "outline"}>
+                      {user.emailVerifiedAt
+                        ? t("status.verified")
+                        : t("status.pending")}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={
+                        user.isActive
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-destructive/30 bg-destructive/10 text-destructive"
+                      }
+                    >
+                      {user.isActive
+                        ? t("status.enabled")
+                        : t("status.disabled")}
+                    </Badge>
+                  </div>
                 </TableCell>
                 {showActionsColumn ? (
                   <TableCell className="text-right">
@@ -92,6 +107,7 @@ export async function AccountTable({
                       targetUserId={user.id}
                       actorRole={actorRole as UserRole}
                       targetRole={user.role}
+                      targetIsActive={user.isActive}
                     />
                   </TableCell>
                 ) : null}

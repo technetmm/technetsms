@@ -2069,7 +2069,9 @@
     },
     "status": {
       "verified": "Verified",
-      "pending": "Pending"
+      "pending": "Pending",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
     },
     "roleLabels": {
       "superAdmin": "Super Admin",
@@ -2077,6 +2079,28 @@
       "schoolAdmin": "School Admin",
       "teacher": "Teacher",
       "student": "Student"
+    },
+    "securityActions": {
+      "buttons": {
+        "enable": "Enable Account",
+        "disable": "Disable Account"
+      },
+      "confirm": {
+        "enableTitle": "Enable account?",
+        "enableDescription": "This user will be able to sign in again.",
+        "enableAction": "Enable",
+        "disableTitle": "Disable account?",
+        "disableDescription": "This user will be signed out and blocked from signing in until the account is enabled again.",
+        "disableAction": "Disable",
+        "cancel": "Cancel",
+        "submitting": "Saving..."
+      },
+      "messages": {
+        "enabled": "Account enabled successfully.",
+        "enableFailed": "Unable to enable account.",
+        "disabled": "Account disabled successfully.",
+        "disableFailed": "Unable to disable account."
+      }
     }
   },
   "SettingsPages": {

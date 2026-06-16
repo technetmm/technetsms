@@ -16,6 +16,7 @@ model User {
   role                      UserRole                @default(SCHOOL_ADMIN)
   schoolId                  String?
   isSchoolOwner             Boolean                 @default(false)
+  isActive                  Boolean                 @default(true)
   passwordHash              String?
   twoFactorSecret           String?
   twoFactorEnabled          Boolean                 @default(false)
