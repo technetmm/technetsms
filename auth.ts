@@ -42,6 +42,7 @@ import {
   shouldRefreshSession,
   isSessionInactive,
 } from "@/lib/auth/session-security";
+import { ACCOUNT_DISABLED_CODE } from "@/lib/auth/account-status";
 import { resolveAuthSecret } from "@/lib/auth/env";
 import { processEmailJob } from "@/lib/jobs/email.job";
 import { APP_TIME_ZONE } from "./lib/app-time";
@@ -108,6 +109,7 @@ function resolveTwoFactorError(input: {
 }
 
 type SessionLockState = {
+  isActive: boolean;
   activeSessionId: string | null;
   activeSessionExpiresAt: Date | null;
   activeSessionUserAgent?: string | null;
@@ -175,6 +177,7 @@ export const authOptions: NextAuthOptions = {
             role: true,
             schoolId: true,
             isSchoolOwner: true,
+            isActive: true,
             emailVerifiedAt: true,
             passwordHash: true,
             twoFactorSecret: true,
@@ -196,6 +199,9 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isValid) return null;
+        if (!user.isActive) {
+          throw new Error(ACCOUNT_DISABLED_CODE);
+        }
 
         const updatedTimeZone =
           user.role !== UserRole.SCHOOL_SUPER_ADMIN
@@ -605,6 +611,7 @@ export const authOptions: NextAuthOptions = {
         ).findUnique({
           where: { id: tokenUserId },
           select: {
+            isActive: true,
             activeSessionId: true,
             activeSessionExpiresAt: true,
             activeSessionUserAgent: true,
@@ -630,6 +637,32 @@ export const authOptions: NextAuthOptions = {
       const lastActivity = token.lastActivity
         ? new Date(String(token.lastActivity))
         : now;
+
+      if (dbUser && !dbUser.isActive) {
+        if (dbUser.activeSessionId === tokenSessionId) {
+          await (
+            prisma.user as unknown as {
+              updateMany: (args: unknown) => Promise<{ count: number }>;
+            }
+          ).updateMany({
+            where: { id: tokenUserId, activeSessionId: tokenSessionId },
+            data: {
+              activeSessionId: null,
+              activeSessionExpiresAt: null,
+              activeSessionUserAgent: null,
+              activeSessionIp: null,
+            },
+          });
+        }
+
+        delete token.id;
+        delete token.role;
+        delete token.schoolId;
+        delete token.isSchoolOwner;
+        delete token.sessionId;
+        delete token.lastActivity;
+        return token;
+      }
 
       // Check for inactivity timeout
       if (isSessionInactive(lastActivity, now)) {

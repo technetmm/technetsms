@@ -2080,7 +2080,9 @@
     },
     "status": {
       "verified": "အတည်ပြုပြီး",
-      "pending": "အတည်ပြုဆိုင်းနေသေး"
+      "pending": "အတည်ပြုဆိုင်းနေသေး",
+      "enabled": "အသုံးပြုနိုင်",
+      "disabled": "ပိတ်ထားသည်"
     },
     "roleLabels": {
       "superAdmin": "Super Admin",
@@ -2088,6 +2090,28 @@
       "schoolAdmin": "Admin",
       "teacher": "ဆရာ/မ",
       "student": "ကျောင်းသား"
+    },
+    "securityActions": {
+      "buttons": {
+        "enable": "အကောင့်ဖွင့်ရန်",
+        "disable": "အကောင့်ပိတ်ရန်"
+      },
+      "confirm": {
+        "enableTitle": "အကောင့်ဖွင့်မလား?",
+        "enableDescription": "ဤ user သည် ထပ်မံ sign in ဝင်နိုင်ပါမည်။",
+        "enableAction": "ဖွင့်မည်",
+        "disableTitle": "အကောင့်ပိတ်မလား?",
+        "disableDescription": "ဤ user ကို sign out လုပ်မည်ဖြစ်ပြီး အကောင့်ကို ပြန်ဖွင့်မချင်း sign in မဝင်နိုင်ပါ။",
+        "disableAction": "ပိတ်မည်",
+        "cancel": "မလုပ်တော့ပါ",
+        "submitting": "သိမ်းဆည်းနေသည်..."
+      },
+      "messages": {
+        "enabled": "အကောင့်ကို ဖွင့်ပြီးပါပြီ။",
+        "enableFailed": "အကောင့်ကို မဖွင့်နိုင်ပါ။",
+        "disabled": "အကောင့်ကို ပိတ်ပြီးပါပြီ။",
+        "disableFailed": "အကောင့်ကို မပိတ်နိုင်ပါ။"
+      }
     }
   },
   "SettingsPages": {

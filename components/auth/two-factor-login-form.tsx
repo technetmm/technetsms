@@ -16,6 +16,10 @@ import {
   TWO_FACTOR_REQUIRED_CODE,
 } from "@/lib/auth/2fa";
 import {
+  ACCOUNT_DISABLED_CODE,
+  ACCOUNT_DISABLED_MESSAGE,
+} from "@/lib/auth/account-status";
+import {
   clearPendingLoginCredentials,
   readPendingLoginCredentials,
   savePendingLoginCredentials,
@@ -116,6 +120,15 @@ export function TwoFactorLoginForm({
       if (result.error === DEVICE_APPROVAL_EXPIRED_CODE) {
         setError(DEVICE_APPROVAL_EXPIRED_MESSAGE);
         toast.error(DEVICE_APPROVAL_EXPIRED_MESSAGE);
+        clearPendingLoginCredentials();
+        setIsSubmitting(false);
+        router.replace("/login");
+        return;
+      }
+
+      if (result.error === ACCOUNT_DISABLED_CODE) {
+        setError(ACCOUNT_DISABLED_MESSAGE);
+        toast.error(ACCOUNT_DISABLED_MESSAGE);
         clearPendingLoginCredentials();
         setIsSubmitting(false);
         router.replace("/login");
